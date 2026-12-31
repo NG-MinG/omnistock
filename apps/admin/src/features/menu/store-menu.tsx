@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CircleOff, EyeOff, Pencil, Tag, Undo2 } from 'lucide-react'
+import { CircleOff, EyeOff, Pencil, Tag, Tags, Undo2 } from 'lucide-react'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import {
   getGetStoreMenuQueryKey,
@@ -26,10 +26,8 @@ import { toast } from '@/components/ui/toast'
 import { errorText } from '@/lib/form'
 import { formatVnd, searchKey } from '@/lib/format'
 import { hoursLabel } from '@/lib/hours'
-import { itemIcon } from '@/lib/item-icon'
 import { perUnit } from '@/lib/measure'
 import { useAction } from '@/lib/use-action'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { editsStorePrices, useTenant } from '@/session/tenant'
 import type { MenuView } from './menu-page'
@@ -83,7 +81,7 @@ export function StoreMenuView({ store, ...view }: Props) {
                 soldOut={o.soldOut || o.withheld}
                 note={
                   o.withheld
-                    ? 'Không bán tại cửa hàng này'
+                    ? 'Không bán ở chi nhánh này'
                     : o.shortOfStock && !o.soldOut
                       ? SHORT
                       : undefined
@@ -114,19 +112,13 @@ export function StoreMenuView({ store, ...view }: Props) {
           .map((c) => ({
             id: c.id,
             title: c.name,
-            note: c.tickets
-              ? 'Vé buffet'
-              : c.ticketOnly
-                ? 'Chỉ bán kèm vé'
-                : c.hours
-                  ? `Khách gọi được ${hoursLabel(c.hours)}`
-                  : undefined,
+            note: c.hours ? `Khách đặt được ${hoursLabel(c.hours)}` : undefined,
             rows: c.items.map((item) => (
               <Row
                 key={item.id}
                 name={item.name}
                 photo={item.photoId ?? null}
-                kind={c.tickets ? 'ticket' : tileKind(item.goods)}
+                kind={tileKind(item.goods)}
                 soldOut={item.soldOut}
                 note={
                   item.soldOutByOptions
@@ -134,7 +126,7 @@ export function StoreMenuView({ store, ...view }: Props) {
                     : item.soldOutPart
                       ? `Hết vì ${item.soldOutPart} không còn`
                       : item.notSoldOn.includes('DIRECT')
-                        ? 'Không bán tại cửa hàng này'
+                        ? 'Không bán ở chi nhánh này'
                         : item.lacksOptionsOn.includes('DIRECT')
                           ? 'Không bán được: thiếu tùy chọn bắt buộc'
                           : item.shortOfStock && !item.soldOut
@@ -160,10 +152,8 @@ export function StoreMenuView({ store, ...view }: Props) {
   return (
     <>
       <PageHeader
-        title={say('Thực đơn')}
-        hint={say(
-          'Gạt công tắc để báo hết món, khách và nhân viên thấy ngay. Bấm giá để đặt giá riêng cho cửa hàng này.',
-        )}
+        title="Hàng hóa"
+        hint="Gạt công tắc để báo hết hàng, khách và nhân viên thấy ngay. Bấm giá để đặt giá riêng cho chi nhánh này."
       />
       <MenuToolbar
         key={inputKey}
@@ -193,7 +183,7 @@ export function StoreMenuView({ store, ...view }: Props) {
       {shown.length > 0 ? (
         <PagedGroups
           groups={shown}
-          label={say('thực đơn')}
+          label="hàng hóa"
           filter={`${filter}|${find}|${view.search.view ?? ''}`}
         >
           {(groups) =>
@@ -208,8 +198,8 @@ export function StoreMenuView({ store, ...view }: Props) {
         <NothingFound onClear={clear} />
       ) : (
         <EmptyState
-          icon={itemIcon()}
-          title={view.search.view ? 'Chưa có tùy chọn nào.' : say('Chưa có món nào đang bán.')}
+          icon={Tags}
+          title={view.search.view ? 'Chưa có tùy chọn nào.' : 'Chưa có mặt hàng nào đang bán.'}
         />
       )}
       {pricing && (
@@ -240,7 +230,7 @@ function Section(props: {
 
 function Row(props: {
   name: string
-  /** Là món thì có hình; tùy chọn thì không truyền. */
+  /** Là hàng thì có hình; tùy chọn thì không truyền. */
   photo?: string | null
   kind?: ComponentProps<typeof FoodTile>['kind']
   soldOut: boolean
@@ -255,7 +245,7 @@ function Row(props: {
       className={`flex min-h-15 items-center gap-3 border-t py-2 ${soldOut ? 'text-muted-foreground' : ''}`}
     >
       {props.photo !== undefined && (
-        <FoodTile kind={props.kind ?? 'dish'} name={name} photoId={props.photo} quiet={soldOut} />
+        <FoodTile kind={props.kind ?? 'stock'} name={name} photoId={props.photo} quiet={soldOut} />
       )}
       <span className="min-w-0 flex-1">
         <ItemName className="font-normal" name={name} />

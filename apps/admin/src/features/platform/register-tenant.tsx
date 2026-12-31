@@ -36,7 +36,7 @@ export const RegisterPartner = () => (
 
 function Registration({ kind }: { kind: 'cửa hàng' | 'đại lý' }) {
   const isShop = kind === 'cửa hàng'
-  // Giữ nguyên mã khi gửi lại: máy chủ nhận ra và không tạo quán thứ hai.
+  // Giữ nguyên mã khi gửi lại: máy chủ nhận ra và không tạo cửa hàng thứ hai.
   const [id, setId] = useState(() => crypto.randomUUID())
   const [problem, setProblem] = useState<string | null>(null)
   const [done, setDone] = useState<{ name: string; email: string; issued: Issued } | null>(null)

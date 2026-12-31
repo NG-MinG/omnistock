@@ -28,7 +28,7 @@ test('tắt JavaScript vẫn dùng được; bản chưa công khai không cho t
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex')
 })
 
-for (const path of ['/', '/guides/', '/guides/table-service/']) {
+for (const path of ['/', '/guides/', '/guides/retail/']) {
   test(`${path}: tải nhanh trên điện thoại, 4G chậm`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 })
     const cdp = await page.context().newCDPSession(page)

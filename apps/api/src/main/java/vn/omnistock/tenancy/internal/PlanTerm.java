@@ -13,7 +13,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Một lần quán đóng tiền thuê Omnistock. Không sửa; ghi nhầm thì hủy rồi ghi dòng khác. */
+/** Một lần cửa hàng đóng tiền thuê Omnistock. Không sửa; ghi nhầm thì hủy rồi ghi dòng khác. */
 @Entity
 @DynamicUpdate
 @Getter(AccessLevel.PACKAGE)

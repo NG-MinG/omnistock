@@ -31,7 +31,7 @@ type Props = {
   whole?: boolean
   /** Ảnh đang có, khi không nằm ở đường công khai. */
   current?: string
-  /** Tên món đang nhập: chưa có ảnh thì gợi ý ảnh mẫu hợp với tên. */
+  /** Tên mặt hàng đang nhập: chưa có ảnh thì gợi ý ảnh mẫu hợp với tên. */
   name?: string
 }
 

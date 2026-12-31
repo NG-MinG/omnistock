@@ -16,16 +16,14 @@ import { LoadError, LoadingPage } from '@/components/page-states'
 import { StatusPill } from '@/components/status-pill'
 import { formatDate, formatTime } from '@/lib/format'
 import { useBatches } from '@/lib/use-batches'
-import { servesFood } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
-import { KIND_ICONS, KIND_NAMES, kindsFor, type PrintKind } from './labels'
+import { KIND_ICONS, KIND_NAMES, KINDS, type PrintKind } from './labels'
 
 export type LogFilter = { kind?: PrintKind; by?: string; again?: true }
 type Props = { store: StoreView; filter: LogFilter; onFilter: (filter: LogFilter) => void }
 
 /** Sổ phiếu đã gửi in. Lọc ở máy chủ, vì sổ dài nhanh hơn mọi danh sách khác. */
 export function PrintLog({ store, filter, onFilter }: Props) {
-  const tenant = useTenant()
   const { kind, by, again } = filter
   const wanted = { ...(kind && { kind }), ...(by && { by }), ...(again && { again }) }
   const { query, first, rows } = useBatches<PrintLogView, PrintView>(
@@ -55,7 +53,7 @@ export function PrintLog({ store, filter, onFilter }: Props) {
           <IconTile icon={KIND_ICONS[p.kind]} />
           <span className="min-w-0">
             <Source print={p} store={store} />
-            <span className="block text-muted-foreground text-xs">{kindOf(p)}</span>
+            <span className="block text-muted-foreground text-xs">{KIND_NAMES[p.kind]}</span>
           </span>
         </span>
       ),
@@ -75,7 +73,7 @@ export function PrintLog({ store, filter, onFilter }: Props) {
             onChange: (key) => change({ kind: (key || undefined) as PrintKind | undefined }),
             options: [
               { key: '', label: 'Mọi loại' },
-              ...kindsFor(servesFood(tenant.trade)).map((k) => ({
+              ...KINDS.map((k) => ({
                 key: k,
                 label: KIND_NAMES[k],
                 icon: KIND_ICONS[k],
@@ -117,7 +115,7 @@ export function PrintLog({ store, filter, onFilter }: Props) {
               <div className="min-w-0 flex-1">
                 <Source print={p} store={store} />
                 <p className="truncate text-muted-foreground text-xs">
-                  {kindOf(p)}, {p.printedBy}
+                  {KIND_NAMES[p.kind]}, {p.printedBy}
                 </p>
               </div>
               <div className="grid shrink-0 justify-items-end gap-0.5 text-xs">
@@ -132,8 +130,6 @@ export function PrintLog({ store, filter, onFilter }: Props) {
     </>
   )
 }
-
-const kindOf = (p: PrintView) => (p.part ? `${KIND_NAMES[p.kind]}, ${p.part}` : KIND_NAMES[p.kind])
 
 function Again({ print: { number } }: { print: PrintView }) {
   return number > 1 ? (

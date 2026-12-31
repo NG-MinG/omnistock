@@ -10,7 +10,7 @@ interface SettingValueRepository extends JpaRepository<SettingValue, UUID> {
 
   List<SettingValue> findAllByStoreId(UUID storeId);
 
-  /** Của cả quán và của riêng cửa hàng này. */
+  /** Của cả cửa hàng và của riêng cửa hàng này. */
   @Query(
       """
       select v from SettingValue v

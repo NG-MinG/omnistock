@@ -17,14 +17,15 @@ import vn.omnistock.tenancy.Role;
 
 interface MembershipRepository extends JpaRepository<Membership, UUID> {
   /**
-   * Người đang làm ở quán.
+   * Người đang làm ở cửa hàng.
    *
-   * @param trainingOf quán thật, nếu đây là quán tập huấn; nơi gọi phải hỏi lại người này ở đó
-   * @param dayClosesAt giờ chốt ngày của quán
+   * @param trainingOf cửa hàng thật, nếu đây là cửa hàng tập huấn; nơi gọi phải hỏi lại người này ở
+   *     đó
+   * @param dayClosesAt giờ chốt ngày của cửa hàng
    */
   record Visitor(CurrentUser user, @Nullable UUID trainingOf, int dayClosesAt) {}
 
-  /** Chạy ở đầu mỗi request, nên ngừng nhân viên hoặc khóa quán có hiệu lực ngay. */
+  /** Chạy ở đầu mỗi request, nên ngừng nhân viên hoặc khóa cửa hàng có hiệu lực ngay. */
   @Transactional(readOnly = true)
   default Optional<Visitor> findVisitor(UUID tenantId, UUID userId, Collection<Tenant.Kind> kinds) {
     // Mỗi cửa hàng của người này là một dòng, cùng trỏ tới một Membership.
@@ -53,7 +54,7 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
       """)
   List<Tuple> findWorking(UUID tenantId, UUID userId, Collection<Tenant.Kind> kinds);
 
-  /** Chỉ hỏi khi đã không tìm thấy người đang làm, để nói đúng lý do với người của quán. */
+  /** Chỉ hỏi khi đã không tìm thấy người đang làm, để nói đúng lý do với người của cửa hàng. */
   @Transactional(readOnly = true)
   @Query(
       """
@@ -63,13 +64,14 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
   boolean isShutOutBySuspension(UUID tenantId, UUID userId);
 
   /**
-   * Gọi trong {@code TenantContext.callAsUser}, khi chưa chọn quán: RLS chỉ cho thấy dòng của mình.
+   * Gọi trong {@code TenantContext.callAsUser}, khi chưa chọn cửa hàng: RLS chỉ cho thấy dòng của
+   * mình.
    */
   @Transactional(readOnly = true)
   @Query(
       """
       select new vn.omnistock.tenancy.internal.MyTenant(
-        t.id, t.kind, t.name, t.logoId, t.trade, t.line, t.dayClosesAt, m.role,
+        t.id, t.kind, t.name, t.logoId, t.line, t.dayClosesAt, m.role,
         r.name, r.roles, r.denied,
         case when t.status = SUSPENDED then true else false end, t.partnerName, t.planEndsOn,
         t.trainingEndsAt)
@@ -114,7 +116,9 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<Membership> findAndLockByUserId(UUID userId);
 
-  /** Khóa mọi chủ quán theo thứ tự cố định, để hai chủ quán không thể ngừng nhau cùng lúc. */
+  /**
+   * Khóa mọi chủ cửa hàng theo thứ tự cố định, để hai chủ cửa hàng không thể ngừng nhau cùng lúc.
+   */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select m from Membership m where m.role = OWNER and m.status = ACTIVE order by m.userId")
   List<Membership> lockActiveOwners();

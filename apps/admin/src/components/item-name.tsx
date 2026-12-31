@@ -2,7 +2,7 @@
 const FITS = 24
 
 /**
- * Tên món tối đa hai dòng. Biến thể chỉ khác nhau ở phần trong ngoặc cuối tên, nên phần đó có dòng
+ * Tên mặt hàng tối đa hai dòng. Biến thể chỉ khác nhau ở phần trong ngoặc cuối tên, nên phần đó có dòng
  * riêng và không bao giờ bị cắt.
  */
 export function ItemName({ name, className = '' }: { name: string; className?: string }) {

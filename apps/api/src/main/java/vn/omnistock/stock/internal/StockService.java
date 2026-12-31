@@ -41,11 +41,11 @@ import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.StaffDirectory;
 import vn.omnistock.tenancy.StoreDirectory;
 
-/** Nguyên liệu, định lượng và các bảng để xem. Quy tắc và quyền: docs/specs/INV-1. */
+/** Vật tư, định lượng và các bảng để xem. Quy tắc và quyền: docs/specs/INV-1. */
 @Service
 @RequiredArgsConstructor
 class StockService {
-  static final Role[] STOCK_KEEPERS = {Role.OWNER, Role.MANAGER, Role.WAREHOUSE, Role.KITCHEN};
+  static final Role[] STOCK_KEEPERS = {Role.OWNER, Role.MANAGER, Role.WAREHOUSE};
   private static final Set<Kind> MOVED =
       EnumSet.of(Kind.TRANSFERRED_OUT, Kind.TRANSFERRED_IN, Kind.TRANSFER_GAP);
 
@@ -300,7 +300,7 @@ class StockService {
     }
     if (wanted.active()
         && items.existsByNameIgnoreCaseAndActiveTrueAndIdNot(wanted.name(), wanted.id())) {
-      throw BusinessException.conflict("NAME_TAKEN", "Đã có nguyên liệu tên " + wanted.name());
+      throw BusinessException.conflict("NAME_TAKEN", "Đã có vật tư tên " + wanted.name());
     }
     var item = existing.orElseGet(() -> new StockItem(wanted));
     item.apply(wanted);
@@ -381,12 +381,12 @@ class StockService {
     }
   }
 
-  /** Định lượng dùng chung mọi cửa hàng, như thực đơn. */
+  /** Định lượng dùng chung mọi cửa hàng, như danh sách hàng. */
   private void requireRecipeEditor(CurrentUser user) {
     user.require(Role.OWNER, Role.MANAGER);
     user.requireRight(Right.RECIPE);
     if (!stores.canAccessAll(user)) {
-      throw new AccessDeniedException("Cần phụ trách mọi cửa hàng");
+      throw new AccessDeniedException("Cần phụ trách mọi chi nhánh");
     }
   }
 }

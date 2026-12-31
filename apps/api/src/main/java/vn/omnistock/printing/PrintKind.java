@@ -6,8 +6,6 @@ public enum PrintKind {
   BILL,
   /** Đã thu đủ. Không phải hóa đơn. */
   RECEIPT,
-  /** Một lượt gọi món, mỗi khu một phiếu. */
-  KITCHEN,
   DELIVERY,
   RETURN,
   CASH_MOVE,

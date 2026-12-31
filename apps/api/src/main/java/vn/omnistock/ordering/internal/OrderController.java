@@ -8,15 +8,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -31,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.omnistock.catalog.Measure;
 import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.error.BusinessException;
-import vn.omnistock.ordering.LineStatus;
 import vn.omnistock.ordering.Orders.RoundLine;
 import vn.omnistock.ordering.Period;
 import vn.omnistock.ordering.internal.SalesOrder.Source;
@@ -45,7 +39,7 @@ class OrderController {
   /** Gạch, vít bán hàng nghìn một lần. */
   static final int MAX_QUANTITY = 99_999;
 
-  /** Món gọi hay mang đi mà quá mức này là gõ nhầm. */
+  /** Mặt hàng gọi hay mang đi mà quá mức này là gõ nhầm. */
   private static final int MAX_PORTIONS = 999;
 
   /** Chỉ chữ, số và vài dấu nối, để tìm lại được và không lẫn chữ trông giống nhau. */
@@ -53,26 +47,22 @@ class OrderController {
 
   private final OrderService orders;
   private final CancelService cancels;
-  private final BillService bills;
   private final TakeawayService takeaways;
   private final SalesReportService reports;
-  private final ServiceWorkService work;
-  private final BuffetService buffets;
 
   record RoundItem(
       @NotNull UUID itemId,
       @NotNull @Size(max = 50) List<@NotNull UUID> optionIds,
       @NotNull @Min(1) @Max(MAX_QUANTITY) Integer quantity,
       @Min(1) @Max(Measure.MOST) @Nullable Integer measured,
-      @Size(max = 200) @Nullable String note,
-      @Nullable UUID workerId) {
+      @Size(max = 200) @Nullable String note) {
     @AssertTrue(message = "mỗi lần cân là một dòng riêng")
     boolean isWeighedOnce() {
       return measured == null || quantity == null || quantity == 1;
     }
 
     RoundLine toLine() {
-      return new RoundLine(itemId, optionIds, quantity, measured, clean(note), workerId);
+      return new RoundLine(itemId, optionIds, quantity, measured, clean(note));
     }
   }
 
@@ -89,7 +79,7 @@ class OrderController {
             .allMatch(l -> l == null || l.quantity() == null || l.quantity() <= MAX_PORTIONS);
   }
 
-  /** {@code channel} trống là tại quán; {@code channelCode} bắt buộc khi kênh là sàn. */
+  /** {@code channel} trống là tại cửa hàng; {@code channelCode} bắt buộc khi kênh là sàn. */
   record TakeawayRequest(
       @Nullable SalesChannel channel,
       @Pattern(regexp = CODE) @Nullable String channelCode,
@@ -108,8 +98,7 @@ class OrderController {
 
   /**
    * {@code customerId}: khách đã chọn, để tính giá nhóm và tích điểm (docs/specs/CAT-11). {@code
-   * quoteId}: đơn là một chuyến của báo giá này (docs/specs/ORD-9). {@code appointmentId}: tính
-   * tiền cho lịch hẹn này (docs/specs/SVC-1).
+   * quoteId}: đơn là một chuyến của báo giá này (docs/specs/ORD-9).
    */
   record CounterSaleRequest(
       @Nullable SalesChannel channel,
@@ -117,7 +106,6 @@ class OrderController {
       @Size(max = 40) @Nullable String guest,
       @Nullable UUID customerId,
       @Nullable UUID quoteId,
-      @Nullable UUID appointmentId,
       @NotNull @Size(min = 1, max = 100) List<@NotNull @Valid RoundItem> lines) {
     @AssertTrue(message = "đơn trên sàn phải có mã đơn của sàn, kênh khác thì không")
     boolean isChannelCodeFitting() {
@@ -133,47 +121,10 @@ class OrderController {
     if (channel == SalesChannel.WEB) {
       throw BusinessException.invalid("WEB_ONLY", "Đơn web chỉ có khi khách đặt trên trang web");
     }
-    if (channel == SalesChannel.QR) {
-      throw BusinessException.invalid("QR_ONLY", "Đơn khách quét QR chỉ do khách gửi từ bàn");
-    }
     return new Source(
         channel == null ? SalesChannel.DIRECT : channel,
         code == null ? null : code.toUpperCase(Locale.ROOT));
   }
-
-  record MovedLine(@NotNull UUID lineId, @NotNull @Min(1) @Max(MAX_QUANTITY) Integer quantity) {}
-
-  /** {@code toOrderId} trống: tách sang bill mới. */
-  record BillMoveRequest(
-      @Nullable UUID toOrderId,
-      @NotNull @Size(min = 1, max = 500) List<@NotNull @Valid MovedLine> lines) {
-    @AssertTrue(message = "mỗi món chỉ ghi một lần")
-    boolean isLinesDistinct() {
-      return lines == null
-          || lines.stream().filter(Objects::nonNull).map(MovedLine::lineId).distinct().count()
-              == lines.size();
-    }
-  }
-
-  record LineStatusesRequest(
-      @NotNull @Size(min = 1, max = 100) Set<@NotNull UUID> lineIds, @NotNull LineStatus status) {
-    @AssertTrue(message = "hủy món phải qua yêu cầu hủy")
-    boolean isStatusReachable() {
-      return status == null || (status != LineStatus.VOIDED && status != LineStatus.SENT);
-    }
-  }
-
-  record LineStatusRequest(@NotNull LineStatus status) {
-    @AssertTrue(message = "hủy món phải qua yêu cầu hủy")
-    boolean isStatusReachable() {
-      return status == null || (status != LineStatus.VOIDED && status != LineStatus.SENT);
-    }
-  }
-
-  /** Trống là bỏ người đang ghi. */
-  record LineWorkerRequest(@Nullable UUID workerId) {}
-
-  record ReadyUndoRequest(@NotNull Instant readyAt) {}
 
   record CancelItemRequest(
       @NotNull @Min(1) @Max(MAX_QUANTITY) Integer quantity,
@@ -186,41 +137,6 @@ class OrderController {
   }
 
   record SurchargeWaiverRequest(@NotBlank @Size(max = 200) String reason) {}
-
-  record TicketCount(@NotNull UUID itemId, @NotNull @Min(1) @Max(200) Integer quantity) {}
-
-  /** {@code guests}: số khách của bàn, bắt buộc ở lần bán vé đầu (docs/specs/DIN-9). */
-  record BuffetSaleRequest(
-      @NotNull UUID planId,
-      @NotNull @Size(min = 1, max = 10) List<@NotNull @Valid TicketCount> tickets,
-      @Nullable @Min(1) @Max(200) Integer guests) {
-    @AssertTrue(message = "có vé bị lặp")
-    boolean isTicketsDistinct() {
-      return distinct(tickets);
-    }
-  }
-
-  record BuffetChangeRequest(
-      @NotNull UUID planId,
-      @NotNull @Size(min = 1, max = 10) List<@NotNull @Valid TicketCount> tickets) {
-    @AssertTrue(message = "có vé bị lặp")
-    boolean isTicketsDistinct() {
-      return distinct(tickets);
-    }
-  }
-
-  record BuffetExtensionRequest(
-      @NotNull @Min(5) @Max(60) Integer minutes, @NotBlank @Size(max = 200) String reason) {}
-
-  private static boolean distinct(@Nullable List<TicketCount> tickets) {
-    return tickets == null
-        || tickets.contains(null)
-        || tickets.stream().map(TicketCount::itemId).distinct().count() == tickets.size();
-  }
-
-  private static Map<UUID, Integer> counts(List<TicketCount> tickets) {
-    return tickets.stream().collect(Collectors.toMap(TicketCount::itemId, TicketCount::quantity));
-  }
 
   record CancelDecisionRequest(@NotNull Boolean approve) {}
 
@@ -254,25 +170,6 @@ class OrderController {
     return reports.report(user, storeId, new Period(from, to));
   }
 
-  @GetMapping("/service-work")
-  List<ServiceWork.WorkRow> listServiceWork(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @RequestParam LocalDate from,
-      @RequestParam LocalDate to,
-      @RequestParam(required = false) @Nullable UUID workerId) {
-    return work.of(user, storeId, new Period(from, to), workerId);
-  }
-
-  @PutMapping("/order-lines/{id}/worker")
-  OrderView putLineWorker(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @Valid @RequestBody LineWorkerRequest body) {
-    return work.assign(user, storeId, id, body.workerId());
-  }
-
   @PutMapping("/takeaways/{id}")
   OrderView putTakeaway(
       CurrentUser user,
@@ -287,7 +184,6 @@ class OrderController {
             OrderKind.TAKEAWAY,
             source(body.channel(), body.channelCode()),
             clean(body.guest()),
-            null,
             null,
             null,
             body.lines().stream().map(RoundItem::toLine).toList()));
@@ -321,7 +217,6 @@ class OrderController {
             clean(body.guest()),
             body.customerId(),
             body.quoteId(),
-            body.appointmentId(),
             body.lines().stream().map(RoundItem::toLine).toList()));
   }
 
@@ -347,37 +242,6 @@ class OrderController {
         user, storeId, id, roundId, body.lines().stream().map(RoundItem::toLine).toList());
   }
 
-  @PutMapping("/orders/{id}/buffet-sales/{saleId}")
-  OrderView putBuffetSale(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @PathVariable UUID saleId,
-      @Valid @RequestBody BuffetSaleRequest body) {
-    return buffets.sell(
-        user, storeId, id, saleId, body.planId(), counts(body.tickets()), body.guests());
-  }
-
-  @PutMapping("/orders/{id}/buffet-changes/{changeId}")
-  OrderView putBuffetChange(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @PathVariable UUID changeId,
-      @Valid @RequestBody BuffetChangeRequest body) {
-    return buffets.change(user, storeId, id, changeId, body.planId(), counts(body.tickets()));
-  }
-
-  @PutMapping("/orders/{id}/buffet-extensions/{extensionId}")
-  OrderView putBuffetExtension(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @PathVariable UUID extensionId,
-      @Valid @RequestBody BuffetExtensionRequest body) {
-    return buffets.extend(user, storeId, id, extensionId, body.minutes(), body.reason().strip());
-  }
-
   @PutMapping("/orders/{id}/surcharge-waived")
   OrderView putSurchargeWaived(
       CurrentUser user,
@@ -385,58 +249,6 @@ class OrderController {
       @PathVariable UUID id,
       @Valid @RequestBody SurchargeWaiverRequest body) {
     return orders.waiveSurcharge(user, storeId, id, body.reason().strip());
-  }
-
-  @PutMapping("/orders/{id}/moves/{moveId}")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  void putBillMove(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @PathVariable UUID moveId,
-      @Valid @RequestBody BillMoveRequest body) {
-    bills.move(
-        user,
-        storeId,
-        id,
-        moveId,
-        body.toOrderId(),
-        body.lines().stream().collect(Collectors.toMap(MovedLine::lineId, MovedLine::quantity)));
-  }
-
-  @GetMapping("/kitchen")
-  List<KitchenLine> getKitchen(CurrentUser user, @PathVariable UUID storeId) {
-    return orders.kitchen(user, storeId);
-  }
-
-  @PutMapping("/order-lines/{id}/status")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  void putLineStatus(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @Valid @RequestBody LineStatusRequest body) {
-    orders.changeLineStatus(user, storeId, id, body.status());
-  }
-
-  @PutMapping("/orders/{id}/line-statuses")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  void putLineStatuses(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @Valid @RequestBody LineStatusesRequest body) {
-    orders.changeLineStatuses(user, storeId, id, body.lineIds(), body.status());
-  }
-
-  @PutMapping("/order-lines/{id}/ready-undo")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  void putReadyUndo(
-      CurrentUser user,
-      @PathVariable UUID storeId,
-      @PathVariable UUID id,
-      @Valid @RequestBody ReadyUndoRequest body) {
-    orders.undoReady(user, storeId, id, body.readyAt());
   }
 
   @PutMapping("/order-lines/{id}/cancel-requests/{requestId}")

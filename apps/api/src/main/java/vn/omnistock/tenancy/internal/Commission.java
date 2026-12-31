@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
 /**
- * Hoa hồng của đại lý từ một lần quán đóng tiền. Trạng thái do khung nhìn trong database suy ra.
+ * Hoa hồng của đại lý từ một lần cửa hàng đóng tiền. Trạng thái do khung nhìn trong database suy
+ * ra.
  */
 @Entity
 @DynamicUpdate

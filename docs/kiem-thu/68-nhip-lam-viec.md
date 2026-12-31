@@ -1,6 +1,6 @@
 # 68. Nhịp làm việc khi quán đông
 
-**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-12](../specs/TEN-12-nhip-lam-viec.md) · **Cách dùng:** [hướng dẫn 3](../huong-dan/3-ban-tai-ban.md#4-bếp-nấu), [hướng dẫn 23](../huong-dan/23-thiet-lap.md#2-để-trợ-lý-đặt-giúp) · **Kết luận: đạt 10 tiêu chí, chờ người review và chờ thử ở quán thật**
+**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-12](../specs/TEN-12-nhip-lam-viec.md) · **Cách dùng:** hướng dẫn 3, [hướng dẫn 23](../huong-dan/23-thiet-lap.md#2-để-trợ-lý-đặt-giúp) · **Kết luận: đạt 10 tiêu chí, chờ người review và chờ thử ở quán thật**
 
 ## Quy trình
 Phục vụ gửi một lượt → bếp thấy một phiếu, bấm một lần cho cả phiếu → thu ngân thu đủ → bàn tự trống.

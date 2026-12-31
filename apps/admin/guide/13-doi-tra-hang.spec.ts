@@ -22,8 +22,8 @@ test('đổi, trả hàng: lập phiếu, đổi cỡ, duyệt, giao hàng mới
       optionGroupIds: [],
       goods: { unit, barcodes: [code] },
     })
-  await goods(medium, 'Áo thun Quán Bà Lan (Đen, M)', 150_000, '8930000000109')
-  await goods(large, 'Áo thun Quán Bà Lan (Đen, L)', 160_000, '8930000000116')
+  await goods(medium, 'Áo thun cổ tròn (Đen, M)', 150_000, '8930000000109')
+  await goods(large, 'Áo thun cổ tròn (Đen, L)', 160_000, '8930000000116')
   await goods(cookies, 'Bánh quy bơ', 45_000, '8930000000024', 'hộp')
   const cashier = await hire(shop, 'CASHIER')
   await cashier('PUT', `${shop.at}/shifts/${randomUUID()}`, {
@@ -65,7 +65,7 @@ test('đổi, trả hàng: lập phiếu, đổi cỡ, duyệt, giao hàng mới
   await scan(page, '8930000000116')
   await shot(page, '13-3-doi-hang', [
     page.getByRole('button', { name: /^Khách lấy thay/ }),
-    page.getByRole('button', { name: /^Áo thun Quán Bà Lan \(Đen, L\)/ }).first(),
+    page.getByRole('button', { name: /^Áo thun cổ tròn \(Đen, L\)/ }).first(),
     slip.getByRole('status'),
   ])
   await slip.getByRole('button', { name: 'Gửi duyệt' }).click()

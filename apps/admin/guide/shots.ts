@@ -73,52 +73,82 @@ export async function slipShot(page: Page, name: string) {
   await slip.screenshot({ animations: 'disabled', path: `${FOLDER}/${name}.png` })
 }
 
-/** Quán mẫu có thực đơn giống thật để ảnh dễ hiểu. */
+/** Cửa hàng mẫu có danh sách hàng giống thật để ảnh dễ hiểu. */
 export async function sampleShop() {
-  const shop = await openForSale('Quán Bà Lan')
+  const shop = await openForSale('Tạp hóa Bà Lan')
   const { categories } = await shop.api<{ categories: { id: string; version: number }[] }>(
     'GET',
     '/menu',
   )
   const main = categories[0]
   await shop.api('PUT', `/menu/categories/${main?.id}`, {
-    name: 'Món chính',
+    name: 'Gia dụng',
     position: 1,
     active: true,
     version: main?.version,
   })
-  const [drinks, size] = [randomUUID(), randomUUID()]
+  const drinks = randomUUID()
   await shop.api('PUT', `/menu/categories/${drinks}`, {
     name: 'Đồ uống',
     position: 2,
     active: true,
   })
-  await shop.api('PUT', `/menu/option-groups/${size}`, {
-    name: 'Cỡ ly',
-    minSelect: 1,
-    maxSelect: 1,
-    options: [
-      { id: randomUUID(), name: 'Vừa', price: 0 },
-      { id: randomUUID(), name: 'Lớn', price: 10_000 },
-    ],
-  })
-  const add = (name: string, price: number, categoryId: string, optionGroupIds: string[] = []) => {
+  const add = async (name: string, price: number, categoryId: string, unit: string) => {
     const id = randomUUID()
-    const body = { categoryId, name, price, position: 1, active: true, optionGroupIds }
-    return shop.api('PUT', `/menu/items/${id}`, body)
-  }
-  await add('Bún chả', 45_000, main?.id ?? '')
-  await add('Trà sữa', 35_000, drinks, [size])
-  await add('Bia Hà Nội', 20_000, drinks)
-  for (const [i, name] of ['Bàn 2', 'Bàn 3', 'Bàn 4'].entries()) {
-    await shop.api('PUT', `${shop.at}/tables/${randomUUID()}`, {
-      area: 'Tầng trệt',
+    await shop.api('PUT', `/menu/items/${id}`, {
+      categoryId,
       name,
-      position: i + 2,
+      price,
+      position: 1,
       active: true,
+      optionGroupIds: [],
+      goods: { unit, barcodes: [] },
+    })
+    return id
+  }
+  const tissue = await add('Khăn giấy hộp', 45_000, main?.id ?? '', 'hộp')
+  const cups = await add('Bộ ly thủy tinh', 35_000, main?.id ?? '', 'bộ')
+  const beer = await add('Bia Hà Nội', 20_000, drinks, 'lon')
+  /** Trang web chặn đặt quá tồn nên phải có hàng trong kho trước. */
+  const receive = (...lines: [string, number][]) =>
+    shop.api('PUT', `${shop.at}/stock-documents/${randomUUID()}`, {
+      kind: 'RECEIPT',
+      lines: lines.map(([stockItemId, quantity]) => ({ stockItemId, quantity })),
+    })
+  /** Giỏ quà bán theo combo, để chỉ chỗ khai thêm túi, giấy gói. */
+  const addGift = async () => {
+    const id = randomUUID()
+    await shop.api('PUT', `/menu/items/${id}`, {
+      categoryId: main?.id,
+      name: 'Giỏ quà gia đình',
+      price: 130_000,
+      position: 9,
+      active: true,
+      optionGroupIds: [],
+      parts: [
+        { itemId: shop.soap, quantity: 1 },
+        { itemId: tissue, quantity: 1 },
+      ],
+    })
+    return id
+  }
+  /** Hàng hóa tự có vật tư cùng mã trong kho; ở đây chỉ đặt mức nhắc và hạn dùng. */
+  const setStock = async (id: string, more: { lowAt?: number; tracksExpiry?: boolean }) => {
+    const all = await shop.api<{ id: string; name: string; unit: string; version: number }[]>(
+      'GET',
+      `${shop.at}/stock`,
+    )
+    const now = all.find((i) => i.id === id)
+    await shop.api('PUT', `/stock-items/${id}`, {
+      name: now?.name,
+      unit: now?.unit,
+      version: now?.version,
+      lowAt: 0,
+      active: true,
+      ...more,
     })
   }
-  return shop
+  return { ...shop, tissue, cups, beer, addGift, setStock, receive }
 }
 
 export const phonePage = async (browser: Browser, baseURL = 'http://localhost:5173') =>

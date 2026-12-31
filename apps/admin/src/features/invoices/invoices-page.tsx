@@ -53,7 +53,7 @@ export function InvoicesPage({ store, period, view, onView, onPeriod }: Props) {
     <>
       <PageHeader
         title="Hóa đơn"
-        hint="Omnistock chưa xuất hóa đơn. Bạn xuất ở phần mềm hóa đơn của quán, rồi ghi số vào đây để theo dõi."
+        hint="Omnistock chưa xuất hóa đơn. Bạn xuất ở phần mềm hóa đơn của cửa hàng, rồi ghi số vào đây để theo dõi."
         action={<PeriodPicker period={period} onPeriod={onPeriod} />}
       />
       {summary.isPending && <LoadingPage shape="figures" />}

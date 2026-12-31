@@ -1,11 +1,11 @@
 // Phần 33: hồ sơ khách và khách nợ (CRM-1, PAY-5). Số mong đợi tính tay.
-import { call, check, finish, id, line, must, outcome, readyToSell, sql } from './lib.ts'
+import { call, check, finish, id, line, must, newOrder, outcome, readyToSell, sql } from './lib.ts'
 
-const shop = await readyToSell('Quán Khách Quen')
-const { as, ids, tables, owner, hire, tenant } = shop
+const shop = await readyToSell('Cửa hàng Khách Quen')
+const { as, ids, owner, hire, tenant } = shop
 const managerIs = await hire('MANAGER', 'quan-ly')
 const cashierIs = await hire('CASHIER', 'thu-ngan')
-const waiterIs = await hire('WAITER', 'phuc-vu')
+const sellerIs = await hire('SELLER', 'ban-hang')
 const manager = as(managerIs)
 const cashier = as(cashierIs)
 const all = (who: typeof owner) => (method: string, path: string, body?: unknown) =>
@@ -40,12 +40,11 @@ check(
   '403',
   outcome(await all(cashierIs)('POST', '/search', { query: '' })),
 )
-check('Phục vụ tìm khách', '403', outcome(await find(waiterIs, 'hung')))
+check('Nhân viên bán hàng tìm khách', '403', outcome(await find(sellerIs, 'hung')))
 
-/** Phở 60.000. */
-const bill = async (table: string, pho: number): Promise<string> => {
-  const { orderId } = await must(cashier('PUT', `/sessions/${id()}`, { tableId: table }))
-  await must(cashier('PUT', `/orders/${orderId}/rounds/${id()}`, { lines: [line(ids.pho, pho)] }))
+/** Nước rửa chén 60.000. */
+const bill = async (soap: number): Promise<string> => {
+  const { orderId } = await newOrder(cashier, [line(ids.soap, soap)])
   return orderId
 }
 const credit = (order: string, amount: number, key = id(), who = cashier) =>
@@ -56,14 +55,14 @@ const debt = async () => (await must(all(managerIs)('GET', `/${hung}/ledger`))).
 const due = async (order: string) => (await must(cashier('GET', `/orders/${order}`))).due
 
 // Bill một 180.000: ghi nợ hết.
-const one = await bill(tables[0], 3)
+const one = await bill(3)
 const first = id()
 await must(credit(one, 180_000, first))
 check('Bấm lại: không ghi thêm', '204', outcome(await credit(one, 180_000, first)))
 check('Bill đủ tiền, nợ 180.000', [0, 180_000], [await due(one), await debt()])
 
 // Bill hai 240.000: chỉ còn được nợ 120.000.
-const two = await bill(tables[1], 4)
+const two = await bill(4)
 check('Ghi nợ 120.001 khi còn 120.000', '409 CREDIT_LIMIT', outcome(await credit(two, 120_001)))
 await must(credit(two, 120_000))
 await must(
@@ -83,7 +82,7 @@ check('Trả 200.000: còn nợ 100.000', 100_000, await debt())
 
 // Khoản cũ nhất còn lại là bill hai; lùi sổ 31 ngày thì quá hạn 30 ngày.
 sql(`update customer_entry set business_date = business_date - 31 where customer_id = '${hung}'`)
-const three = await bill(tables[2], 1)
+const three = await bill(1)
 check('Quá hạn: thu ngân ghi thêm', '409 CREDIT_OVERDUE', outcome(await credit(three, 60_000)))
 const owing = await must(all(managerIs)('GET', '/owing'))
 check(
@@ -99,7 +98,7 @@ check(
 // Hoàn hết bill một (180.000, đều là nợ): còn nợ 100.000 nên trừ 100.000, 80.000 ra tiền mặt.
 const refund = id()
 await must(
-  cashier('PUT', `/payments/${first}/refunds/${refund}`, { amount: 180_000, reason: 'Món hỏng' }),
+  cashier('PUT', `/payments/${first}/refunds/${refund}`, { amount: 180_000, reason: 'Hàng hỏng' }),
 )
 const waiting = await must(manager('GET', '/cash-approvals'))
 const asked = waiting.find((w: { id: string }) => w.id === refund)

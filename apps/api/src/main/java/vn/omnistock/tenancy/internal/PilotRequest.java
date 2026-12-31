@@ -15,8 +15,8 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Người muốn chạy thí điểm, gửi từ trang giới thiệu (docs/specs/LND-1). Chưa có quán nên không có
- * {@code tenant_id}; RLS chỉ cho người vận hành đọc (docs/adr/0014). Dòng mới do {@link
+ * Người muốn chạy thí điểm, gửi từ trang giới thiệu (docs/specs/LND-1). Chưa có cửa hàng nên không
+ * có {@code tenant_id}; RLS chỉ cho người vận hành đọc (docs/adr/0014). Dòng mới do {@link
  * PilotRequestRepository#add} ghi, vì người gửi không được đọc lại bảng này.
  */
 @Entity

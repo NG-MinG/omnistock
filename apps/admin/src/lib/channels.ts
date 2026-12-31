@@ -1,11 +1,9 @@
 import {
-  Bike,
   Globe,
   type LucideIcon,
   MessageCircle,
   MessagesSquare,
   Package,
-  QrCode,
   ShoppingBag,
   Store,
   Truck,
@@ -13,13 +11,10 @@ import {
 } from 'lucide-react'
 import type { OrderViewChannel } from '@/api/generated/api'
 import facebook from '@/assets/logo-kenh/facebook.webp'
-import grabfood from '@/assets/logo-kenh/grabfood.webp'
 import lazada from '@/assets/logo-kenh/lazada.webp'
 import shopee from '@/assets/logo-kenh/shopee.webp'
-import shopeefood from '@/assets/logo-kenh/shopeefood.webp'
 import tiktok from '@/assets/logo-kenh/tiktok.webp'
 import zalo from '@/assets/logo-kenh/zalo.webp'
-import { say } from './wording'
 
 export type SalesChannel = OrderViewChannel
 
@@ -29,7 +24,7 @@ type Channel = {
   icon: LucideIcon
   /** Lớp nền của dấu kênh (`ChannelMark`) và phần của kênh trên thanh chia. */
   mark: string
-  /** Logo thật của hãng, nguồn ở `assets/logo-kenh/NGUON.md`. Kênh của chính quán thì không có. */
+  /** Logo thật của hãng, nguồn ở `assets/logo-kenh/NGUON.md`. Kênh của chính cửa hàng thì không có. */
   logo?: string
   group: '' | 'Nhắn tin' | 'Sàn'
 }
@@ -38,14 +33,11 @@ type Channel = {
 const ALL: Channel[] = [
   {
     value: 'DIRECT',
-    get label() {
-      return say('Tại quán')
-    },
+    label: 'Tại cửa hàng',
     icon: Store,
     mark: 'bg-ch-shop',
     group: '',
   },
-  { value: 'QR', label: 'Khách quét QR', icon: QrCode, mark: 'bg-ch-qr', group: '' },
   { value: 'WEB', label: 'Web', icon: Globe, mark: 'bg-ch-web', group: '' },
   {
     value: 'ZALO',
@@ -87,32 +79,12 @@ const ALL: Channel[] = [
     logo: lazada,
     group: 'Sàn',
   },
-  {
-    value: 'GRABFOOD',
-    label: 'GrabFood',
-    icon: Bike,
-    mark: 'bg-ch-grab',
-    logo: grabfood,
-    group: 'Sàn',
-  },
-  {
-    value: 'SHOPEEFOOD',
-    label: 'ShopeeFood',
-    icon: Bike,
-    mark: 'bg-ch-food',
-    logo: shopeefood,
-    group: 'Sàn',
-  },
 ]
 
-const FOOD_ONLY: SalesChannel[] = ['QR', 'GRABFOOD', 'SHOPEEFOOD']
+export const CHANNELS = ALL
 
-export const channelsFor = (food: boolean) =>
-  food ? ALL : ALL.filter((c) => !FOOD_ONLY.includes(c.value))
-
-/** Đơn web, đơn QR do khách tự gửi, người bán không tự gõ (docs/specs/ORD-3). */
-export const typedChannelsFor = (food: boolean) =>
-  channelsFor(food).filter((c) => c.value !== 'WEB' && c.value !== 'QR')
+/** Đơn web do khách tự gửi, người bán không tự gõ (docs/specs/ORD-3). */
+export const TYPED_CHANNELS = ALL.filter((c) => c.value !== 'WEB')
 
 export const channelOf = (channel: SalesChannel): Channel =>
   ALL.find((c) => c.value === channel) ?? (ALL[0] as Channel)
@@ -126,7 +98,7 @@ export const holderOf = (h: {
     ? channelOf(h.channel)
     : { label: h.courier ?? 'Đơn vị giao hàng', icon: Truck, mark: 'bg-ch-courier' }
 
-/** Bán theo giá tại quán, chỉ chọn được bán hay không. */
-export const atShop = (channel: SalesChannel) => channel === 'DIRECT' || channel === 'QR'
+/** Bán theo giá tại cửa hàng, chỉ chọn được bán hay không. */
+export const atShop = (channel: SalesChannel) => channel === 'DIRECT'
 
 export const isMarketplace = (channel: SalesChannel) => channelOf(channel).group === 'Sàn'

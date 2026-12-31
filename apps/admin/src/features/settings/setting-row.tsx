@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { UnitInput } from '@/components/unit-input'
 import { formatDigits, formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { inheritedOf, isWrong, type Scope } from './draft'
 import { labelOf, SETTING_TEXT } from './setting-text'
 
@@ -26,7 +25,7 @@ export function sayValue(s: SettingView, value: number): string {
   if (s.unit === 'SWITCH') return value ? 'Bật' : 'Tắt'
   if (s.unit === 'DONG') return formatVnd(value)
   if (s.unit === 'PERCENT') return `${value}%`
-  return `${formatDigits(value)} ${UNITS[s.unit] || say(SETTING_TEXT[s.name].unit ?? '')}`.trim()
+  return `${formatDigits(value)} ${UNITS[s.unit] || (SETTING_TEXT[s.name].unit ?? '')}`.trim()
 }
 
 type Props = {
@@ -67,12 +66,12 @@ export function SettingRow({ setting: s, scope, value, onChange }: Props) {
         <>
           {hint && (
             <span id={`${id}-hint`} className="block text-muted-foreground text-sm">
-              {say(hint)}
+              {hint}
             </span>
           )}
           {elsewhere > 0 && (
             <span className="block text-muted-foreground text-sm">
-              {say(`${elsewhere} cửa hàng đặt riêng`)}
+              {`${elsewhere} chi nhánh đặt riêng`}
             </span>
           )}
           {onChange && value !== inherited && (
@@ -112,7 +111,7 @@ export function SettingRow({ setting: s, scope, value, onChange }: Props) {
         <UnitInput
           {...control}
           width="w-full"
-          unit={UNITS[s.unit] || say(SETTING_TEXT[s.name].unit ?? '')}
+          unit={UNITS[s.unit] || (SETTING_TEXT[s.name].unit ?? '')}
           min={s.min}
           max={s.max}
           maxLength={5}

@@ -8,7 +8,7 @@ Tạp hóa, mỹ phẩm, thời trang, vật liệu đều vừa bán lẻ vừa
 ## Phạm vi
 **Làm:** tối đa 5 mức cho một hàng hóa hoặc một sản phẩm nhiều loại: "từ 10 cái, 45.000 mỗi cái". Áp cho đơn nhân viên lập.
 
-**Không làm:** bảng giá theo nhóm khách ([CAT-11](../11-nghiep-vu-da-nganh.md)); mức riêng từng cửa hàng; món nấu; đơn khách tự đặt qua QR và web.
+**Không làm:** bảng giá theo nhóm khách ([CAT-11](../11-nghiep-vu-da-nganh.md)); mức riêng từng cửa hàng; món nấu; đơn khách tự đặt qua QR và web, kể cả đường dẫn Facebook, Zalo ([CHN-9](CHN-9-ban-qua-chat.md)).
 
 ## Quy tắc
 1. Mỗi mức là một số lượng (2 tới 99.999) và một đơn giá. Số lượng tăng dần thì đơn giá giảm dần, và phải thấp hơn giá bán.

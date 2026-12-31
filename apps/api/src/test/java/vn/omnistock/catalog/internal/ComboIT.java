@@ -15,7 +15,6 @@ import vn.omnistock.ordering.BusinessDay;
 /** Tiêu chí AC1–AC7, AC10, AC11 của docs/specs/CAT-6. */
 class ComboIT extends ShopIT {
   UUID cashier;
-  UUID kitchen;
   UUID category;
   UUID chicken;
   UUID rice;
@@ -26,7 +25,6 @@ class ComboIT extends ShopIT {
   @BeforeEach
   void riceAndTwoCokes() throws Exception {
     cashier = member("CASHIER", shop.store1());
-    kitchen = member("KITCHEN", shop.store1());
     category = UUID.randomUUID();
     ok(put(categoryPath()), shop.owner(), categoryJson("null"));
     rice = addItem("Cơm gà", 50_000);
@@ -50,9 +48,6 @@ class ComboIT extends ShopIT {
     assertThat(onHand(chicken)).isEqualTo(-400);
     assertThat(onHand(coke)).isEqualTo(-4);
     assertThat(details(order)).containsExactly("Cơm gà", "2 × Coca");
-    var cooking = read(inStore("/kitchen"), kitchen);
-    assertThat(JsonPath.<List<String>>read(cooking, "$[0].options"))
-        .containsExactly("Cơm gà", "2 × Coca");
   }
 
   @Test
@@ -62,11 +57,9 @@ class ComboIT extends ShopIT {
     cancel(order, 1);
     assertThat(onHand(chicken)).isEqualTo(-200);
     assertThat(onHand(coke)).isEqualTo(-2);
-    var line = activeLine(order);
-    ok(put(inStore("/order-lines/" + line + "/status")), kitchen, "{\"status\": \"PREPARING\"}");
     cancel(order, 1);
-    assertThat(onHand(coke)).as("đã nấu thì thành hàng hỏng").isEqualTo(-2);
-    assertThat(rows("stock_entry where kind = 'WRITTEN_OFF'")).isEqualTo(2);
+    assertThat(onHand(chicken)).isZero();
+    assertThat(onHand(coke)).isZero();
   }
 
   @Test
@@ -111,8 +104,8 @@ class ComboIT extends ShopIT {
       assertThat(tryCombo(wrong)).as(wrong).isEqualTo("400 VALIDATION_FAILED");
     }
     assertThat(refusal(put(item(rice)), shop.owner(), comboJson(0, part(chips, 2))))
-        .as("đang nằm trong combo khác")
-        .isEqualTo("409 USED_IN_COMBO");
+        .as("hàng đã có sổ kho thì không thành combo")
+        .isEqualTo("409 GOODS_LOCKED");
     assertThat(status(put(item(UUID.randomUUID())), cashier, comboJson(null, part(rice, 2))))
         .isEqualTo(403);
   }
@@ -128,51 +121,22 @@ class ComboIT extends ShopIT {
   }
 
   @Test
-  void twoDishesCannotBecomeCombosOfEachOther() throws Exception {
-    var pho = addItem("Phở", 50_000);
-    var bun = addItem("Bún", 40_000);
-    var results =
-        overlapAtAudit(
-            () -> status(put(item(pho)), shop.owner(), comboJson(0, part(bun, 2))),
-            () -> status(put(item(bun)), shop.owner(), comboJson(0, part(pho, 2))));
-    assertThat(results).containsExactlyInAnyOrder(200, 409);
-  }
-
-  @Test
   void anOldOrderKeepsTheNamesOfItsParts() throws Exception {
     var order = sell(combo, 2);
     ok(put(item(combo)), shop.owner(), comboJson(0, part(chips, 3)));
     assertThat(details(order)).containsExactly("Cơm gà", "2 × Coca");
-    var table = openTable();
+    var table = openOrder(cashier);
     ok(put(inStore("/orders/" + table + "/rounds/" + UUID.randomUUID())), cashier, lines(combo, 2));
     assertThat(details(table)).containsExactly("3 × Bim bim");
-    ok(
-        put(inStore("/orders/" + table + "/moves/" + UUID.randomUUID())),
-        cashier,
-        "{\"lines\": [{\"lineId\": \"%s\", \"quantity\": 1}]}".formatted(activeLine(table)));
-    var other =
-        JsonPath.<List<String>>read(read(inStore("/orders/" + table), cashier), "$.bills[*].id")
-            .stream()
-            .map(UUID::fromString)
-            .filter(b -> !b.equals(table))
-            .findFirst()
-            .orElseThrow();
-    assertThat(details(other)).containsExactly("3 × Bim bim");
   }
 
   @Test
-  void aComboOfGoodsSellsAtTheCounterAndOneWithADishDoesNot() throws Exception {
+  void aComboSellsAtTheCounterLikeAnyGoods() throws Exception {
     openShift();
     var snack = UUID.randomUUID();
     ok(put(item(snack)), shop.owner(), comboJson(null, part(coke, 1), part(chips, 1)));
-    var menu = read(inStore("/menu"), cashier);
-    assertThat(field(menu, snack, "needsKitchen")).isEqualTo(false);
-    assertThat(field(menu, combo, "needsKitchen")).isEqualTo(true);
     ok(put(inStore("/counter-sales/" + UUID.randomUUID())), cashier, lines(snack, 1));
     assertThat(onHand(chips)).isEqualTo(-1);
-    assertThat(
-            refusal(put(inStore("/counter-sales/" + UUID.randomUUID())), cashier, lines(combo, 1)))
-        .isEqualTo("409 NEEDS_KITCHEN");
   }
 
   @Test
@@ -187,9 +151,10 @@ class ComboIT extends ShopIT {
     assertThat(row(margin, "costNow")).isEqualTo(37_000);
     assertThat(row(margin, "profit")).isEqualTo(150_000 - 74_000);
 
-    var plain = addItem("Canh chưa khai", 10_000);
+    var plain = addItem("Hàng chưa có giá nhập", 10_000);
     ok(put(item(combo)), shop.owner(), comboJson(0, part(rice, 1), part(plain, 1)));
-    assertThat(row(margin(), "cost")).as("thiếu một món thì coi như chưa biết").isNull();
+    assertThat(row(margin(), "costNow")).as("thiếu giá nhập một thứ thì chưa biết").isNull();
+    assertThat(row(margin(), "cost")).as("giá vốn lúc bán không đổi theo").isEqualTo(74_000);
   }
 
   @Test
@@ -272,7 +237,7 @@ class ComboIT extends ShopIT {
   private String riceJson(Integer version, boolean active) {
     return """
     {"categoryId": "%s", "name": "Cơm gà", "price": 50000, "position": 0, "active": %s,
-     "optionGroupIds": [], "version": %s}\
+     "optionGroupIds": [], "goods": {"unit": "phần", "barcodes": []}, "version": %s}\
     """
         .formatted(category, active, version);
   }
@@ -309,7 +274,7 @@ class ComboIT extends ShopIT {
         put("/api/v1/recipes/" + dish),
         shop.owner(),
         """
-        {"target": "ITEM", "version": null, "otherCost": %d,
+        {"target": "ITEM", "version": 0, "otherCost": %d,
          "lines": [{"stockItemId": "%s", "quantity": %d}]}\
         """
             .formatted(other, chicken, grams));
@@ -348,20 +313,6 @@ class ComboIT extends ShopIT {
         put(inStore("/shifts/" + UUID.randomUUID())),
         cashier,
         "{\"drawerId\": \"%s\", \"openingCash\": 0}".formatted(drawer));
-  }
-
-  private UUID openTable() throws Exception {
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    var opened =
-        ok(
-            put(inStore("/sessions/" + UUID.randomUUID())),
-            cashier,
-            "{\"tableId\": \"%s\"}".formatted(table));
-    return UUID.fromString(JsonPath.read(opened, "$.orderId"));
   }
 
   private String activeLine(UUID order) throws Exception {

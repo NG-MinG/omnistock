@@ -1,6 +1,6 @@
 # Phần 46: Khách báo "bill này sai"
 
-**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [RSK-3](../specs/RSK-3-khach-bao-bill-sai.md) · **Cách dùng:** [hướng dẫn 4, mục 5](../huong-dan/4-khach-quet-qr.md#5-khách-báo-bill-sai) · **Kết luận: đạt, chờ người review (mức Vàng)**
+**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [RSK-3](../specs/RSK-3-khach-bao-bill-sai.md) · **Cách dùng:** hướng dẫn 4, mục 5 · **Kết luận: đạt, chờ người review (mức Vàng)**
 
 ## Quy trình đã thử
 1. Khách gọi phở 50.000 ₫, quán thu đủ rồi đóng bàn → điện thoại khách hiện "Quán ghi bill của bạn là 50.000 ₫". Khách báo bị đòi 80.000 ₫, bấm hai lần → một lời báo → chủ quán thấy cả hai số ở **Cảnh báo**.

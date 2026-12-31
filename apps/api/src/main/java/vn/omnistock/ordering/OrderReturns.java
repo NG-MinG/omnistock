@@ -25,7 +25,7 @@ public interface OrderReturns {
   enum ReturnCondition {
     RESELLABLE,
     DAMAGED,
-    /** Hoàn tiền mà không có hàng về, gồm mọi món đã nấu. */
+    /** Hoàn tiền mà không có hàng về, gồm mọi mặt hàng đã nấu. */
     NOT_RETURNED
   }
 

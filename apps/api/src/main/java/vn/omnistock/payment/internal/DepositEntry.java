@@ -29,7 +29,7 @@ class DepositEntry extends TenantEntity {
     RETURNED,
     /** Lần xin trả bị từ chối. */
     RESTORED,
-    /** Khách bỏ, quán giữ. */
+    /** Khách bỏ, cửa hàng giữ. */
     KEPT
   }
 

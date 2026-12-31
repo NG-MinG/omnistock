@@ -1,6 +1,7 @@
 package vn.omnistock;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -16,9 +17,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 
-/** Nâng cấp một database đã có quán đang bán, thay vì chạy migration trên database trống. */
+/** Nâng cấp một database đã có cửa hàng đang bán, thay vì chạy migration trên database trống. */
 class UpgradeIT extends PostgresIT {
   private static final String SNAPSHOT = "29";
+
+  /** Bản cuối dùng chung với MenuViet; V96 bỏ phần cửa hàng nên chỉ nhận database bán lẻ. */
+  private static final String LAST_SHARED = "95";
+
   private static final String MIGRATIONS = "classpath:db/migration";
 
   private String url = "";
@@ -26,16 +31,20 @@ class UpgradeIT extends PostgresIT {
 
   @BeforeEach
   void anOldDatabaseWithShopsInIt() throws SQLException {
-    var name = "upgrade_" + UUID.randomUUID().toString().replace("-", "");
-    jdbcAsAdmin(DB.getJdbcUrl()).sql("CREATE DATABASE " + name + " OWNER omnistock_owner").update();
-    url = DB.getJdbcUrl().replace("/omnistock", "/" + name);
-    admin = jdbcAsAdmin(url);
-    admin.sql("GRANT USAGE ON SCHEMA public TO omnistock_app").update();
+    createDatabase();
     flyway(SNAPSHOT, MIGRATIONS).migrate();
     try (var connection = DriverManager.getConnection(url, DB.getUsername(), DB.getPassword())) {
       ScriptUtils.executeSqlScript(
           connection, new ClassPathResource("upgrade/v" + SNAPSHOT + "-data.sql"));
     }
+  }
+
+  private void createDatabase() {
+    var name = "upgrade_" + UUID.randomUUID().toString().replace("-", "");
+    jdbcAsAdmin(DB.getJdbcUrl()).sql("CREATE DATABASE " + name + " OWNER omnistock_owner").update();
+    url = DB.getJdbcUrl().replace("/omnistock", "/" + name);
+    admin = jdbcAsAdmin(url);
+    admin.sql("GRANT USAGE ON SCHEMA public TO omnistock_app").update();
   }
 
   @Test
@@ -45,7 +54,7 @@ class UpgradeIT extends PostgresIT {
     assertThat(money).isNotEmpty();
     assertThat(before.values()).as("bảng nào cũng có dữ liệu cũ").allMatch(rows -> rows > 0);
 
-    flyway("latest", MIGRATIONS).migrate();
+    flyway(LAST_SHARED, MIGRATIONS).migrate();
 
     var after = rowsPerTable();
     before.forEach((table, rows) ->
@@ -56,7 +65,66 @@ class UpgradeIT extends PostgresIT {
     assertThat(app.sql("select count(*) from sales_order").query(Long.class).single()).isZero();
   }
 
-  /** docs/specs/TEN-11, quy tắc 16: quyền thực đơn cũ gồm cả giá riêng của cửa hàng. */
+  /** docs/adr/0015: dữ liệu cửa hàng là thật, không được xóa âm thầm. */
+  @Test
+  void aRestaurantDatabaseIsRefusedAndLeftUntouched() {
+    flyway(LAST_SHARED, MIGRATIONS).migrate();
+    var before = rowsPerTable();
+
+    assertThatThrownBy(() -> flyway("latest", MIGRATIONS).migrate())
+        .hasStackTraceContaining("dữ liệu quán ăn");
+
+    assertThat(rowsPerTable()).isEqualTo(before);
+    assertThat(tablesWithoutForcedRowSecurity()).isEmpty();
+  }
+
+  /** docs/adr/0015: cửa hàng bán lẻ giữ người và cài đặt, tên việc cũ đổi sang việc còn dùng. */
+  @Test
+  void aRetailDatabaseKeepsItsPeopleUnderTheNewJobs() {
+    createDatabase();
+    flyway(LAST_SHARED, MIGRATIONS).migrate();
+    admin
+        .sql(
+            """
+            with shop as (
+              insert into tenant (id, name, tax_code, trade, business_line)
+              values (gen_random_uuid(), 'Tạp hóa', '0312345678', 'BOTH', 'MIXED') returning id),
+            people as (
+              insert into membership (tenant_id, user_id, email, role)
+              select id, gen_random_uuid(), role || '@x.vn', role
+              from shop, unnest('{OWNER,WAITER,KITCHEN}'::text[]) role),
+            job as (
+              insert into shop_role (tenant_id, id, name, roles, denied, active, version)
+              select id, gen_random_uuid(), 'Kiêm việc', '{WAITER,KITCHEN}', '{COOK,ORDER}', true, 0
+              from shop)
+            insert into setting_value (tenant_id, id, name, value, version)
+            select id, gen_random_uuid(), name, 1, 0 from shop,
+              unnest('{SHOW_KITCHEN,SHOW_STOCK}'::text[]) name
+            """)
+        .update();
+
+    flyway("latest", MIGRATIONS).migrate();
+
+    assertThat(admin.sql("select role from membership").query(String.class).list())
+        .containsExactlyInAnyOrder("OWNER", "SELLER", "WAREHOUSE");
+    assertThat(
+            admin
+                .sql(
+                    """
+                    select (select string_agg(r, ' ' order by r) from unnest(roles) r) || ' | '
+                      || array_to_string(denied, ' ') from shop_role
+                    """)
+                .query(String.class)
+                .single())
+        .isEqualTo("SELLER WAREHOUSE | ORDER");
+    assertThat(admin.sql("select name from setting_value").query(String.class).list())
+        .containsExactly("SHOW_STOCK");
+    assertThat(admin.sql("select business_line from tenant").query(String.class).single())
+        .isEqualTo("OTHER");
+    assertThat(tablesWithoutForcedRowSecurity()).isEmpty();
+  }
+
+  /** docs/specs/TEN-11, quy tắc 16: quyền danh sách hàng cũ gồm cả giá riêng của cửa hàng. */
   @Test
   void rolesMadeBeforeEveryDutyHadASwitchKeepTheirMeaning() {
     flyway("84", MIGRATIONS).migrate();
@@ -68,7 +136,7 @@ class UpgradeIT extends PostgresIT {
     admin.sql(insert).params("Không sửa thực đơn", "{MENU,REPORTS}").update();
     admin.sql(insert).params("Không giảm giá", "{DISCOUNT}").update();
 
-    flyway("latest", MIGRATIONS).migrate();
+    flyway(LAST_SHARED, MIGRATIONS).migrate();
 
     assertThat(
             admin
@@ -91,7 +159,7 @@ class UpgradeIT extends PostgresIT {
             """)
         .update();
 
-    flyway("latest", MIGRATIONS).migrate();
+    flyway(LAST_SHARED, MIGRATIONS).migrate();
 
     assertThat(
             admin
@@ -114,7 +182,7 @@ class UpgradeIT extends PostgresIT {
     var before = admin.sql(total).query(Long.class).single();
     assertThat(before).isPositive();
 
-    flyway("latest", MIGRATIONS, "classpath:upgrade/broken").migrate();
+    flyway(LAST_SHARED, MIGRATIONS, "classpath:upgrade/broken").migrate();
 
     assertThat(admin.sql(total).query(Long.class).single()).isEqualTo(before);
   }

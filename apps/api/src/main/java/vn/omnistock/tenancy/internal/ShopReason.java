@@ -14,7 +14,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Lý do quán tự thêm cho một việc, cạnh các lý do có sẵn. Quy tắc: docs/specs/TEN-10. */
+/** Lý do cửa hàng tự thêm cho một việc, cạnh các lý do có sẵn. Quy tắc: docs/specs/TEN-10. */
 @Entity
 @DynamicUpdate // database chỉ cho sửa danh sách
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

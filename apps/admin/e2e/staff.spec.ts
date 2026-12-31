@@ -19,16 +19,16 @@ test('mời, đổi quyền, ngừng quyền; quán luôn còn một chủ', asy
   await hireCashier(shop)
   await signIn(page, 'chu.quan', `/shops/${shop.id}/staff`)
   await page.getByRole('button', { name: 'Mời nhân viên' }).click()
-  await page.getByLabel('Tên ở quán').fill('Anh Tư Bếp')
-  await page.getByLabel('Email').fill('bep@omnistock.localhost')
-  await choose(page.getByLabel('Vai trò'), 'Bếp')
+  await page.getByLabel('Tên ở cửa hàng').fill('Anh Tư Kho')
+  await page.getByLabel('Email').fill('kho@omnistock.localhost')
+  await choose(page.getByLabel('Vai trò'), 'Kho')
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Tạo lời mời' }).click()
   await expect(page.getByLabel('Liên kết mời')).toHaveValue(/\/accept-invitation#/)
   await page.getByRole('button', { name: 'Xong' }).click()
 
   await act(page, 'Sửa tên, quyền', 'Việc với thu.ngan@omnistock.localhost')
-  await page.getByLabel('Tên ở quán').fill('Chị Lan')
+  await page.getByLabel('Tên ở cửa hàng').fill('Chị Lan')
   await choose(page.getByLabel('Vai trò'), 'Quản lý')
   await page.getByRole('button', { name: 'Đổi thành Quản lý' }).click()
   const row = listRow(page, 'thu.ngan@omnistock.localhost')
@@ -43,7 +43,7 @@ test('mời, đổi quyền, ngừng quyền; quán luôn còn một chủ', asy
 
   await act(page, 'Ngừng quyền', 'Việc với chu.quan@omnistock.localhost')
   await page.getByRole('button', { name: 'Ngừng quyền', exact: true }).click()
-  await expect(page.getByText('Quán phải còn ít nhất một chủ quán')).toBeVisible()
+  await expect(page.getByText('Cửa hàng phải còn ít nhất một chủ cửa hàng')).toBeVisible()
 })
 
 /** docs/specs/TEN-14. */
@@ -56,7 +56,7 @@ test('lời mời đang chờ: tạo lại liên kết thì liên kết cũ hỏ
   const pending = page.getByRole('region', { name: 'Đang chờ nhận' })
   await expect(pending).toHaveCount(0)
   await page.getByRole('button', { name: 'Mời nhân viên' }).click()
-  await page.getByLabel('Tên ở quán').fill('Hoa')
+  await page.getByLabel('Tên ở cửa hàng').fill('Hoa')
   await page.getByLabel('Email').fill('hoa@omnistock.localhost')
   await page.getByRole('button', { name: 'Tạo lời mời' }).click()
   const link = page.getByLabel('Liên kết mời')
@@ -90,7 +90,7 @@ test('ảnh nhân viên: thêm, thấy ở danh sách, bỏ', async ({ page }) =
   await expect(listRow(page, who)).toBeVisible()
   await expect(picture).toHaveCount(0)
   await act(page, 'Sửa tên, quyền', `Việc với ${who}`)
-  await page.getByLabel('Thêm ảnh').setInputFiles('preview/anh-mon.jpg')
+  await page.getByLabel('Thêm ảnh').setInputFiles('preview/anh-hang.jpg')
   await expect(page.getByText('Đổi ảnh')).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Lưu', exact: true }).click()
@@ -107,12 +107,12 @@ test('ảnh nhân viên: thêm, thấy ở danh sách, bỏ', async ({ page }) =
 test('chủ quán thêm và đổi tên cửa hàng', async ({ page }) => {
   const shop = await openShop('Quán Nhiều Cửa Hàng')
   await signIn(page, 'chu.quan', `/shops/${shop.id}/stores`)
-  await page.getByRole('button', { name: 'Thêm cửa hàng' }).click()
-  await page.getByRole('textbox', { name: 'Tên cửa hàng' }).fill('Chi nhánh 2')
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('button', { name: 'Thêm chi nhánh' }).click()
+  await page.getByRole('textbox', { name: 'Tên chi nhánh' }).fill('Chi nhánh 2')
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await act(page, 'Sửa thông tin', 'Việc với Chi nhánh 2')
-  await page.getByRole('textbox', { name: 'Tên cửa hàng' }).fill('Chi nhánh Nguyễn Trãi')
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('textbox', { name: 'Tên chi nhánh' }).fill('Chi nhánh Nguyễn Trãi')
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Nguyễn Trãi' })).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'Chi nhánh' })).toHaveCount(2)
 })
@@ -120,7 +120,7 @@ test('chủ quán thêm và đổi tên cửa hàng', async ({ page }) => {
 /** docs/specs/TEN-11. */
 test('vai trò riêng: gộp việc, bớt quyền, giao cho người, đổi là có hiệu lực', async ({ page }) => {
   const shop = await openForSale('Quán Kiêm Việc')
-  await hire(shop, 'WAITER')
+  await hire(shop, 'SELLER')
   await signIn(page, 'chu.quan', `/shops/${shop.id}/staff`)
   await act(page, 'Vai trò riêng')
   await page.getByRole('button', { name: 'Thêm vai trò' }).click()
@@ -130,7 +130,7 @@ test('vai trò riêng: gộp việc, bớt quyền, giao cho người, đổi l�
   await expect(page.getByRole('checkbox', { name: 'Quản lý' })).not.toBeChecked()
   await page.getByRole('checkbox', { name: 'Kho', exact: true }).click()
   await page.getByRole('button', { name: /^Tiền/ }).click()
-  await page.getByRole('switch', { name: 'Giảm giá, tặng món' }).click()
+  await page.getByRole('switch', { name: 'Giảm giá, tặng hàng' }).click()
   await expect(page.getByRole('button', { name: /^Tiền/ })).toContainText('7/8 việc')
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Lưu' }).click()
@@ -160,12 +160,12 @@ test('tắt thu tiền thì việc cần ca tắt theo, bật lại thì trở v
   await expect(debt).not.toBeChecked()
   await expect(debt).toBeDisabled()
   await expect(page.getByText('Cần bật “Thu tiền, mở và đóng ca của mình” trước')).toHaveCount(6)
-  await expect(sell as Locator).toContainText('16/17 việc')
+  await expect(sell as Locator).toContainText('7/8 việc')
   await shift.click()
   await expect(debt).toBeChecked()
 
   await page.getByRole('switch', { name: 'Duyệt hoàn tiền, đổi trả, thu chi' }).click()
-  await expect(page.getByText('Chỉ còn chủ quán và quản lý khác duyệt')).toBeVisible()
+  await expect(page.getByText('Chỉ còn chủ cửa hàng và quản lý khác duyệt')).toBeVisible()
   await shift.click()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Lưu' }).click()
@@ -185,7 +185,7 @@ test('tắt thu tiền thì việc cần ca tắt theo, bật lại thì trở v
 
 test('người giữ vai trò riêng thấy đúng phần của mình', async ({ page }) => {
   const shop = await openForSale('Quán Đúng Phần')
-  await hire(shop, 'WAITER')
+  await hire(shop, 'SELLER')
   const role = randomUUID()
   await shop.api('PUT', `/shop-roles/${role}`, {
     name: 'Thu ngân kiêm kho',
@@ -200,17 +200,16 @@ test('người giữ vai trò riêng thấy đúng phần của mình', async ({
     shopRoleId: role,
     storeIds: [shop.store],
   })
-  const { orderId } = await shop.seat(1)
-  await signIn(page, 'thu.ngan', `/shops/${shop.id}/tables`)
+  const { orderId } = await shop.order(1)
+  await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders`)
   const menu = page.getByRole('navigation', { name: 'Chính' })
   // Trên điện thoại, mục thứ năm trở đi nằm sau nút "Thêm".
   const more = page.getByRole('button', { name: 'Thêm', exact: true })
-  await expect(menu.getByRole('link', { name: 'Bàn', exact: true })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Đơn hàng', exact: true })).toBeVisible()
   if (await more.isVisible()) await more.click()
   await expect(page.getByRole('link', { name: 'Kho' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Tiền và ca' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Nhân viên' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Bếp' })).toHaveCount(0)
   await page.goto(`/shops/${shop.id}/orders/${orderId}?store=${shop.store}`)
   await page.getByRole('button', { name: 'Việc khác với bill' }).click()
   await expect(page.getByRole('menuitem').first()).toBeVisible()

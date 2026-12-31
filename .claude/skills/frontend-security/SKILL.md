@@ -13,7 +13,7 @@ description: Bảo mật khi viết web Omnistock - chống XSS, CSP, đăng nh�
 
 ## Chống chèn mã (XSS)
 
-Tên món, ghi chú bàn, tên khách, tin nhắn từ sàn đều do người lạ nhập, và chủ quán là người mở xem.
+Tên hàng, ghi chú đơn, tên khách, tin nhắn từ sàn đều do người lạ nhập, và chủ quán là người mở xem.
 
 - Để React và Astro tự thoát ký tự. Cấm `dangerouslySetInnerHTML`, `set:html`, `innerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`. Thật sự cần HTML (bài viết) thì làm sạch bằng DOMPurify ngay trước khi hiển thị và viết ADR.
 - `href`, `src` từ dữ liệu: đi qua một hàm chỉ nhận `https:` (thêm `tel:`, `mailto:` nếu cần). React chặn `javascript:` nhưng không chặn `data:` hay trang lừa đảo.
@@ -70,13 +70,12 @@ export function safeReturnPath(value: string | null): string {
 - Công cụ báo lỗi phía web phải lọc token, tên, số điện thoại trước khi gửi.
 - API trả thừa trường nhạy cảm thì sửa API; không hiện ra màn hình không có nghĩa là không lộ.
 
-## Trang công khai (QR bàn, đặt hàng)
+## Trang công khai (đặt hàng, đơn của khách, hóa đơn)
 
-- Mã QR chỉ để **tìm** bàn, không phải bằng chứng đang ngồi ở bàn. Quy tắc lượt gọi đầu cần nhân viên xác nhận nằm ở server.
-- Web chỉ gửi ID món và số lượng. Giá, giảm giá, tổng tiền do server tính.
+- Đường dẫn và mã trên phiếu chỉ mở đúng một đơn. Đơn khách gửi luôn chờ nhân viên nhận; quy tắc đó nằm ở server.
+- Web chỉ gửi ID hàng và số lượng. Giá, giảm giá, tổng tiền do server tính.
 - Không lấy trạng thái "đã thanh toán" từ URL quay về hay từ web; chỉ từ API.
 - Khóa điện thoại của khách để ở `localStorage` là ngoại lệ có chủ ý: nó chỉ cho gọi món ở một bàn tới khi bàn đóng, và đổi khi quét mã khác. Token đăng nhập vẫn không được lưu.
-- Khách khác quét cùng bàn không thấy số điện thoại của người trước.
 
 ## Gói npm và script ngoài
 
@@ -86,7 +85,7 @@ export function safeReturnPath(value: string | null): string {
 
 ## Test bắt buộc
 
-- [ ] Tạo món tên `<img src=x onerror=alert(1)>`: hiện đúng chữ ở mọi màn hình, bill, file xuất
+- [ ] Tạo hàng tên `<img src=x onerror=alert(1)>`: hiện đúng chữ ở mọi màn hình, bill, file xuất
 - [ ] Duyệt luồng chính với CSP bật, không có vi phạm nào trong console
 - [ ] `localStorage`, `sessionStorage` không có token sau khi đăng nhập
 - [ ] Đăng xuất rồi bấm Quay lại: không thấy dữ liệu cũ

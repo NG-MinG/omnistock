@@ -8,17 +8,13 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import vn.omnistock.dining.BillDisputed;
-import vn.omnistock.dining.ClockStoppedEarly;
 import vn.omnistock.ordering.BillReducedAfterPrint;
 import vn.omnistock.ordering.BusinessDay;
 import vn.omnistock.ordering.GroupPriceOften;
 import vn.omnistock.ordering.ItemsCancelledAfterBill;
 import vn.omnistock.ordering.Orders;
 import vn.omnistock.ordering.Orders.CancelRate;
-import vn.omnistock.ordering.TicketsShort;
 import vn.omnistock.payment.CashShifts;
-import vn.omnistock.payment.DepositUsedElsewhere;
 import vn.omnistock.payment.RefundedWithoutGoods;
 import vn.omnistock.payment.ShiftClosed;
 import vn.omnistock.payment.SoldBelowChannelPrice;
@@ -31,8 +27,8 @@ import vn.omnistock.tenancy.Setting;
 import vn.omnistock.tenancy.Settings;
 
 /**
- * Luật R1–R4, R9–R16 (docs/specs/RSK-2, CRM-2, CAT-11, DIN-9, CHN-7). Chạy trong transaction của
- * việc gây ra cảnh báo, sau khi việc đó đã ghi nhật ký. Nhật ký giữ khóa của cả quán tới lúc
+ * Luật R1–R4, R9–R11, R14, R16 (docs/specs/RSK-2, CRM-2, CAT-11, CHN-7). Chạy trong transaction của
+ * việc gây ra cảnh báo, sau khi việc đó đã ghi nhật ký. Nhật ký giữ khóa của cả cửa hàng tới lúc
  * commit, nên hai việc cùng lúc không tạo trùng cảnh báo.
  */
 @Service
@@ -98,12 +94,6 @@ class RiskRules {
     }
   }
 
-  /** Lời của khách, không có ngưỡng. {@code dining} đã bảo đảm mỗi lượt ngồi báo một lần. */
-  @EventListener
-  public void on(BillDisputed event) {
-    alerts.save(RiskAlert.billReport(event));
-  }
-
   @EventListener
   public void on(PointsEarnedOften event) {
     var rules = settings.at(event.storeId());
@@ -128,38 +118,6 @@ class RiskRules {
           Rule.GROUP_PRICE_OFTEN,
           event.customerId(),
           new Evidence(event.saved(), event.bills(), event.bills(), 0),
-          event.people());
-    }
-  }
-
-  @EventListener
-  public void on(DepositUsedElsewhere event) {
-    if (reaches(
-        event.storeId(),
-        Setting.ALERT_DEPOSIT_ELSEWHERE,
-        Setting.ALERT_DEPOSIT_ELSEWHERE_AMOUNT,
-        event.total())) {
-      raise(
-          event.storeId(),
-          Rule.DEPOSIT_ELSEWHERE,
-          event.orderId(),
-          Evidence.amount(event.total()),
-          List.of(event.usedBy()));
-    }
-  }
-
-  @EventListener
-  public void on(TicketsShort event) {
-    if (reaches(
-        event.storeId(),
-        Setting.ALERT_TICKETS_SHORT,
-        Setting.ALERT_TICKETS_SHORT_AMOUNT,
-        event.amount())) {
-      raise(
-          event.storeId(),
-          Rule.TICKETS_SHORT,
-          event.orderId(),
-          new Evidence(event.amount(), event.missing(), event.mostGuests(), 0),
           event.people());
     }
   }
@@ -191,23 +149,6 @@ class RiskRules {
   }
 
   @EventListener
-  public void on(ClockStoppedEarly event) {
-    // Khách bida hay ngồi ăn thêm sau khi dừng giờ, nên phải xét cả tỷ lệ.
-    var rules = settings.at(event.storeId());
-    if (rules.on(Setting.ALERT_CLOCK_STOPPED)
-        && event.early() >= rules.count(Setting.ALERT_CLOCK_STOPPED_COUNT)
-        && event.early() * 100L >= rules.amount(Setting.ALERT_CLOCK_STOPPED_PERCENT) * event.stops()
-        && !concludedLately(event.storeId(), Rule.CLOCK_STOPPED_EARLY, event.stoppedBy(), rules)) {
-      raise(
-          event.storeId(),
-          Rule.CLOCK_STOPPED_EARLY,
-          event.stoppedBy(),
-          new Evidence(event.unbilled(), event.early(), event.stops(), 0),
-          List.of(event.stoppedBy()));
-    }
-  }
-
-  @EventListener
   public void on(StockWrittenDown event) {
     var rules = settings.at(event.storeId());
     if (!rules.on(Setting.ALERT_STOCK_LOSS)) {
@@ -217,7 +158,7 @@ class RiskRules {
         BusinessDay.of(Instant.now()).minusDays(rules.count(Setting.ALERT_STOCK_LOSS_DAYS) - 1);
     for (var loss : stock.since(event.storeId(), event.stockItemIds(), from)) {
       int permille = Math.toIntExact(loss.lost() * 1000 / (loss.lost() + loss.sold()));
-      // Một người vừa lập vừa duyệt mọi phiếu là chủ quán: họ đã biết.
+      // Một người vừa lập vừa duyệt mọi phiếu là chủ cửa hàng: họ đã biết.
       if (loss.people().size() > 1
           && loss.portions() >= rules.count(Setting.ALERT_STOCK_LOSS_PORTIONS)
           && permille >= 10 * rules.count(Setting.ALERT_STOCK_LOSS_PERCENT)

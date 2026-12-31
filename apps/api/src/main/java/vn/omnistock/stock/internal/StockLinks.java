@@ -22,7 +22,7 @@ import vn.omnistock.stock.internal.StockItem.StockItemView;
 
 /**
  * Hàng hóa vừa tạo có ngay mục kho cùng mã, bán một trừ một. Định lượng đã có thì giữ nguyên. Nhật
- * ký do bên thực đơn ghi.
+ * ký do bên danh mục ghi.
  */
 @Service
 @RequiredArgsConstructor

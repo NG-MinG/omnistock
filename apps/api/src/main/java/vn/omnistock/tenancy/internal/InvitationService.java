@@ -59,7 +59,7 @@ class InvitationService {
     var shopRole = shopRoles.lockUsable(shopRoleId);
     var role = shopRole == null ? asked : shopRole.main();
     if (!user.role().canManage(role) || !user.canAccessAllStores(storeIds)) {
-      throw new AccessDeniedException("Không được mời vai trò hoặc cửa hàng này");
+      throw new AccessDeniedException("Không được mời vai trò hoặc chi nhánh này");
     }
     StaffRules.checkStores(role, storeIds);
     requireRealShop(user);
@@ -106,7 +106,7 @@ class InvitationService {
             .findAddressee(id)
             .filter(a -> canManage(user, a.role(), invitations.findStoreIds(id)))
             .orElseThrow(BusinessException::notFound);
-    // Cùng thứ tự khóa với invite: vai trò riêng, quán, rồi mới tới lời mời.
+    // Cùng thứ tự khóa với invite: vai trò riêng, cửa hàng, rồi mới tới lời mời.
     if (addressee.shopRoleId() != null && !shopRoles.lockIfUsable(addressee.shopRoleId())) {
       throw BusinessException.conflict(
           "ROLE_STOPPED", "Vai trò này đã ngừng dùng. Hủy lời mời rồi mời lại");
@@ -171,7 +171,8 @@ class InvitationService {
   private void requireRealShop(CurrentUser user) {
     if (tenants.findTrainingOf(user.tenantId()).isPresent()) {
       throw BusinessException.conflict(
-          "TRAINING_SHOP", "Đang ở quán tập huấn. Mời ở quán thật rồi làm mới quán tập huấn");
+          "TRAINING_SHOP",
+          "Đang ở cửa hàng tập huấn. Mời ở cửa hàng thật rồi làm mới cửa hàng tập huấn");
     }
   }
 
@@ -184,7 +185,7 @@ class InvitationService {
         "INVITATION_GONE", "Lời mời này vừa bị hủy hoặc đã có liên kết mới, hãy tải lại");
   }
 
-  /** Lời mời làm chủ của quán chưa có chủ, thay cho mọi lời mời làm chủ trước đó. */
+  /** Lời mời làm chủ của cửa hàng chưa có chủ, thay cho mọi lời mời làm chủ trước đó. */
   @Transactional(propagation = Propagation.MANDATORY)
   public Issued issueFirstOwner(UUID tenantId, UUID actorId, String email) {
     invitations.revokePendingOwners(Instant.now());
@@ -278,7 +279,7 @@ class InvitationService {
         memberships.findAndLockByUserId(userId).orElseGet(() -> new Membership(userId));
     if (membership.active()) {
       // Người đang làm việc muốn đổi vai trò thì phải qua màn phân quyền, không qua lời mời.
-      throw BusinessException.conflict("ALREADY_MEMBER", "Bạn đã là nhân viên của quán này");
+      throw BusinessException.conflict("ALREADY_MEMBER", "Bạn đã là nhân viên của cửa hàng này");
     }
     membership.activate(
         email, invitation.name(), role, invitation.shopRoleId(), invitation.storeIds());

@@ -24,8 +24,8 @@ import vn.omnistock.tenancy.internal.ConfigVersion.Cause;
 import vn.omnistock.tenancy.internal.ConfigVersion.Origin;
 
 /**
- * Xem lịch sử cấu hình và trả về. Quy tắc: docs/specs/TEN-18. Chỉ chủ quán: trong đó có ngưỡng cảnh
- * báo mà quản lý không được thấy.
+ * Xem lịch sử cấu hình và trả về. Quy tắc: docs/specs/TEN-18. Chỉ chủ cửa hàng: trong đó có ngưỡng
+ * cảnh báo mà quản lý không được thấy.
  */
 @Service
 @RequiredArgsConstructor
@@ -38,8 +38,8 @@ class ConfigVersionService {
   private static final Instant FAR = Instant.parse("9999-01-01T00:00:00Z");
 
   /**
-   * @param storeId trống là cả quán
-   * @param actorName trống: người ngoài quán, như đại lý mở quán từ mẫu
+   * @param storeId trống là cả cửa hàng
+   * @param actorName trống: người ngoài cửa hàng, như đại lý mở cửa hàng từ mẫu
    */
   record ConfigVersionView(
       UUID id,

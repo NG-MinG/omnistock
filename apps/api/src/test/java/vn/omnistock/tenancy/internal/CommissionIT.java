@@ -174,10 +174,10 @@ class CommissionIT extends ShopIT {
       assertThat(inTenant(rival.id(), () -> count(table))).as(table).isZero();
     }
     assertThat(inTenant(rival.id(), () -> count("partner_commission"))).isZero();
-    // Quán có dòng trong bảng nhưng không có đường nào đọc ra.
+    // Cửa hàng có dòng trong bảng nhưng không có đường nào đọc ra.
     assertThat(status(get(MINE), shop.owner(), null)).isEqualTo(403);
     assertThat(read("/api/v1/plan", shop.owner())).doesNotContain("960000");
-    // Đại lý đọc được chứ không ghi được dòng của quán.
+    // Đại lý đọc được chứ không ghi được dòng của cửa hàng.
     assertThat(
             inTenant(
                 partner.id(), () -> jdbc.sql("update commission set voided_at = now()").update()))
@@ -215,7 +215,7 @@ class CommissionIT extends ShopIT {
 
   // --- thao tác dùng chung ---
 
-  /** Một khoản đã qua thời gian giữ, ở quán đang bán. */
+  /** Một khoản đã qua thời gian giữ, ở cửa hàng đang bán. */
   private UUID ready(long paid) throws Exception {
     var term = UUID.randomUUID();
     pay(term, paid);

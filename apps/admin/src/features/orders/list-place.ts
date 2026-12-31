@@ -2,7 +2,7 @@ import { useSearch } from '@tanstack/react-router'
 
 /**
  * Đang xem phần nào của danh sách đơn. Đi theo cả vào trang của đơn, để nút quay lại về đúng chỗ.
- * `date`: đơn của ngày đó. `q`: đang tìm theo món, có thể rỗng.
+ * `date`: đơn của ngày đó. `q`: đang tìm theo mặt hàng, có thể rỗng.
  */
 export type ListPlace = { date?: string; q?: string }
 

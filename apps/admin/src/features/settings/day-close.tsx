@@ -11,7 +11,7 @@ const HOURS = Array.from({ length: 12 }, (_, hour) => ({
   label: formatHour(hour),
 }))
 
-/** Đổi ngày kinh doanh của cả quán, nên hỏi riêng chứ không gộp với các mức khác. */
+/** Đổi ngày kinh doanh của cả cửa hàng, nên hỏi riêng chứ không gộp với các mức khác. */
 export function DayCloseDialog({ onClose }: { onClose: () => void }) {
   const { dayClosesAt } = useTenant()
   const reload = useReloadTenant()

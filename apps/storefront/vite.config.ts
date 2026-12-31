@@ -15,7 +15,15 @@ const csp = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ')
-const proxy = { '/api/v1/public': process.env.API_URL ?? 'http://localhost:8080' }
+const api = process.env.API_URL ?? 'http://localhost:8080'
+const proxy = {
+  '/api/v1/public': api,
+  // Thẻ xem trước khi dán đường dẫn lên Facebook, Zalo (docs/specs/CHN-9).
+  '^/s/[\\w-]+(\\?|$)': {
+    target: api,
+    rewrite: (path: string) => path.replace('/s/', '/api/v1/public/share/'),
+  },
+}
 
 export default defineConfig({
   build: {

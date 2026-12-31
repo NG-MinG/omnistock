@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-/** Lựa chọn cách xem, nhớ trên máy này. Không để dữ liệu của quán hay của khách ở đây. */
+/** Lựa chọn cách xem, nhớ trên máy này. Không để dữ liệu của cửa hàng hay của khách ở đây. */
 export function useStored<T extends string>(key: string, first: T, fits: (v: string) => v is T) {
   const [value, setValue] = useState<T>(() => {
     try {

@@ -29,7 +29,7 @@ Người dùng hay gọi tên các skill công khai. Dự án đã có bản s�
 ## Bốn bước, xong bước nào xem ảnh bước đó
 
 1. **Nền móng.** Chỉ sửa `packages/shared/src/palette.css` và `apps/admin/src/app.css`: màu, bậc nổi, bo góc, chữ. Chưa đụng màn nào. Đo lại tương phản.
-2. **Thành phần lõi.** Sửa trong `components/` để mọi màn cùng đổi, theo thứ tự nhiều người thấy nhất: khung và thanh điều hướng, ô món (`dish-grid`), ô bàn (`floor-page`), giỏ (`order-taking`, `cart-sheet` của khách), bảng, phiếu. Sửa cùng một kiểu ở hai màn nghĩa là phải đưa nó vào thành phần.
+2. **Thành phần lõi.** Sửa trong `components/` để mọi màn cùng đổi, theo thứ tự nhiều người thấy nhất: khung và thanh điều hướng, ô hàng (`dish-grid`), giỏ (`order-taking`, `cart-sheet` của khách), bảng, phiếu. Sửa cùng một kiểu ở hai màn nghĩa là phải đưa nó vào thành phần.
 3. **Lúc chờ và lúc bấm.** Mỗi màn có `LoadingPage` đúng `shape`; dữ liệu cũ ở lại khi tải lại; nút giữ bề rộng khi gửi. Tiền, đơn, ca, quyền không báo xong trước khi máy chủ trả lời.
 4. **Kiểm.** `ui-check` đủ bốn lượt, `make web-check`, `make preview`, `make e2e`, rồi `make guide` vì ảnh hướng dẫn đã cũ.
 
@@ -37,7 +37,7 @@ Không đổi nghiệp vụ, câu chữ về tiền hay thứ tự luồng trong
 
 ## Người dùng đã bỏ
 
-Góc vuông (hai lần) · khung tím đậm, bếp nền tối · emoji làm hình · nhiều màu đối nhau · nhiều thẻ rời · viền và màu đậm · đoạn mô tả dài · ô chọn của trình duyệt · nút "Sửa" lặp ở từng hàng.
+Góc vuông (hai lần) · khung tím đậm, màn làm việc nền tối · emoji làm hình · nhiều màu đối nhau · nhiều thẻ rời · viền và màu đậm · đoạn mô tả dài · ô chọn của trình duyệt · nút "Sửa" lặp ở từng hàng.
 
 ## Xong khi
 

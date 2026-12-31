@@ -6,9 +6,9 @@ export const configureHttp = (v: Visit) => {
   visit = v
 }
 
-const HEADERS = { table: 'X-Table-Code', shop: 'X-Shop-Code', bill: 'X-Bill-Code' }
+const HEADERS = { shop: 'X-Shop-Code', bill: 'X-Bill-Code' }
 
-/** Mã bàn, mã cửa hàng, mã phiếu đi trong header, không nằm trong đường dẫn, để không vào log máy chủ. */
+/** Mã cửa hàng, mã phiếu đi trong header, không nằm trong đường dẫn, để không vào log máy chủ. */
 export async function http<T>(url: string, init: RequestInit = {}): Promise<T> {
   if (!visit) throw new Error('Chưa đọc mã trong đường dẫn')
   const headers = new Headers(init.headers)

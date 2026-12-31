@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { HOLDERS, type Right } from '../src/session/rights'
 import { expect, hire, menuPaths, openForSale, type Shop, signIn, test } from './support'
 
-const JOBS = ['MANAGER', 'CASHIER', 'WAITER', 'KITCHEN', 'WAREHOUSE'] as const
+const JOBS = ['MANAGER', 'CASHIER', 'SELLER', 'WAREHOUSE', 'DRIVER'] as const
 type Job = (typeof JOBS)[number]
 const ALL = Object.keys(HOLDERS) as Right[]
 /** Việc cần có ca: tắt thu tiền thì máy chủ tắt theo, nên giữ một mình thì không được. */
@@ -36,7 +36,7 @@ async function roleOf(shop: Shop) {
       version,
     })
     await shop.api('PUT', `/members/${person}/access`, {
-      role: 'WAITER',
+      role: 'SELLER',
       shopRoleId: id,
       storeIds: [shop.store],
     })
@@ -65,11 +65,11 @@ for (const { job, mine, part } of PARTS) {
     test.skip(project.name === 'dien-thoai', 'cùng dữ liệu, cùng đường dẫn')
     test.setTimeout(240_000)
     const shop = await openForSale('Quán Một Việc')
-    await hire(shop, 'WAITER')
-    await shop.seat(1)
+    await hire(shop, 'SELLER')
+    await shop.order(1)
     await shop.api('PUT', '/settings', {
       storeId: shop.store,
-      changes: ['SHOW_APPOINTMENTS', 'SHOW_QUOTES'].map((name) => ({ name, value: 1 })),
+      changes: [{ name: 'SHOW_QUOTES', value: 1 }],
     })
     const give = await roleOf(shop)
     const refused: string[] = []

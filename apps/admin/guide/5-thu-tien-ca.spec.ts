@@ -1,11 +1,10 @@
-import { seatedBack } from '../../../infra/local/sql'
 import { act, expect, hire, signIn, test } from '../e2e/support'
 import { sampleShop, shot } from './shots'
 
 test('thu tiền và ca', async ({ page, browser }) => {
   const shop = await sampleShop()
   await hire(shop, 'CASHIER')
-  const { session } = await shop.seat(3)
+  const { orderId } = await shop.order(3)
   await signIn(page, 'thu.ngan', `/shops/${shop.id}/shifts`)
   await page.getByRole('button', { name: 'Mở ca' }).click()
   await page.getByLabel('Tiền đầu ca').fill('500000')
@@ -14,7 +13,7 @@ test('thu tiền và ca', async ({ page, browser }) => {
   await open.click()
   await expect(page.getByText('Bạn đang giữ Quầy chính')).toBeVisible()
 
-  await page.goto(`/shops/${shop.id}/tables/${session}`)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}`)
   await act(page, 'Giảm giá')
   await page.getByRole('radio', { name: '10%' }).check()
   await page.getByRole('radio', { name: 'Khách quen' }).check()
@@ -49,13 +48,6 @@ test('thu tiền và ca', async ({ page, browser }) => {
     boss.getByRole('button', { name: 'Lưu mức giảm' }),
   ])
   await boss.getByRole('button', { name: 'Bỏ qua' }).click()
-  await boss.getByRole('button', { name: /^Phí dịch vụ/ }).click()
-  await boss.getByLabel('Phần trăm trên tiền món').fill('5')
-  await shot(boss, '5-13-phi-dich-vu', [
-    boss.getByLabel('Phần trăm trên tiền món'),
-    boss.getByRole('button', { name: 'Lưu phí dịch vụ' }),
-  ])
-  await boss.getByRole('button', { name: 'Bỏ qua' }).click()
   await boss.getByRole('button', { name: /^Làm tròn tiền mặt/ }).click()
   await boss.getByRole('radio', { name: /^1\.000/ }).check()
   await shot(boss, '5-15-lam-tron', [
@@ -63,46 +55,6 @@ test('thu tiền và ca', async ({ page, browser }) => {
     boss.getByRole('button', { name: 'Lưu mức làm tròn' }),
   ])
   await boss.getByRole('button', { name: 'Bỏ qua' }).click()
-  await boss.goto(`/shops/${shop.id}/tables?view=arrange`)
-  await act(boss, 'Sửa Bàn 1')
-  await boss.getByLabel('Phụ thu').fill('50000')
-  await shot(boss, '5-14-phu-thu-ban', [
-    boss.getByLabel('Phụ thu'),
-    boss.getByRole('button', { name: 'Lưu bàn' }),
-  ])
-  await boss.getByLabel('Phụ thu').fill('')
-  await boss.getByLabel('Giá một giờ').fill('120000')
-  await shot(boss, '5-16-gia-gio', [
-    boss.getByLabel('Giá một giờ'),
-    boss.getByLabel('Làm tròn lên'),
-    boss.getByRole('button', { name: 'Lưu bàn' }),
-  ])
-  const room = crypto.randomUUID()
-  await shop.api('PUT', `${shop.at}/tables/${room}`, {
-    area: 'Tầng 2',
-    name: 'Phòng hát 1',
-    position: 90,
-    active: true,
-    hourlyRate: 120_000,
-    minuteStep: 15,
-  })
-  const sitting = crypto.randomUUID()
-  await shop.api('PUT', `${shop.at}/sessions/${sitting}`, { tableId: room })
-  seatedBack(sitting, 95)
-  await boss.goto(`/shops/${shop.id}/tables/${sitting}`)
-  const clocks = boss.getByRole('region', { name: 'Tính giờ' })
-  const stop = clocks.getByRole('button', { name: /^Dừng/ })
-  await shot(boss, '5-17-dang-tinh-gio', [clocks.getByText('tạm tính').locator('..'), stop])
-  await stop.click()
-  await expect(boss.getByRole('button', { name: 'Thu 210.000' })).toBeVisible()
-  await clocks.getByRole('button', { name: 'Sửa giờ Phòng hát 1' }).click()
-  await boss.getByRole('menuitem', { name: 'Sửa số phút' }).click()
-  await boss.getByLabel('Khách ngồi thật').fill('60')
-  await shot(boss, '5-18-sua-gio', [
-    boss.getByLabel('Khách ngồi thật'),
-    boss.getByLabel('Lý do'),
-    boss.getByRole('button', { name: 'Lưu số phút' }),
-  ])
   await boss.close()
   await drop.click()
   await page.getByRole('button', { name: 'Thu 150.000' }).click()
@@ -116,7 +68,7 @@ test('thu tiền và ca', async ({ page, browser }) => {
   await taken.click()
   await page.getByRole('button', { name: 'Hoàn tiền' }).click()
   await page.getByLabel('Số tiền hoàn').fill('50000')
-  await page.getByLabel('Lý do').fill('Món nguội')
+  await page.getByLabel('Lý do').fill('Chai bị rò')
   const refund = page.getByRole('button', { name: /Xin hoàn 50\.000/ })
   await shot(page, '5-3-xin-hoan-tien', [
     page.getByLabel('Số tiền hoàn'),
@@ -124,7 +76,7 @@ test('thu tiền và ca', async ({ page, browser }) => {
     refund,
   ])
   await refund.click()
-  await expect(page.getByText(/chờ duyệt: Món nguội/)).toBeVisible()
+  await expect(page.getByText(/chờ duyệt: Chai bị rò/)).toBeVisible()
 
   const owner = await (
     await browser.newContext({

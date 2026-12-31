@@ -31,7 +31,6 @@ import { formatDate, formatDigits, formatVnd } from '@/lib/format'
 import { decode, short } from '@/lib/table'
 import { useSaving } from '@/lib/use-saving'
 import { useStored } from '@/lib/use-stored'
-import { say } from '@/lib/wording'
 import { readXlsx, UnreadableFile } from '@/lib/xlsx'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
@@ -504,7 +503,7 @@ function Matching({ shelves, store, market, canMatch, drafts, onDraft }: Matchin
         <div className="min-w-48 flex-1">
           <PickOne
             aria-label={`Hàng ứng với ${s.label}`}
-            placeholder={say('Chọn món trong thực đơn')}
+            placeholder="Chọn hàng trong hàng hóa"
             options={options}
             value={draft.itemId}
             onChange={(itemId) => onDraft(s.code, { ...draft, itemId })}
@@ -526,7 +525,7 @@ function Matching({ shelves, store, market, canMatch, drafts, onDraft }: Matchin
           <p className="text-muted-foreground">
             {canMatch
               ? 'Chọn hàng tương ứng. Số bên phải: một phần trên sàn là mấy cái.'
-              : say('Nhờ chủ quán hoặc quản lý mọi cửa hàng ghép các hàng này.')}
+              : 'Nhờ chủ cửa hàng hoặc quản lý mọi chi nhánh ghép các hàng này.'}
           </p>
           <Paged rows={fresh} label="hàng cần ghép" inset>
             {(rows) => (

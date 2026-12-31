@@ -22,7 +22,7 @@ import vn.omnistock.error.BusinessException;
 import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.StoreDirectory;
 
-/** Món nào bán ở kênh nào, cửa hàng nào. Quy tắc 12 tới 16 của docs/specs/CHN-0. */
+/** Mặt hàng nào bán ở kênh nào, cửa hàng nào. Quy tắc 12 tới 16 của docs/specs/CHN-0. */
 @Service
 @RequiredArgsConstructor
 class ChannelService {

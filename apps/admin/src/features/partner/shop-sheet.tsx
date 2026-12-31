@@ -34,7 +34,7 @@ export function ShopSheet({ shop, status, onClose }: Props) {
         <SheetHeader className="border-b">
           <SheetTitle className="break-words pr-8">{shop.name}</SheetTitle>
           <SheetDescription className="sr-only">
-            Người liên hệ, việc mở quán, ghi chú
+            Người liên hệ, việc mở cửa hàng, ghi chú
           </SheetDescription>
           <p>{status}</p>
         </SheetHeader>
@@ -74,7 +74,7 @@ function Steps({ shop }: { shop: PartnerShop }) {
   return (
     <section aria-labelledby="steps">
       <h3 id="steps" className="display text-sm">
-        Việc mở quán
+        Việc mở cửa hàng
       </h3>
       <ul className="grid divide-y">
         {steps.map(({ label, at }) => (

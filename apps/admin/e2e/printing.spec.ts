@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import {
-  act,
   choose,
   expect,
   expectAccessible,
@@ -37,8 +36,8 @@ test('in tạm tính hai lần rồi in phiếu thanh toán: bản sau có dấu
     drawerId: shop.drawer,
     openingCash: 0,
   })
-  const { session, orderId } = await shop.seat(2)
-  await signIn(page, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
+  const { orderId } = await shop.order(2)
+  await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
   await expect(page.getByRole('button', { name: 'In tạm tính' })).toBeVisible()
 
   // Tự bấm in của trình duyệt thì không ra phiếu nào.
@@ -76,7 +75,7 @@ test('in tạm tính hai lần rồi in phiếu thanh toán: bản sau có dấu
     await browser.newContext({ viewport: page.viewportSize(), baseURL: 'http://localhost:5173' })
   ).newPage()
   await signIn(owner, 'chu.quan', `/shops/${shop.id}/prints`)
-  const rows = owner.getByRole('link', { name: 'Bàn 1' }).filter({ visible: true })
+  const rows = owner.getByRole('link', { name: 'Mang đi 1' }).filter({ visible: true })
   await expect(rows).toHaveCount(3)
   await expectAccessible(owner)
   await expectNoSidewaysScroll(owner)
@@ -91,8 +90,8 @@ test('in tạm tính hai lần rồi in phiếu thanh toán: bản sau có dấu
 test('chưa ghi được sổ thì không in; bấm lại không thành hai lần in', async ({ page }) => {
   const shop = await openForSale('Quán Rớt Mạng In')
   await hire(shop, 'CASHIER')
-  const { session } = await shop.seat(1)
-  await signIn(page, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
+  const { orderId } = await shop.order(1)
+  await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
   await expect(page.getByRole('button', { name: 'In tạm tính' })).toBeVisible()
   await holdPrint(page)
   // Máy chủ đã ghi nhưng câu trả lời không về tới nơi.
@@ -110,35 +109,13 @@ test('chưa ghi được sổ thì không in; bấm lại không thành hai lầ
   expect((await logOf(shop)).prints).toHaveLength(1)
 })
 
-test('phiếu bếp: in ở màn Bếp và in lại từ bill, không có giá', async ({ page }) => {
-  const shop = await openForSale('Quán In Bếp')
-  const { session } = await shop.seat(3)
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/kitchen`)
-  await expect(page.getByText('3× Phở bò').or(page.getByText('Phở bò')).first()).toBeVisible()
-  await holdPrint(page)
-  await page.getByRole('button', { name: 'In phiếu bếp, Bàn 1' }).click()
-  await printed(page)
-  await expect(paper(page)).toContainText('3×Phở bò')
-  await expect(paper(page)).not.toContainText('₫')
-  await closePrint(page)
-
-  await page.goto(`/shops/${shop.id}/tables/${session}`)
-  await expect(page.getByRole('button', { name: 'In tạm tính' })).toBeVisible()
-  await holdPrint(page)
-  await act(page, 'In phiếu bếp')
-  await page.getByRole('dialog').getByRole('button', { name: 'In phiếu bếp' }).click()
-  await printed(page)
-  await expect(paper(page)).toContainText('BẢN IN LẠI, LẦN 2')
-  expect((await logOf(shop)).prints.map((p) => p.kind)).toEqual(['KITCHEN', 'KITCHEN'])
-})
-
 test('chủ quán đổi mẫu tạm tính; thu ngân in ra đúng mẫu, không vào được trang Phiếu in', async ({
   page,
   browser,
 }) => {
   const shop = await openForSale('Quán Đổi Mẫu')
   await hire(shop, 'CASHIER')
-  const { session } = await shop.seat(1)
+  const { orderId } = await shop.order(1)
   await signIn(page, 'chu.quan', `/shops/${shop.id}/prints?view=templates`)
   await page.getByRole('radio', { name: '58 mm' }).check()
   const preview = page.locator('section[aria-label="Xem trước Tạm tính"]')
@@ -160,7 +137,7 @@ test('chủ quán đổi mẫu tạm tính; thu ngân in ra đúng mẫu, không
   const cashier = await (
     await browser.newContext({ viewport: page.viewportSize(), baseURL: 'http://localhost:5173' })
   ).newPage()
-  await signIn(cashier, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
+  await signIn(cashier, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
   await expect(cashier.getByRole('button', { name: 'In tạm tính' })).toBeVisible()
   await holdPrint(cashier)
   await cashier.getByRole('button', { name: 'In tạm tính' }).click()
@@ -192,36 +169,36 @@ test('soạn dòng chữ có biến, dời khối; phiếu in thật ra đúng b
   page,
 }) => {
   const shop = await openForSale('Quán Tự Soạn')
-  const { session, orderId } = await shop.seat(2)
+  const { orderId } = await shop.order(2)
   await signIn(page, 'chu.quan', `/shops/${shop.id}/prints?view=templates`)
   const preview = page.locator('section[aria-label="Xem trước Tạm tính"]')
 
   await pick(page, 'Thêm khối', 'Dòng chữ')
   const text = page.getByRole('textbox', { name: 'Nội dung dòng chữ' })
   await expect(text).toBeFocused()
-  await page.keyboard.type('Bàn , tổng  nhé')
-  // Chèn vào giữa: con trỏ đứng ngay sau "Bàn ".
+  await page.keyboard.type('Phiếu , tổng  nhé')
+  // Chèn vào giữa: con trỏ đứng ngay sau "Phiếu ".
   for (let i = 0; i < ', tổng  nhé'.length; i++) await page.keyboard.press('ArrowLeft')
   await pick(page, 'Chèn biến', 'Tên đơn')
-  await expect(text).toHaveText('Bàn Tên đơn, tổng  nhé')
+  await expect(text).toHaveText('Phiếu Tên đơn, tổng  nhé')
   await expect(text).toBeFocused()
   for (let i = 0; i < ', tổng '.length; i++) await page.keyboard.press('ArrowRight')
   await pick(page, 'Chèn biến', 'Tổng tiền')
-  await expect(preview).toContainText(/Bàn Bàn 5, tổng 310\.500\s₫ nhé/)
+  await expect(preview).toContainText(/Phiếu Đơn 128, tổng 310\.500\s₫ nhé/)
 
   // Xóa một lần là mất cả biến.
   await page.keyboard.press('Backspace')
-  await expect(text).toHaveText('Bàn Tên đơn, tổng  nhé')
+  await expect(text).toHaveText('Phiếu Tên đơn, tổng  nhé')
   await pick(page, 'Chèn biến', 'Tổng tiền')
   await page.getByRole('button', { name: 'Căn phải' }).click()
   await page.getByRole('radio', { name: 'To', exact: true }).check()
 
   // Dời lên đầu chỉ bằng bàn phím.
-  const grip = page.getByRole('button', { name: /^Dời Bàn/ })
+  const grip = page.getByRole('button', { name: /^Dời Phiếu/ })
   await grip.focus()
   for (let i = 0; i < 13; i++) await page.keyboard.press('ArrowUp')
   await expect(grip).toBeFocused()
-  expect((await names(page))[0]).toContain('Bàn [Tên đơn], tổng [Tổng tiền] nhé')
+  expect((await names(page))[0]).toContain('Phiếu [Tên đơn], tổng [Tổng tiền] nhé')
   await expectAccessible(page)
   await expectNoSidewaysScroll(page)
 
@@ -239,14 +216,16 @@ test('soạn dòng chữ có biến, dời khối; phiếu in thật ra đúng b
   await expect(page.getByText('Người khác vừa sửa')).toHaveCount(0)
 
   const { total } = await shop.api<{ total: number }>('GET', `${shop.at}/orders/${orderId}`)
-  await page.goto(`/shops/${shop.id}/tables/${session}`)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}`)
   await expect(page.getByRole('button', { name: 'In tạm tính' })).toBeVisible()
   await holdPrint(page)
   await page.getByRole('button', { name: 'In tạm tính' }).click()
   await printed(page)
   const first = paper(page).locator('[data-block="0"]')
   await expect(first).toHaveText(
-    new RegExp(`^Bàn Bàn 1, tổng ${total.toLocaleString('vi-VN').replaceAll('.', '\\.')}\\s₫ nhé$`),
+    new RegExp(
+      `^Phiếu Mang đi 1, tổng ${total.toLocaleString('vi-VN').replaceAll('.', '\\.')}\\s₫ nhé$`,
+    ),
   )
   await expect(paper(page)).toContainText('Chưa thanh toán')
 })
@@ -284,7 +263,7 @@ test('mẫu có sẵn, về mặc định, kéo khối, chép sang cửa hàng k
   const other = randomUUID()
   await shop.api('PUT', `/stores/${other}`, { name: 'Chi nhánh Hai' })
   await signIn(page, 'chu.quan', `/shops/${shop.id}/prints?view=templates&store=${shop.store}`)
-  await expect(block(page, /^Tên quán/)).toBeVisible()
+  await expect(block(page, /^Tên cửa hàng/)).toBeVisible()
   const standard = await names(page)
 
   // Kéo khối đầu xuống dưới khối thứ ba.
@@ -306,7 +285,7 @@ test('mẫu có sẵn, về mặc định, kéo khối, chép sang cửa hàng k
   await expect(page.locator('section[aria-label="Xem trước Tạm tính"]')).toContainText(
     'Quán Hai Nơi cảm ơn quý khách',
   )
-  await pick(page, 'Việc khác với mẫu', 'Chép sang cửa hàng khác')
+  await pick(page, 'Việc khác với mẫu', 'Chép sang chi nhánh khác')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('của Chi nhánh Hai sẽ bị thay')
   await dialog.getByRole('button', { name: 'Chép mẫu' }).click()
@@ -324,7 +303,7 @@ test('quản lý không đưa số tài khoản lên phiếu được, máy ch�
   await pick(page, 'Thêm khối', 'Dòng chữ')
   await page.keyboard.type('CK 0123 456 789')
   await page.getByRole('button', { name: 'Lưu mẫu' }).click()
-  await expect(page.getByText('chỉ chủ quán lưu được')).toBeVisible()
+  await expect(page.getByText('chỉ chủ cửa hàng lưu được')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Nội dung dòng chữ' })).toHaveText(
     'CK 0123 456 789',
   )

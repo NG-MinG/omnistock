@@ -1,21 +1,32 @@
 // Phần 16: hàng hóa, biến thể, mã vạch, bán tại quầy (CAT-1).
-import { call, check, finish, id, line, must, openShop, outcome, readyToSell } from './lib.ts'
+import {
+  call,
+  check,
+  finish,
+  id,
+  line,
+  must,
+  newOrder,
+  openShop,
+  outcome,
+  readyToSell,
+} from './lib.ts'
 
-const shop = await readyToSell('Quán Bán Lẻ')
-const { as, ids, tables, hire, owner, tenant } = shop
-const [managerP, cashierP, waiterP, kitchenP, keeperP] = await Promise.all([
+const shop = await readyToSell('Cửa hàng Bán Lẻ')
+const { as, ids, hire, owner, tenant } = shop
+const [managerP, cashierP, sellerP, driverP, keeperP] = await Promise.all([
   hire('MANAGER', 'quan-ly'),
   hire('CASHIER', 'thu-ngan'),
-  hire('WAITER', 'phuc-vu'),
-  hire('KITCHEN', 'bep'),
+  hire('SELLER', 'ban-hang'),
+  hire('DRIVER', 'giao-hang'),
   hire('WAREHOUSE', 'thu-kho'),
 ])
-const [boss, manager, cashier, waiter, kitchen, keeper] = [
+const [boss, manager, cashier, seller, driver, keeper] = [
   as(owner),
   as(managerP),
   as(cashierP),
-  as(waiterP),
-  as(kitchenP),
+  as(sellerP),
+  as(driverP),
   as(keeperP),
 ]
 type Who = typeof boss
@@ -35,7 +46,7 @@ const redL = variant('Đỏ', 'L', 160_000, 'AO-DO-L')
 const blueM = variant('Xanh', 'M', 150_000)
 const blueL = variant('Xanh', 'L', 160_000)
 const product = (variants: object[], version: number | null = null, name = 'Áo thun') => ({
-  categoryId: ids.food,
+  categoryId: ids.group,
   name,
   unit: 'cái',
   position: 2,
@@ -67,7 +78,7 @@ check(
     .map((i: { name: string; price: number }) => [i.name, i.price])
     .sort(),
 )
-check('Kho tự có 4 mục cùng tên', 4, (await stock()).length)
+check('Kho tự có 4 mục cùng tên', 4, (await stock()).length - 3)
 
 // Lon và thùng 24.
 const [can, box] = [id(), id()]
@@ -75,18 +86,20 @@ const goods = (name: string, price: number, more: object) => ({
   ...shop.item(name, price),
   goods: { unit: 'lon', barcodes: [], ...more },
 })
-await must(shared(`/menu/items/${can}`, goods('Bia lon', 15_000, { barcodes: ['8930000000024'] })))
+await must(
+  shared(`/menu/items/${can}`, goods('Dầu ăn lon', 15_000, { barcodes: ['8930000000024'] })),
+)
 await must(
   shared(
     `/menu/items/${box}`,
-    goods('Bia thùng', 330_000, {
+    goods('Dầu ăn thùng', 330_000, {
       unit: 'thùng',
       barcodes: ['8930000000031'],
       pack: { itemId: can, size: 24 },
     }),
   ),
 )
-check('Thùng không thành mục kho riêng', 5, (await stock()).length)
+check('Thùng không thành mục kho riêng', 5, (await stock()).length - 3)
 check(
   'Thùng của thùng',
   '409 NOT_PACKABLE',
@@ -162,30 +175,18 @@ check(
 check(
   'Kho trừ một lần: 1 áo, 24 + 2 = 26 lon',
   [-1, -26],
-  [await left('Áo thun (Đỏ, M)'), await left('Bia lon')],
+  [await left('Áo thun (Đỏ, M)'), await left('Dầu ăn lon')],
 )
-check(
-  'Bán kèm phở ở quầy',
-  '409 NEEDS_KITCHEN',
-  outcome(await sell(cashier, id(), [line(can, 1), line(ids.pho, 1)])),
-)
-check('Đơn bị từ chối không trừ kho', -26, await left('Bia lon'))
-check('Phục vụ bán ở quầy', '403', outcome(await sell(waiter, id(), [line(can, 1)])))
+check('Nhân viên bán hàng bán ở quầy', '403', outcome(await sell(seller, id(), [line(can, 1)])))
 
-// Hàng hóa trong đơn bàn.
-const { orderId } = await must(waiter('PUT', `/sessions/${id()}`, { tableId: tables[0] }))
-const round = await must(
-  waiter('PUT', `/orders/${orderId}/rounds/${id()}`, { lines: [line(can, 3)] }),
-)
-check(
-  'Gọi 3 lon tại bàn: chờ giao ngay, bếp không thấy',
-  ['READY', 0],
-  [round.lines[0].status, (await must(kitchen('GET', '/kitchen'))).length],
-)
+// Hàng hóa trong đơn mang đi.
+const { orderId } = await newOrder(seller, [line(can, 3)])
+const [taken3] = (await must(seller('GET', `/orders/${orderId}`))).lines
+check('Bán 3 lon mang đi: chờ giao ngay', 'READY', taken3.status)
 const askCancel = async (lineId: string, quantity: number) => {
   const request = id()
   await must(
-    waiter('PUT', `/order-lines/${lineId}/cancel-requests/${request}`, {
+    seller('PUT', `/order-lines/${lineId}/cancel-requests/${request}`, {
       quantity,
       reason: 'CUSTOMER_CHANGED',
     }),
@@ -194,16 +195,10 @@ const askCancel = async (lineId: string, quantity: number) => {
 }
 const decide = (who: Who, request: string) =>
   who('PUT', `/cancel-requests/${request}/decision`, { approve: true })
-const request = await askCancel(round.lines[0].id, 1)
-check('Bếp duyệt hủy lon bia', '409 NEEDS_MANAGER', outcome(await decide(kitchen, request)))
+const request = await askCancel(taken3.id, 1)
+check('Người giao hàng duyệt hủy lon dầu', '403', outcome(await decide(driver, request)))
 await must(decide(manager, request))
-check('Quản lý duyệt: 1 lon về kho', -28, await left('Bia lon'))
-const rest = (await must(waiter('GET', `/orders/${orderId}`))).lines.find(
-  (l: { status: string }) => l.status === 'READY',
-).id
-await must(waiter('PUT', `/order-lines/${rest}/status`, { status: 'SERVED' }))
-await must(decide(manager, await askCancel(rest, 1)))
-check('Đưa khách rồi mới hủy: tính hao hụt, không về kho', -28, await left('Bia lon'))
+check('Quản lý duyệt: 1 lon về kho', -28, await left('Dầu ăn lon'))
 
 // Đổi tên, tắt bán.
 await must(save([redM, redL, blueM, { ...blueL, active: false }], 2, 'Áo phông'))
@@ -217,17 +212,17 @@ check(
   ),
 )
 
-// Quyền và quán khác.
+// Quyền và cửa hàng khác.
 check(
-  'Thu ngân sửa áo; thu ngân, phục vụ lấy bảng mã của kho',
+  'Thu ngân sửa áo; thu ngân, nhân viên bán hàng lấy bảng mã của kho',
   ['403', '403', '403'],
   [
     outcome(await shared(`/menu/products/${shirt}`, product([redM], 3), cashierP)),
     outcome(await cashier('GET', '/stock-barcodes')),
-    outcome(await waiter('GET', '/stock-barcodes')),
+    outcome(await seller('GET', '/stock-barcodes')),
   ],
 )
-const other = await openShop('Quán Bán Lẻ Khác')
+const other = await openShop('Cửa hàng Bán Lẻ Khác')
 const category = id()
 await must(
   call(other.owner, other.tenant, 'PUT', `/menu/categories/${category}`, {
@@ -241,7 +236,7 @@ const theirs = await call(other.owner, other.tenant, 'PUT', `/menu/items/${id()}
   categoryId: category,
 })
 check(
-  'Quán khác dùng cùng mã vạch: được, không thấy hàng của nhau',
+  'Cửa hàng khác dùng cùng mã vạch: được, không thấy hàng của nhau',
   [201, 1],
   [theirs.status, (await must(call(other.owner, other.tenant, 'GET', '/menu'))).items.length],
 )

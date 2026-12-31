@@ -27,38 +27,38 @@ async function sold(shop: Shop & { drawer: string }, itemId: string, quantity: n
   return id
 }
 
-test('chủ quán xem báo cáo: tổng, món, tải bảng, đổi khoảng ngày', async ({ page }) => {
+test('chủ quán xem báo cáo: tổng, mặt hàng, tải bảng, đổi khoảng ngày', async ({ page }) => {
   const shop = await openForSale('Quán Báo Cáo')
-  const bun = (await shop.addItem('Bún chả', 40_000)).id
+  const tissue = (await shop.addItem('Khăn giấy hộp', 40_000)).id
   await shop.addItem('Chè bưởi', 20_000)
   const shift = crypto.randomUUID()
   await shop.api('PUT', `${shop.at}/shifts/${shift}`, { drawerId: shop.drawer, openingCash: 0 })
-  await sold(shop, bun, 3)
-  closedBack(await sold(shop, bun, 2), 1)
+  await sold(shop, tissue, 3)
+  closedBack(await sold(shop, tissue, 2), 1)
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/reports`)
   await expect(page.getByText('200.000 ₫').first()).toBeVisible()
   await expectAccessible(page)
   await expectNoSidewaysScroll(page)
 
-  await page.getByRole('button', { name: 'Món', exact: true }).click()
-  await expect(page.getByText('Bún chả').filter({ visible: true })).toBeVisible()
-  await expectFilter(page, 'Chưa ai gọi', 2)
+  await page.getByRole('button', { name: 'Hàng', exact: true }).click()
+  await expect(page.getByText('Khăn giấy hộp').filter({ visible: true })).toBeVisible()
+  await expectFilter(page, 'Chưa bán', 2)
   const box = page.getByRole('combobox', { name: 'Lọc' })
   if (await box.isVisible()) {
     await box.click()
-    await page.getByRole('option', { name: 'Chưa ai gọi' }).click()
-  } else await page.getByRole('button', { name: /^Chưa ai gọi/ }).click()
+    await page.getByRole('option', { name: 'Chưa bán' }).click()
+  } else await page.getByRole('button', { name: /^Chưa bán/ }).click()
   await expect(page.getByText('Chè bưởi').filter({ visible: true })).toBeVisible()
   await expectAccessible(page)
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Tải bảng món (CSV)' }).click()
+  await page.getByRole('button', { name: 'Tải bảng hàng (CSV)' }).click()
   const file = await download
   const today = businessDay()
-  expect(file.suggestedFilename()).toBe(`mon-ban_${shiftDay(today, -6)}_${today}.csv`)
+  expect(file.suggestedFilename()).toBe(`hang-ban_${shiftDay(today, -6)}_${today}.csv`)
   const chunks: Buffer[] = []
   for await (const chunk of await file.createReadStream()) chunks.push(chunk as Buffer)
-  expect(Buffer.concat(chunks).toString()).toContain('"Bún chả","Trà",5,200000,0,0')
+  expect(Buffer.concat(chunks).toString()).toContain('"Khăn giấy hộp","Gia dụng",5,200000,0,0')
 
   await page.getByRole('button', { name: 'Ca', exact: true }).click()
   await expect(page.getByText('Chưa có ca nào đóng trong khoảng này.')).toBeVisible()
@@ -86,12 +86,12 @@ test('chủ quán xem báo cáo: tổng, món, tải bảng, đổi khoảng ng�
 
 test('chủ quán đặt mức cần nhắc cả năm, tới 80% thì Trong ngày nhắc', async ({ page }) => {
   const shop = await openForSale('Quán Cả Năm')
-  const bun = (await shop.addItem('Bún chả', 40_000)).id
+  const tissue = (await shop.addItem('Khăn giấy hộp', 40_000)).id
   await shop.api('PUT', `${shop.at}/shifts/${crypto.randomUUID()}`, {
     drawerId: shop.drawer,
     openingCash: 0,
   })
-  await sold(shop, bun, 2)
+  await sold(shop, tissue, 2)
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/reports`)
   await page.getByRole('link', { name: /^Doanh thu cả năm/ }).click()

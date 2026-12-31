@@ -13,7 +13,6 @@ import type { ListedScheduleState, PriceScheduleView } from '@/api/generated/api
 import type { Tone } from '@/components/status-pill'
 import { formatDay, formatVnd } from '@/lib/format'
 import { daysLabel } from '@/lib/hours'
-import { say } from '@/lib/wording'
 
 export const SCHEDULE_STATES: Record<
   ListedScheduleState,
@@ -26,10 +25,10 @@ export const SCHEDULE_STATES: Record<
   OFF: { label: 'Đã tắt', tone: 'plain', icon: PowerOff },
 }
 
-type Change = Pick<PriceScheduleView, 'percent' | 'amount' | 'fixedPrice' | 'tableTime'>
+type Change = Pick<PriceScheduleView, 'percent' | 'amount' | 'fixedPrice'>
 
-export function changeText({ percent, amount, fixedPrice, tableTime }: Change): string {
-  if (fixedPrice) return `${tableTime ? 'Giá' : 'Đồng giá'} ${formatVnd(fixedPrice)}`
+export function changeText({ percent, amount, fixedPrice }: Change): string {
+  if (fixedPrice) return `Đồng giá ${formatVnd(fixedPrice)}`
   const by = percent ?? amount ?? 0
   const size = percent ? `${Math.abs(by)}%` : formatVnd(Math.abs(by))
   return `${by < 0 ? 'Giảm' : 'Tăng'} ${size}`
@@ -55,11 +54,10 @@ export function datesText({ startsOn, endsOn }: Dates): string {
 
 type Names = ReadonlyMap<string, string>
 export function scopeText(s: PriceScheduleView, categories: Names, stores: Names): string {
-  const what = s.tableTime
-    ? 'Tiền giờ của bàn'
-    : s.categoryIds.length > 0
+  const what =
+    s.categoryIds.length > 0
       ? s.categoryIds.map((id) => categories.get(id) ?? '…').join(', ')
-      : say('Mọi món')
+      : 'Mọi mặt hàng'
   const where = s.storeId && stores.get(s.storeId)
   return where ? `${what}, ${where}` : what
 }

@@ -1,11 +1,10 @@
 package vn.omnistock.tenancy;
 
-/** Ghi các mốc mở quán để đại lý biết quán đang kẹt ở đâu (docs/specs/PAR-1). */
+/** Ghi các mốc mở cửa hàng để đại lý biết cửa hàng đang kẹt ở đâu (docs/specs/PAR-1). */
 public interface SetupProgress {
   enum Step {
     OWNER_JOINED,
     MENU_ADDED,
-    TABLES_ADDED,
     STAFF_JOINED,
     SHIFT_OPENED,
     SOLD

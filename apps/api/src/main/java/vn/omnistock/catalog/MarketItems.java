@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.catalog.MenuQuotes.Quote;
 
-/** Mặt hàng trên sàn là hàng nào trong thực đơn, và bán được không (docs/specs/CHN-7). */
+/** Mặt hàng trên sàn là hàng nào trong danh sách hàng, và bán được không (docs/specs/CHN-7). */
 public interface MarketItems {
   /** Như ghi trong file của sàn. Phải có mã hoặc tên. */
   record Listing(@Nullable String sku, @Nullable String name, @Nullable String variant) {}

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import type { MyTenantRole, MyTenantTrade } from '../src/api/generated/api'
+import { scan } from '../e2e/support'
+import type { MyTenantRole } from '../src/api/generated/api'
 import * as fixtures from './fixtures'
 import { standIn } from './server'
 
@@ -10,9 +11,9 @@ import { standIn } from './server'
  */
 const TO = '../landing/src/scenes/app'
 const PLAIN: [RegExp, string][] = [
-  [/Lẩu thái hải sản chua cay cỡ đại \(5–6 người\) kèm bún, rau, đậu hũ/g, 'Lẩu hải sản bàn tiệc'],
-  [/Áo thun cotton cổ tròn in logo Bún bò Huế Cô Ba phiên bản kỷ niệm/g, 'Áo thun cotton'],
-  [/Bún bò Huế Cô Ba Nguyễn Thị Minh Khai/g, 'Quán Cô Ba'],
+  [/Nồi cơm điện tử nắp gài cỡ đại \(5–6 người\) kèm xửng hấp, muôi, cốc đong/g, 'Nồi cơm điện tử'],
+  [/Áo thun cotton cổ tròn in logo Bách hóa Cô Ba phiên bản kỷ niệm/g, 'Áo thun cotton'],
+  [/Bách hóa Cô Ba Nguyễn Thị Minh Khai/g, 'Bách hóa Cô Ba'],
   [/Chi nhánh Nguyễn Thị Minh Khai/g, 'Chi nhánh 1'],
   [/nguyenthiphuonganh\.quanlychinhanh2/g, 'hoa'],
   [/Nguyễn Thị Phương Anh \(phuonganh@congtytnhhthuongmai\.com\.vn\)/g, 'hoa'],
@@ -32,12 +33,12 @@ function tidy(value: unknown, seen = new Set<unknown>()) {
   }
 }
 
-const SHOTS: Record<string, [string, MyTenantRole, MyTenantTrade]> = {
-  ban: ['tables/p1?view=add-items', 'WAITER', 'FOOD'],
-  duyet: ['approvals', 'OWNER', 'FOOD'],
-  giao: ['quotes/b1', 'OWNER', 'RETAIL'],
-  'dong-ca': ['shifts', 'CASHIER', 'FOOD'],
-  'canh-bao': ['alerts', 'OWNER', 'FOOD'],
+const SHOTS: Record<string, [string, MyTenantRole]> = {
+  quay: ['counter', 'CASHIER'],
+  duyet: ['approvals', 'OWNER'],
+  giao: ['quotes/b1', 'OWNER'],
+  'dong-ca': ['shifts', 'CASHIER'],
+  'canh-bao': ['alerts', 'OWNER'],
 }
 
 test.skip(!process.env.LANDING, 'chỉ chạy khi cần chụp lại cho trang giới thiệu')
@@ -48,10 +49,10 @@ for (const [size, viewport] of Object.entries({
 })) {
   test.describe(`landing ${size}`, () => {
     test.use({ viewport, deviceScaleFactor: 2 })
-    for (const [name, [path, role, trade]] of Object.entries(SHOTS)) {
+    for (const [name, [path, role]] of Object.entries(SHOTS)) {
       test(name, async ({ page }) => {
         for (const part of Object.values(fixtures)) tidy(part)
-        await standIn(page, role, false, trade)
+        await standIn(page, role)
         // Gói còn hạn dài thì đầu trang không có dải nhắc gia hạn.
         await page.route(/v1\/plan$/, (route) =>
           route.fulfill({ json: { ...fixtures.plan, state: 'ACTIVE', endsOn: '2027-12-24' } }),
@@ -60,19 +61,18 @@ for (const [size, viewport] of Object.entries({
           route.fulfill({
             json: fixtures.tenant(role).map((t) => ({
               ...t,
-              trade,
+              line: 'GROCERY',
               dayClosesAt: 4,
-              name: trade === 'FOOD' ? 'Quán Cô Ba' : 'Tạp hóa Cô Ba',
+              name: 'Bách hóa Cô Ba',
             })),
           }),
         )
         await page.goto(`/shops/q1/${path}`)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
-        if (name === 'ban') {
-          await page.getByRole('button', { name: /^Bún bò Huế 55/ }).click()
-          await page.getByRole('button', { name: /^Bún bò Huế 55/ }).click()
-          await page.getByRole('button', { name: /^Bún bò đặc biệt/ }).click()
+        if (name === 'quay') {
+          await scan(page, 'NS-THUNG')
+          await scan(page, '4006381333931')
         }
         if (name === 'dong-ca') {
           await page.getByRole('button', { name: 'Đóng ca' }).click()

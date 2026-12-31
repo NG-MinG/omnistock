@@ -45,6 +45,8 @@ services:
       # Bản đồ tính phí giao theo km (docs/specs/ORD-5). Trống thì cửa hàng chỉ đặt phí theo khu vực.
       MAPS_KEY: ${MAPS_KEY:-}
       MAPS_QUOTE_SECRET: ${MAPS_QUOTE_SECRET:-}
+      # Ảnh ở thẻ xem trước khi dán đường dẫn lên Facebook, Zalo (docs/specs/CHN-9).
+      ORDER_ORIGIN: "https://${ORDER_HOST}"
       # Kho neo nhật ký: nhà cung cấp hoặc tài khoản khác với nơi chạy database, bucket bật Object Lock.
       AUDIT_S3_ENDPOINT: ${AUDIT_S3_ENDPOINT}
       AUDIT_S3_REGION: ${AUDIT_S3_REGION}

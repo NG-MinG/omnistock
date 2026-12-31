@@ -50,7 +50,7 @@ type Shape<F extends string> = {
   labels: readonly string[]
   /** Các cột đầu của `order` mà bảng nào cũng phải có. */
   required: readonly F[]
-  /** "món", "nguyên liệu": để câu báo nói đúng thứ đang nhập. */
+  /** "mặt hàng", "vật tư": để câu báo nói đúng thứ đang nhập. */
   things: string
 }
 

@@ -71,8 +71,6 @@ class WebShopService {
             wanted.accepting(),
             "delivery",
             wanted.delivery(),
-            "booking",
-            wanted.booking(),
             "zones",
             wanted.zones().stream().map(z -> z.name() + ": " + z.fee()).toList(),
             "feeBy",
@@ -104,7 +102,7 @@ class WebShopService {
     save(user, storeId, wanted, shops.findById(storeId).map(WebShop::version).orElse(null));
   }
 
-  /** Như mã bàn: {@code replaces} không còn là mã hiện tại thì trả mã đang dùng, không đổi nữa. */
+  /** {@code replaces} không còn là mã hiện tại thì trả mã đang dùng, không đổi nữa. */
   @Transactional
   public WebShopView replaceCode(CurrentUser user, UUID storeId, String replaces) {
     requireManager(user, storeId);

@@ -9,14 +9,14 @@ import { PageHeader } from '@/components/page-header'
 import { LoadError, LoadingPage } from '@/components/page-states'
 import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
-import { lineName, tradeOf } from '@/features/people/trade-choice'
+import { lineName } from '@/features/people/trade-choice'
 import { searchKey } from '@/lib/format'
 import { countOf } from './template'
 import { TemplateEditor } from './template-editor'
 
-const lineOf = (t: TemplateView) => lineName({ line: t.line, trade: tradeOf(t.line) })
+const lineOf = (t: TemplateView) => lineName(t)
 
-/** Mẫu quán của đại lý: soạn một lần, dùng cho mọi quán cùng ngành. */
+/** Mẫu cửa hàng của đại lý: soạn một lần, dùng cho mọi cửa hàng cùng ngành. */
 export function TemplatesPage() {
   const templates = useListShopTemplates()
   const [find, setFind] = useState('')
@@ -58,48 +58,41 @@ export function TemplatesPage() {
     },
     { key: 'line', label: 'Ngành hàng', sort: lineOf, cell: lineOf },
     {
-      key: 'dishes',
-      label: 'Món',
+      key: 'items',
+      label: 'Mặt hàng',
       number: true,
-      sort: (t) => countOf(t.content).dishes,
-      cell: (t) => countOf(t.content).dishes,
-    },
-    {
-      key: 'tables',
-      label: 'Bàn',
-      number: true,
-      sort: (t) => countOf(t.content).tables,
-      cell: (t) => countOf(t.content).tables || '–',
+      sort: (t) => countOf(t.content),
+      cell: (t) => countOf(t.content),
     },
   ]
   return (
     <>
       <PageHeader
-        title="Mẫu quán"
-        hint="Chọn mẫu lúc mở cửa hàng thì cửa hàng có sẵn món, bàn và nhịp làm việc. Sửa mẫu không đổi cửa hàng đã mở."
+        title="Mẫu cửa hàng"
+        hint="Chọn mẫu lúc mở cửa hàng thì cửa hàng có sẵn hàng và nhịp làm việc. Sửa mẫu không đổi cửa hàng đã mở."
         action={all.length > 0 && add}
       />
       {all.length === 0 ? (
         <EmptyState
           icon={LayoutTemplate}
-          title="Chưa có mẫu quán nào."
-          detail="Soạn sẵn món, giá và bàn một lần, dùng cho mọi quán cùng ngành."
+          title="Chưa có mẫu cửa hàng nào."
+          detail="Soạn sẵn hàng và giá một lần, dùng cho mọi cửa hàng cùng ngành."
           action={add}
         />
       ) : (
         <>
           <ListToolbar
             total={all.length}
-            search={{ label: 'Tìm mẫu quán', value: find, onChange: setFind }}
+            search={{ label: 'Tìm mẫu cửa hàng', value: find, onChange: setFind }}
           />
           {shown.length === 0 ? (
             <NothingFound onClear={() => setFind('')} />
           ) : (
             <DataTable
               filter={find}
-              label="Mẫu quán"
+              label="Mẫu cửa hàng"
               columns={columns}
-              groups={[{ key: 'all', title: 'Mẫu quán', rows: shown }]}
+              groups={[{ key: 'all', title: 'Mẫu cửa hàng', rows: shown }]}
               phone={(t) => (
                 <div className="flex items-center gap-3">
                   <IconTile icon={LayoutTemplate} quiet={!t.active} />
@@ -111,7 +104,7 @@ export function TemplatesPage() {
                   </span>
                   {t.active ? (
                     <span className="shrink-0 font-medium tabular-nums">
-                      {countOf(t.content).dishes} món
+                      {countOf(t.content)} hàng
                     </span>
                   ) : (
                     <StatusPill tone="gone">Đã tắt</StatusPill>

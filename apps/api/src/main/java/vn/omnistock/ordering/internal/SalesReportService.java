@@ -13,15 +13,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import vn.omnistock.catalog.MenuDirectory;
 import vn.omnistock.ordering.BusinessDay;
 import vn.omnistock.ordering.ItemSales;
 import vn.omnistock.ordering.Period;
 import vn.omnistock.ordering.internal.SalesOrderRepository.Slice;
-import vn.omnistock.ordering.internal.SalesReport.BuffetRow;
 import vn.omnistock.ordering.internal.SalesReport.ChannelRow;
 import vn.omnistock.ordering.internal.SalesReport.DayRow;
-import vn.omnistock.ordering.internal.SalesReport.Guests;
 import vn.omnistock.ordering.internal.SalesReport.HourRow;
 import vn.omnistock.ordering.internal.SalesReport.KindRow;
 import vn.omnistock.ordering.internal.SalesReport.Previous;
@@ -40,10 +37,9 @@ class SalesReportService implements ItemSales {
   private final SalesOrderRepository orders;
   private final OrderLineRepository lines;
   private final SalesRefundRepository salesRefunds;
-  private final ServiceWorkService work;
+  private final ServiceSales serviceSales;
   private final StoreDirectory stores;
   private final StaffDirectory staff;
-  private final MenuDirectory menu;
 
   /** Đơn đã đóng không đổi nữa, nhưng các câu đọc vẫn phải cùng thấy một thời điểm để khớp nhau. */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -53,8 +49,7 @@ class SalesReportService implements ItemSales {
     stores.requireAccess(user, storeId);
     var slices = orders.slices(storeId, period.from(), period.to());
     var all = Sum.of(slices);
-    var workers = work.totals(storeId, period);
-    long services = workers.stream().mapToLong(ServiceWork.WorkerRow::paid).sum();
+    long services = serviceSales.paid(storeId, period);
     long items = slices.stream().mapToLong(s -> s.gross() - s.discount()).sum();
     var lost = lines.dayTotals(storeId, period.from(), period.to());
     return new SalesReport(
@@ -64,15 +59,11 @@ class SalesReportService implements ItemSales {
             services,
             items - services,
             slices.stream().mapToLong(Slice::discount).sum(),
-            slices.stream().mapToLong(Slice::serviceFee).sum(),
             slices.stream().mapToLong(Slice::surcharge).sum(),
-            slices.stream().mapToLong(Slice::time).sum(),
             salesRefunds.total(storeId, period.from(), period.to()),
             lost.cancelledItems(),
-            lost.cancelledAmount(),
-            lost.wastedAmount()),
+            lost.cancelledAmount()),
         previous(storeId, period),
-        guests(storeId, period),
         by(slices, Slice::day).entrySet().stream()
             .map(e -> new DayRow(e.getKey(), e.getValue().orders(), e.getValue().sales()))
             .sorted(Comparator.comparing(DayRow::date))
@@ -91,9 +82,7 @@ class SalesReportService implements ItemSales {
             .toList(),
         staffRows(slices),
         priceGroupRows(storeId, period),
-        workers,
-        buffetRows(storeId, period),
-        lines.itemsSold(storeId, period.from(), period.to(), true));
+        lines.itemsSold(storeId, period.from(), period.to()));
   }
 
   @Override
@@ -103,7 +92,7 @@ class SalesReportService implements ItemSales {
     return new Summary(
         slices.stream().mapToLong(s -> s.gross() - s.discount()).sum(),
         salesRefunds.total(storeId, period.from(), period.to()),
-        lines.itemsSold(storeId, period.from(), period.to(), false).stream()
+        lines.itemsSold(storeId, period.from(), period.to()).stream()
             .map(i ->
                 new Sold(
                     i.itemId(),
@@ -113,38 +102,7 @@ class SalesReportService implements ItemSales {
                     i.amount(),
                     i.measured() + i.giftMeasured(),
                     i.measure()))
-            .toList(),
-        lines.ticketDishes(storeId, period.from(), period.to()).stream()
-            .map(d -> new TicketDish(d.itemId(), d.quantity(), d.measured(), d.extras()))
             .toList());
-  }
-
-  private List<BuffetRow> buffetRows(UUID storeId, Period period) {
-    var sold = lines.buffetsSold(storeId, period.from(), period.to());
-    if (sold.isEmpty()) {
-      return List.of();
-    }
-    var names =
-        menu.planNames(
-            sold.stream().map(OrderLineRepository.BuffetSum::planId).collect(Collectors.toSet()));
-    return sold.stream()
-        .map(s ->
-            new BuffetRow(
-                s.planId(),
-                names.getOrDefault(s.planId(), ""),
-                s.tickets(),
-                s.amount(),
-                s.dishes()))
-        .toList();
-  }
-
-  private Guests guests(UUID storeId, Period period) {
-    var sum = orders.tableSum(storeId, period.from(), period.to());
-    return new Guests(
-        sum.tables(),
-        sum.counted(),
-        orders.guestSum(storeId, period.from(), period.to()),
-        sum.sales());
   }
 
   private Previous previous(UUID storeId, Period period) {
@@ -209,9 +167,7 @@ class SalesReportService implements ItemSales {
 
   private record Sum(long orders, long sales) {
     static Sum of(Slice slice) {
-      return new Sum(
-          slice.orders(),
-          slice.gross() - slice.discount() + slice.serviceFee() + slice.surcharge() + slice.time());
+      return new Sum(slice.orders(), slice.gross() - slice.discount() + slice.surcharge());
     }
 
     static Sum of(List<Slice> slices) {

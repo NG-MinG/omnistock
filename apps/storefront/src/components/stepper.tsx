@@ -5,18 +5,18 @@ type Props = {
   name: string
   quantity: number
   onChange: (quantity: number) => void
-  /** Bấm bớt không xuống quá mức này. 0 là bỏ món. */
+  /** Bấm bớt không xuống quá mức này. 0 là bỏ mặt hàng. */
   min?: number
   max: number
   /** Đợi gõ xong mới đổi giỏ. */
   lazy?: boolean
-  /** Nổi trên ảnh món. */
+  /** Nổi trên ảnh mặt hàng. */
   raised?: boolean
 }
 
 /** Bớt, số, thêm trong một viên; mỗi phần đủ 44 px cho ngón tay, số gõ được. */
 export function Stepper({ name, quantity, onChange, min = 0, max, lazy, raised }: Props) {
-  // Đang gõ "05" thì số 0 chưa có nghĩa là bỏ món, trừ khi đã gõ xong.
+  // Đang gõ "05" thì số 0 chưa có nghĩa là bỏ mặt hàng, trừ khi đã gõ xong.
   const typed = useTypedCount({ value: quantity, min: lazy ? min : 1, max, onChange, lazy })
   return (
     <span

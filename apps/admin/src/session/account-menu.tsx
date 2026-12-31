@@ -13,14 +13,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { readConfig } from '@/lib/config'
-import { say } from '@/lib/wording'
 import { addAuthenticator, signOut } from './session'
 import { roleName } from './tenant'
 
 type Props = {
-  /** Quán đang mở, nếu có. */
+  /** Cửa hàng đang mở, nếu có. */
   tenant?: MyTenant
-  /** Có quán khác để đổi sang. */
+  /** Có cửa hàng khác để đổi sang. */
   mayChange?: boolean
 }
 
@@ -58,7 +57,7 @@ export function AccountMenu({ tenant, mayChange = false }: Props) {
           {mayChange && (
             <DropdownMenuItem className={ITEM} render={<Link to="/" />}>
               <Store aria-hidden />
-              {say('Chọn quán khác')}
+              Chọn cửa hàng khác
             </DropdownMenuItem>
           )}
           {account.secondFactor && (

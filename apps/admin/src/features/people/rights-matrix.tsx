@@ -4,9 +4,8 @@ import type { MyTenantDeniedItem, MyTenantRole, ShopRoleView } from '@/api/gener
 import { type Column, DataTable } from '@/components/data-table'
 import { ListToolbar } from '@/components/list-toolbar'
 import { StatusPill } from '@/components/status-pill'
-import { say, servesFood } from '@/lib/wording'
-import { ROLE_NAMES, useTenant } from '@/session/tenant'
-import { AREA_NAMES, AREAS, type Area, type Duty, duties, type Level, levelOf } from './rights'
+import { ROLE_NAMES } from '@/session/tenant'
+import { AREA_NAMES, AREAS, type Area, DUTIES, type Duty, type Level, levelOf } from './rights'
 
 type Who = {
   key: string
@@ -17,13 +16,11 @@ type Who = {
 
 /** Từng việc, vai trò nào làm được. Chọn một vai trò, kể cả vai trò riêng, để xem riêng nó. */
 export function RightsMatrix({ own }: { own: ShopRoleView[] }) {
-  const { trade } = useTenant()
   const [area, setArea] = useState<Area>('sell')
   const [only, setOnly] = useState('ALL')
-  const all = duties(trade)
-  const builtIn = (Object.keys(ROLE_NAMES) as MyTenantRole[])
-    .filter((r) => servesFood(trade) || (r !== 'WAITER' && r !== 'KITCHEN'))
-    .map((r): Who => ({ key: r, name: ROLE_NAMES[r], roles: [r], denied: [] }))
+  const builtIn = (Object.keys(ROLE_NAMES) as MyTenantRole[]).map(
+    (r): Who => ({ key: r, name: ROLE_NAMES[r], roles: [r], denied: [] }),
+  )
   const custom = own
     .filter((r) => r.active)
     .map((r): Who => ({ key: r.id, name: r.name, roles: r.roles, denied: r.denied }))
@@ -39,7 +36,7 @@ export function RightsMatrix({ own }: { own: ShopRoleView[] }) {
     <>
       <ListToolbar
         total={1}
-        filters={AREAS.map((key) => ({ key, label: AREA_NAMES[key], count: all[key].length }))}
+        filters={AREAS.map((key) => ({ key, label: AREA_NAMES[key], count: DUTIES[key].length }))}
         filter={area}
         onFilter={setArea}
         selects={[
@@ -57,7 +54,7 @@ export function RightsMatrix({ own }: { own: ShopRoleView[] }) {
       <DataTable
         label={`Phân quyền: ${AREA_NAMES[area]}`}
         filter={`${area}|${only}`}
-        groups={[{ key: area, title: AREA_NAMES[area], rows: all[area] }]}
+        groups={[{ key: area, title: AREA_NAMES[area], rows: DUTIES[area] }]}
         columns={[
           task,
           ...shown.map(
@@ -83,7 +80,7 @@ export function RightsMatrix({ own }: { own: ShopRoleView[] }) {
         }
       />
       <p className="py-4 text-muted-foreground text-sm">
-        {say('Ngoài chủ quán, ai cũng chỉ làm ở cửa hàng được giao.')}
+        Ngoài chủ cửa hàng, ai cũng chỉ làm ở chi nhánh được giao.
       </p>
     </>
   )

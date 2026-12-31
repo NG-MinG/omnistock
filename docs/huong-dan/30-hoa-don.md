@@ -6,7 +6,7 @@
 |---|---|---|
 | Ghi yêu cầu lấy hóa đơn | Trên đơn, nút **Lấy hóa đơn** | Chủ, quản lý, thu ngân |
 | Tự điền thông tin | Quét mã QR trên phiếu | Khách |
-| Xuất hóa đơn | Phần mềm hóa đơn của quán | Kế toán |
+| Xuất hóa đơn | Phần mềm hóa đơn của cửa hàng | Kế toán |
 | Ghi số hóa đơn, tải bảng kê | Mục **Hóa đơn** | Chủ, quản lý |
 
 **Quy tắc**
@@ -31,7 +31,7 @@
 Ghi sai thì mở lại yêu cầu ngay trên đơn, bấm **…** rồi chọn **Sửa thông tin** hoặc **Hủy yêu cầu**.
 
 ## 2. Để khách tự điền
-Mặc định tắt. Chủ quán bật ở **Thiết lập**, phần **Hóa đơn**.
+Mặc định tắt. Chủ cửa hàng bật ở **Thiết lập**, phần **Hóa đơn**.
 
 ![Bật cho khách tự điền](anh/30-8-thiet-lap.png)
 
@@ -47,7 +47,7 @@ Khách quét mã bằng điện thoại, không cần cài gì:
 <img src="anh/30-4-khach-tu-dien.png" alt="Khách điền thông tin hóa đơn trên điện thoại" width="300">
 
 1. Khách chọn đơn vị hay cá nhân, điền thông tin.
-2. Bấm **Gửi cho cửa hàng**. Muốn sửa thì mở lại mã trên chính điện thoại đó, bấm **Điền lại**.
+2. Bấm **Gửi cho chi nhánh**. Muốn sửa thì mở lại mã trên chính điện thoại đó, bấm **Điền lại**.
 
 Người khác nhặt được phiếu thì chỉ thấy bill đã có thông tin, không đọc được thông tin đó.
 

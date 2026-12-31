@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import vn.omnistock.PostgresIT;
 
-/** AC8 của docs/specs/TEN-1: chủ quán và người vận hành phải qua hai lớp. */
+/** AC8 của docs/specs/TEN-1: chủ cửa hàng và người vận hành phải qua hai lớp. */
 class SecondFactorIT extends PostgresIT {
   private static final String REQUIRED = "SECOND_FACTOR_REQUIRED";
 
@@ -40,7 +40,8 @@ class SecondFactorIT extends PostgresIT {
             passwordOnly(owner, email(owner))));
     assertThat(inShop(get("/api/v1/stores"), login(owner, email(owner))).getStatus())
         .isEqualTo(200);
-    // Chưa vào quán nào thì vẫn xem được tên các quán của mình, để web biết phải dẫn đi đâu.
+    // Chưa vào cửa hàng nào thì vẫn xem được tên các cửa hàng của mình, để web biết phải dẫn đi
+    // đâu.
     var mine = send(get("/api/v1/me/tenants"), passwordOnly(owner, email(owner)));
     assertThat(mine.getStatus()).isEqualTo(200);
   }
@@ -63,7 +64,7 @@ class SecondFactorIT extends PostgresIT {
 
   @Test
   void operatorNeedsTheSecondFactorHoweverThePathIsWritten() throws Exception {
-    // Người vận hành đồng thời là thu ngân: chọn quán của mình cũng không né được.
+    // Người vận hành đồng thời là thu ngân: chọn cửa hàng của mình cũng không né được.
     openShopWithCashier();
     var newShop = UUID.randomUUID();
     var byPassword = operator("acr", "1");

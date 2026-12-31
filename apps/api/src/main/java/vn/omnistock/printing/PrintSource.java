@@ -15,11 +15,8 @@ public interface PrintSource {
   /**
    * Kiểm quyền rồi mới tìm chứng từ, và đánh dấu đã in nếu chứng từ có giữ dấu đó. Chạy trong
    * transaction ghi sổ.
-   *
-   * @param part khu bếp; loại khác luôn trống
    */
-  Printed print(
-      CurrentUser user, UUID storeId, PrintKind kind, UUID documentId, @Nullable String part);
+  Printed print(CurrentUser user, UUID storeId, PrintKind kind, UUID documentId);
 
   /** Tên đọc lúc xem, không chép vào sổ: tên đơn có thể có tên khách. */
   Map<UUID, Document> documents(PrintKind kind, Collection<UUID> documentIds);

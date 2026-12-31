@@ -13,7 +13,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Khách của quán, dùng chung mọi cửa hàng. */
+/** Khách của cửa hàng, dùng chung mọi cửa hàng. */
 @Entity
 @DynamicUpdate // database chỉ cho sửa một số cột
 @Getter(AccessLevel.PACKAGE)

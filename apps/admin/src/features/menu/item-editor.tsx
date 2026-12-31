@@ -23,8 +23,6 @@ import { codesProblem, splitCodes } from '@/lib/barcode'
 import { formatVnd } from '@/lib/format'
 import { MEASURES, type Measure } from '@/lib/measure'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say } from '@/lib/wording'
-import { useTenant } from '@/session/tenant'
 import { ChannelsField, useItemChannels } from './channels-field'
 import { ComboFields } from './combo-fields'
 import { codesIn, SERVICE_UNITS, UNITS } from './goods'
@@ -36,17 +34,14 @@ import { type TierDraft, tiersProblem, toDrafts, toTiers } from './tiers'
 import { WarrantyField } from './warranty-field'
 
 const EXAMPLES = {
-  service: 'Cắt tóc nam',
+  service: 'Công lắp máy lạnh',
   goods: 'Nước suối 500 ml',
-  combo: 'Combo trưa',
-  dish: 'Phở bò tái',
+  combo: 'Combo dầu gội và dầu xả',
 }
 
 export const price = z
   .number({
-    get error() {
-      return say('Nhập giá, món miễn phí thì nhập 0')
-    },
+    error: 'Nhập giá, hàng miễn phí thì nhập 0',
   })
   .int()
   .min(0)
@@ -61,7 +56,7 @@ const goodsSchema = z.object({
   /** Hàng gốc nếu đây là thùng, lốc. */
   packOf: z.string(),
   packSize: z.number({ error: 'Nhập một số' }).int('Nhập số nguyên').min(2, 'Từ 2').max(10_000),
-  /** Cắt tóc, công lắp đặt: bán như hàng nhưng không có tồn. */
+  /** Sửa máy, công lắp đặt: bán như hàng nhưng không có tồn. */
   service: z.boolean(),
   tiers: z.custom<TierDraft[]>(),
   /** Trống là không ghi serial. */
@@ -72,20 +67,20 @@ const fields = z.object({
   name: z
     .string()
     .trim()
-    .min(1, { error: () => say('Nhập tên món') })
+    .min(1, { error: () => 'Nhập tên hàng' })
     .max(200, 'Tối đa 200 ký tự'),
-  categoryId: z.string().min(1, { error: () => say('Chọn nhóm món') }),
+  categoryId: z.string().min(1, { error: () => 'Chọn nhóm hàng' }),
   price,
   description: z.string().trim().max(500, 'Tối đa 500 ký tự'),
   position: z.number({ error: 'Nhập một số' }).int('Nhập số nguyên').min(0).max(1_000_000),
   active: z.boolean(),
   optionGroupIds: z.array(z.string()).max(20, 'Tối đa 20 nhóm'),
   photoId: z.string().nullable(),
-  /** Trống là món phải nấu, pha. */
+  /** Trống là combo. */
   goods: goodsSchema.nullable(),
-  /** Trống là bán theo cái, theo phần. */
+  /** Trống là bán theo cái. */
   measure: z.custom<Measure>().nullable(),
-  /** Trống là món thường, có danh sách là combo. */
+  /** Trống là hàng thường, có danh sách là combo. */
   parts: z
     .array(z.object({ itemId: z.string(), quantity: z.number() }))
     .refine((parts) => parts.reduce((sum, p) => sum + p.quantity, 0) >= 2, 'Cần ít nhất 2 phần')
@@ -136,8 +131,6 @@ type Props = {
   id: string
   original: ItemView | null
   categoryId?: string
-  /** Tạo mới thì mở sẵn là hàng hóa. */
-  asGoods?: boolean
   /** Tạo mới thì mở sẵn là dịch vụ. */
   asService?: boolean
   /** Tạo mới thì mở sẵn là combo. */
@@ -149,8 +142,7 @@ type Props = {
 }
 
 export function ItemEditor(props: Props) {
-  const { id, original, categoryId, asGoods, asService, asCombo, menu, onClose, onAgain } = props
-  const tenant = useTenant()
+  const { id, original, categoryId, asService, asCombo, menu, onClose, onAgain } = props
   const cache = useMenuCache()
   const photo = usePickedPhoto()
   const channels = useItemChannels(original ? [id] : [])
@@ -169,11 +161,7 @@ export function ItemEditor(props: Props) {
           active: true,
           optionGroupIds: [],
           photoId: null,
-          goods: asService
-            ? NEW_SERVICE
-            : asGoods || (tenant.trade === 'RETAIL' && !asCombo)
-              ? NEW_GOODS
-              : null,
+          goods: asService ? NEW_SERVICE : asCombo ? null : NEW_GOODS,
           measure: null,
           parts: asCombo ? [] : null,
           position: 1 + Math.max(-1, ...menu.items.map((i) => i.position)),
@@ -225,7 +213,7 @@ export function ItemEditor(props: Props) {
   const goods = form.watch('goods')
   const parts = form.watch('parts')
   const measure = form.watch('measure')
-  const thing = goods?.service ? 'dịch vụ' : goods ? 'hàng' : parts ? 'combo' : say('món')
+  const thing = goods?.service ? 'dịch vụ' : parts ? 'combo' : 'hàng'
 
   return (
     <EditorSheet
@@ -281,7 +269,7 @@ export function ItemEditor(props: Props) {
           <FormSection>
             <ActiveField
               label="Đang bán"
-              hint={say('Tắt khi quán bỏ món này. Hết tạm trong ngày thì báo hết ở từng cửa hàng.')}
+              hint="Tắt khi cửa hàng bỏ mặt hàng này. Hết tạm trong ngày thì báo hết ở từng chi nhánh."
               checked={form.watch('active')}
               onChange={(on) => form.setValue('active', on, { shouldDirty: true })}
             />
@@ -296,9 +284,7 @@ export function ItemEditor(props: Props) {
             <Input
               {...c}
               autoComplete="off"
-              placeholder={
-                EXAMPLES[goods?.service ? 'service' : goods ? 'goods' : parts ? 'combo' : 'dish']
-              }
+              placeholder={EXAMPLES[goods?.service ? 'service' : goods ? 'goods' : 'combo']}
               {...form.register('name')}
             />
           )}
@@ -309,7 +295,7 @@ export function ItemEditor(props: Props) {
           error={errors.price?.message}
           hint={
             original && newPrice !== original.price
-              ? say(`Giá cũ ${formatVnd(original.price)}. Cửa hàng có giá riêng không đổi theo.`)
+              ? `Giá cũ ${formatVnd(original.price)}. Chi nhánh có giá riêng không đổi theo.`
               : undefined
           }
         >
@@ -341,7 +327,7 @@ export function ItemEditor(props: Props) {
         <LabeledField label="Mô tả" error={errors.description?.message}>
           {(c) => (
             <Textarea
-              placeholder={say('Có gì trong món, khách nên biết gì')}
+              placeholder="Chất liệu, thành phần, khách nên biết gì"
               {...c}
               rows={2}
               {...form.register('description')}
@@ -350,7 +336,7 @@ export function ItemEditor(props: Props) {
         </LabeledField>
       </FormSection>
       {parts ? (
-        <FormSection title={say('Món trong combo')}>
+        <FormSection title="Hàng trong combo">
           <ComboFields
             menu={menu}
             comboId={id}
@@ -363,22 +349,11 @@ export function ItemEditor(props: Props) {
           />
         </FormSection>
       ) : (
-        <FormSection title={goods?.service ? 'Dịch vụ' : goods ? 'Hàng hóa' : 'Cách bán'}>
-          {/* Đã theo dõi tồn thì không quay lại thành món nấu được. */}
-          {!original?.goods && !(tenant.trade === 'RETAIL' && goods) && (
-            <ActiveField
-              label={say('Bán nguyên món')}
-              hint="Lon nước, áo, bánh gói: không qua bếp, kho tự trừ."
-              checked={!!goods}
-              onChange={(on) =>
-                form.setValue('goods', on ? NEW_GOODS : null, { shouldDirty: true })
-              }
-            />
-          )}
+        <FormSection title={goods?.service ? 'Dịch vụ' : 'Hàng hóa'}>
           {!original?.goods && goods && (
             <ActiveField
               label="Là dịch vụ"
-              hint="Cắt tóc, công lắp đặt: tính tiền như hàng, không có tồn kho."
+              hint="Sửa máy, công lắp đặt: tính tiền như hàng, không có tồn kho."
               checked={goods.service}
               onChange={(on) =>
                 form.setValue(
@@ -414,7 +389,6 @@ export function ItemEditor(props: Props) {
       {goods && !measure && !goods.service && !goods.packOf && (
         <WarrantyField
           months={goods.warrantyMonths}
-          trade={tenant.trade}
           onChange={(months) =>
             form.setValue('goods.warrantyMonths', months, { shouldDirty: true })
           }

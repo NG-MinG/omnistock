@@ -21,8 +21,8 @@ class LossIT extends ShopIT {
   LocalDate today;
   UUID manager;
   UUID keeper;
-  UUID kitchen;
-  UUID waiter;
+  UUID packer;
+  UUID seller;
   UUID beef;
   UUID beer;
 
@@ -31,8 +31,8 @@ class LossIT extends ShopIT {
     today = BusinessDay.of(Instant.now());
     manager = member("MANAGER", shop.store1());
     keeper = member("WAREHOUSE", shop.store1());
-    kitchen = member("KITCHEN", shop.store1());
-    waiter = member("WAITER", shop.store1());
+    packer = member("WAREHOUSE", shop.store1());
+    seller = member("SELLER", shop.store1());
     beef = stockItem("Thịt bò", "g");
     beer = stockItem("Bia", "lon");
     var receipt = submit(keeper, "RECEIPT", null, beef, 100_000);
@@ -49,8 +49,8 @@ class LossIT extends ShopIT {
 
   @Test
   void onlyApprovedLossesCountAndGoToWhoeverDeclaredThem() throws Exception {
-    lose(kitchen, "SPOILED", beef, 400);
-    lose(kitchen, "LOST", beef, 200);
+    lose(packer, "SPOILED", beef, 400);
+    lose(packer, "LOST", beef, 200);
     lose(keeper, "INTERNAL_USE", beef, 1_000);
     giveBack(1_000);
     submit(keeper, "ISSUE", "BROKEN", beef, 5_000);
@@ -59,14 +59,14 @@ class LossIT extends ShopIT {
 
     var report = losses(shop.owner());
     assertThat(JsonPath.<List<String>>read(report, "$.people[*].userId"))
-        .containsExactly(kitchen.toString());
+        .containsExactly(packer.toString());
     assertThat(number(report, "$.people[0].slips")).isEqualTo(2);
     assertThat(number(report, "$.people[0].withoutPhoto")).isEqualTo(1);
     assertThat(number(report, "$.people[0].cost.amount")).isEqualTo(150_000);
     assertThat(number(report, "$.people[0].items[0].quantity")).isEqualTo(600);
     assertThat(number(report, "$.declared.amount")).isEqualTo(150_000);
 
-    var slips = read(documents(kitchen, today, today), manager);
+    var slips = read(documents(packer, today, today), manager);
     assertThat(JsonPath.<List<String>>read(slips, "$[*].reason"))
         .containsExactly("LOST", "SPOILED");
     assertThat(JsonPath.<List<Object>>read(read(documents(keeper, today, today), manager), "$"))
@@ -74,40 +74,29 @@ class LossIT extends ShopIT {
     var yesterday = today.minusDays(1);
     assertThat(
             JsonPath.<List<Object>>read(
-                read(documents(kitchen, yesterday, yesterday), manager), "$"))
+                read(documents(packer, yesterday, yesterday), manager), "$"))
         .isEmpty();
   }
 
   @Test
-  void shortCountsAndCancelledDishesBelongToNobody() throws Exception {
+  void shortCountsBelongToNobody() throws Exception {
     count(beef, 99_000); // thiếu 1.000 g
     count(beer, 150); // đếm thừa không bù cho phần thiếu
-    var pho = addItem("Phở", 50_000);
-    ok(
-        put("/api/v1/recipes/" + pho),
-        shop.owner(),
-        """
-        {"target": "ITEM", "version": null,
-         "lines": [{"stockItemId": "%s", "quantity": 100}]}\
-        """
-            .formatted(beef));
-    cookThenCancel(pho);
 
     var report = losses(manager);
     assertThat(JsonPath.<List<Object>>read(report, "$.people")).isEmpty();
     assertThat(number(report, "$.declared.amount")).isZero();
     assertThat(number(report, "$.shortage.amount")).isEqualTo(250_000);
     assertThat(JsonPath.<Boolean>read(report, "$.shortage.unpriced")).isFalse();
-    assertThat(number(report, "$.returned.amount")).isEqualTo(25_000);
   }
 
   @Test
   void unknownPricesAreSaidNotCountedAsZero() throws Exception {
-    lose(kitchen, "BROKEN", beer, 3);
+    lose(packer, "BROKEN", beer, 3);
     var report = losses(manager);
     assertThat(JsonPath.<Object>read(report, "$.people[0].cost.amount")).isNull();
     assertThat(JsonPath.<Boolean>read(report, "$.people[0].cost.unpriced")).isTrue();
-    lose(kitchen, "BROKEN", beef, 40);
+    lose(packer, "BROKEN", beef, 40);
     report = losses(manager);
     assertThat(number(report, "$.people[0].cost.amount")).isEqualTo(10_000);
     assertThat(JsonPath.<Boolean>read(report, "$.people[0].cost.unpriced")).isTrue();
@@ -115,7 +104,7 @@ class LossIT extends ShopIT {
 
   @Test
   void theOneFarAboveOthersIsPointedOutButNotToThemselves() throws Exception {
-    lose(kitchen, "SPOILED", beef, 160);
+    lose(packer, "SPOILED", beef, 160);
     lose(keeper, "SPOILED", beef, 160);
     for (int i = 0; i < 3; i++) {
       submitAndApprove(manager, "SPOILED", beef, 160, shop.owner());
@@ -134,10 +123,10 @@ class LossIT extends ShopIT {
 
   @Test
   void aSuddenRiseIsComparedWithTheSamePersonsLastPeriod() throws Exception {
-    pastLoss(kitchen, today.minusDays(7), 200); // 50.000 đ, ngay kỳ trước
-    pastLoss(kitchen, today.minusDays(14), 9_000); // cũ hơn kỳ trước, không tính
+    pastLoss(packer, today.minusDays(7), 200); // 50.000 đ, ngay kỳ trước
+    pastLoss(packer, today.minusDays(14), 9_000); // cũ hơn kỳ trước, không tính
     for (int i = 0; i < 3; i++) {
-      lose(kitchen, "EXPIRED", beef, 200);
+      lose(packer, "EXPIRED", beef, 200);
     }
     var report = read(path(today.minusDays(6), today), manager);
     assertThat(number(report, "$.people[0].before.amount")).isEqualTo(50_000);
@@ -148,11 +137,11 @@ class LossIT extends ShopIT {
 
   @Test
   void onlyWhoRunsThisStoreCanLook() throws Exception {
-    lose(kitchen, "SPOILED", beef, 400);
+    lose(packer, "SPOILED", beef, 400);
     var cashier = member("CASHIER", shop.store1());
     var elsewhere = member("MANAGER", shop.store2());
-    for (var path : List.of(path(today, today), documents(kitchen, today, today))) {
-      for (var person : List.of(keeper, kitchen, waiter, cashier)) {
+    for (var path : List.of(path(today, today), documents(packer, today, today))) {
+      for (var person : List.of(keeper, packer, seller, cashier)) {
         assertThat(status(get(path), person, null)).isEqualTo(403);
       }
       assertThat(status(get(path), elsewhere, null)).isEqualTo(404);
@@ -169,28 +158,28 @@ class LossIT extends ShopIT {
             "/api/v1/stores/"
                 + first.store1()
                 + "/stock-losses/"
-                + kitchen
+                + packer
                 + "/documents"
                 + period(today, today))) {
       assertThat(status(get(path), otherOwner, null)).isEqualTo(404);
     }
-    assertThat(JsonPath.<List<Object>>read(read(documents(kitchen, today, today), otherOwner), "$"))
+    assertThat(JsonPath.<List<Object>>read(read(documents(packer, today, today), otherOwner), "$"))
         .isEmpty();
   }
 
   @Test
   void readingDoesNotQueryPerRow() throws Exception {
-    lose(kitchen, "SPOILED", beef, 100);
+    lose(packer, "SPOILED", beef, 100);
     lose(keeper, "SPOILED", beef, 100);
     long report = statementsFor(() -> losses(manager));
-    long slips = statementsFor(() -> read(documents(kitchen, today, today), manager));
+    long slips = statementsFor(() -> read(documents(packer, today, today), manager));
     for (int i = 0; i < 4; i++) {
       var item = stockItem("Rau " + i, "g");
-      lose(member("KITCHEN", shop.store1()), "SPOILED", item, 10);
-      lose(kitchen, "SPOILED", item, 10);
+      lose(member("WAREHOUSE", shop.store1()), "SPOILED", item, 10);
+      lose(packer, "SPOILED", item, 10);
     }
     assertThat(statementsFor(() -> losses(manager))).isEqualTo(report);
-    assertThat(statementsFor(() -> read(documents(kitchen, today, today), manager)))
+    assertThat(statementsFor(() -> read(documents(packer, today, today), manager)))
         .isEqualTo(slips);
   }
 
@@ -282,22 +271,6 @@ class LossIT extends ShopIT {
               .update();
           return null;
         });
-  }
-
-  private void cookThenCancel(UUID item) throws Exception {
-    var order = UUID.randomUUID();
-    ok(
-        put(inStore("/takeaways/" + order)),
-        waiter,
-        "{\"lines\": [{\"itemId\": \"%s\", \"optionIds\": [], \"quantity\": 1}]}".formatted(item));
-    var line = JsonPath.<String>read(read(inStore("/orders/" + order), waiter), "$.lines[0].id");
-    ok(put(inStore("/order-lines/" + line + "/status")), kitchen, "{\"status\": \"PREPARING\"}");
-    var request = UUID.randomUUID();
-    ok(
-        put(inStore("/order-lines/" + line + "/cancel-requests/" + request)),
-        waiter,
-        "{\"quantity\": 1, \"reason\": \"CUSTOMER_CHANGED\"}");
-    ok(put(inStore("/cancel-requests/" + request + "/decision")), manager, APPROVE);
   }
 
   private UUID stockItem(String name, String unit) throws Exception {

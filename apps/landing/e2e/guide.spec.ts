@@ -5,21 +5,15 @@ const pages = [
   '',
   'getting-started/',
   'menu/',
-  'table-service/',
-  'qr-ordering/',
   'payments-and-shifts/',
   'alerts-and-tips/',
   'stock/',
   'sales-channels/',
-  'bookings/',
   'online-orders/',
   'deposits/',
-  'appointments/',
   'group-prices/',
-  'staff-commission/',
   'quotes/',
   'printing/',
-  'buffet-tickets/',
   'buffet-service-film/',
   'waiter-film/',
   'cashier-film/',
@@ -88,10 +82,10 @@ test('tắt JavaScript: từ trang chủ tới đúng việc cần xem, bấm �
   const page = await context.newPage()
   await page.goto('/')
   await page.getByRole('contentinfo').getByRole('link', { name: 'Hướng dẫn sử dụng' }).click()
-  await page.getByRole('group').getByText('Bán tại bàn, bếp, hủy món').click()
-  await page.getByRole('group').getByRole('link', { name: 'Tách bill', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '9. Tách bill' })).toBeInViewport()
-  await page.getByRole('link', { name: 'Chọn món để tách' }).click()
+  await page.getByRole('group').getByText('Bán lẻ').click()
+  await page.getByRole('group').getByRole('link', { name: 'Bán ở quầy', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '4. Bán ở quầy' })).toBeInViewport()
+  await page.getByRole('link', { name: 'Bán ở quầy' }).click()
   await expect(page).toHaveURL(/\.webp$/)
 })
 
@@ -99,7 +93,7 @@ test('mỗi ảnh đứng cạnh các bước của nó, hai ảnh liền nhau k
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/guides/appointments/')
+  await page.goto('/guides/deposits/')
   const blocks = await page.locator('.shown').evaluateAll((all) =>
     all.map((block) => {
       const [image, steps] = [...block.children].map((e) => e.getBoundingClientRect())
@@ -107,7 +101,7 @@ test('mỗi ảnh đứng cạnh các bước của nó, hai ảnh liền nhau k
       return { top, bottom, imageRight: image?.right ?? 0, stepsLeft: steps?.left ?? 0 }
     }),
   )
-  expect(blocks).toHaveLength(5)
+  expect(blocks).toHaveLength(4)
   for (const [i, block] of blocks.entries()) {
     expect(block.stepsLeft - block.imageRight).toBeGreaterThanOrEqual(24)
     if (i > 0) expect(block.top - (blocks[i - 1]?.bottom ?? 0)).toBeGreaterThanOrEqual(32)

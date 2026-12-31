@@ -1,29 +1,18 @@
-import {
-  useListRequestedBookings,
-  useListRiskAlerts,
-  useListStores,
-  useListWebOrders,
-} from '@/api/generated/api'
+import { useListRiskAlerts, useListStores, useListWebOrders } from '@/api/generated/api'
 import { usePendingApprovals } from '@/lib/pending-approvals'
 import type { Page } from './pages'
 
-type Props = { page: Page['to']; storeId: string | undefined }
+type Props = { pages: Page['to'][]; storeId: string | undefined }
 
 /** Số việc đang chờ, để quản lý thấy từ bất kỳ màn hình nào. Chưa tải được thì không hiện. */
-export function PendingCount({ page, storeId }: Props) {
+export function PendingCount({ pages, storeId }: Props) {
   const stores = useListStores()
   const id = storeId ?? stores.data?.[0]?.id
   if (!id) return null
-  if (page === '/shops/$tenantId/approvals') return <Approvals storeId={id} />
-  if (page === '/shops/$tenantId/alerts') return <Alerts storeId={id} />
-  if (page === '/shops/$tenantId/web-orders') return <WebOrders storeId={id} />
-  if (page === '/shops/$tenantId/bookings') return <Bookings storeId={id} />
+  if (pages.includes('/shops/$tenantId/approvals')) return <Approvals storeId={id} />
+  if (pages.includes('/shops/$tenantId/alerts')) return <Alerts storeId={id} />
+  if (pages.includes('/shops/$tenantId/web-orders')) return <WebOrders storeId={id} />
   return null
-}
-
-function Bookings({ storeId }: { storeId: string }) {
-  const requests = useListRequestedBookings(storeId, { query: { refetchInterval: 30_000 } })
-  return <Count value={requests.data?.length ?? 0} />
 }
 
 function Approvals({ storeId }: { storeId: string }) {

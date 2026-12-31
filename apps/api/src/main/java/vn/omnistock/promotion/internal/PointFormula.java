@@ -17,13 +17,13 @@ import vn.omnistock.promotion.internal.LoyaltyRules.Tier;
  * thức. Không đọc gì ngoài tham số. Quy tắc: docs/specs/CRM-6.
  */
 final class PointFormula {
-  /** Hàng rào chống gõ nhầm: sau khi nhân, không món nào tích quá 30%. */
+  /** Hàng rào chống gõ nhầm: sau khi nhân, không mặt hàng nào tích quá 30%. */
   static final int MOST_PERMILLE = 300;
 
   private static final int NO_BOOST = 10;
   private static final long WHOLE = 1000L * NO_BOOST;
 
-  /** Mức của món lấy từ đâu. */
+  /** Mức của mặt hàng lấy từ đâu. */
   enum Basis {
     TIER,
     ITEM,
@@ -44,21 +44,21 @@ final class PointFormula {
       return Math.multiplyExact(paid, Math.min((long) permille * tenths, MOST_PERMILLE * 10L));
     }
 
-    /** Làm tròn xuống từng món, chỉ để xem: cộng lại có thể ít hơn điểm của bill. */
+    /** Làm tròn xuống từng mặt hàng, chỉ để xem: cộng lại có thể ít hơn điểm của bill. */
     long points() {
       return parts() / WHOLE;
     }
   }
 
   /**
-   * @param spent tiền món khách thực trả
+   * @param spent tiền mặt hàng khách thực trả
    * @param points sau mức tối thiểu và trần
    */
   record Result(long spent, boolean belowMinimum, boolean capped, long points) {}
 
   private PointFormula() {}
 
-  /** {@code categories}: nhóm của từng món. */
+  /** {@code categories}: nhóm của từng mặt hàng. */
   static List<Line> lines(
       LoyaltyRules rules,
       Tier tier,

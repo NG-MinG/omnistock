@@ -19,12 +19,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { errorText } from '@/lib/form'
-import { servesFood } from '@/lib/wording'
 import { HOLDERS, type Right, withDependents } from '@/session/rights'
-import { ROLE_NAMES, useTenant } from '@/session/tenant'
+import { ROLE_NAMES } from '@/session/tenant'
 import { DutySwitches, dutiesOf } from './duty-switches'
 
-const JOBS = [Job.CASHIER, Job.WAITER, Job.KITCHEN, Job.WAREHOUSE, Job.DRIVER, Job.MANAGER]
+const JOBS = [Job.CASHIER, Job.SELLER, Job.WAREHOUSE, Job.DRIVER, Job.MANAGER]
 
 export const jobNames = (roles: readonly Job[]) => roles.map((r) => ROLE_NAMES[r]).join(', ')
 
@@ -32,7 +31,7 @@ export const jobNames = (roles: readonly Job[]) => roles.map((r) => ROLE_NAMES[r
 export const describeRole = (r: Pick<ShopRoleView, 'roles' | 'denied'>) =>
   `${jobNames(r.roles)}${r.denied.length > 0 ? `. Tắt ${r.denied.length} việc` : ''}`
 
-/** Vai trò riêng của quán (docs/specs/TEN-11). Chỉ chủ quán mở. */
+/** Vai trò riêng của cửa hàng (docs/specs/TEN-11). Chỉ chủ cửa hàng mở. */
 export function ShopRoles({ onClose }: { onClose: () => void }) {
   const roles = useListShopRoles()
   const [editing, setEditing] = useState<ShopRoleView | 'new' | null>(null)
@@ -104,7 +103,6 @@ export function ShopRoles({ onClose }: { onClose: () => void }) {
 }
 
 function RoleEditor({ original, onClose }: { original: ShopRoleView | null; onClose: () => void }) {
-  const { trade } = useTenant()
   const queries = useQueryClient()
   const [id] = useState(() => original?.id ?? crypto.randomUUID())
   const start = {
@@ -123,12 +121,9 @@ function RoleEditor({ original, onClose }: { original: ShopRoleView | null; onCl
   const off = withDependents(denied)
   const offers = (r: Right) => HOLDERS[r].some((j) => jobs.includes(j))
   const noDuty =
-    jobs.length > 0 && dutiesOf(trade, jobs).every((d) => off.includes(d.right))
+    jobs.length > 0 && dutiesOf(jobs).every((d) => off.includes(d.right))
       ? 'Bật ít nhất một việc'
       : undefined
-  const offered = JOBS.filter(
-    (j) => servesFood(trade) || (j !== 'WAITER' && j !== 'KITCHEN') || start.jobs.includes(j),
-  )
 
   /** Quản lý đứng một mình: chọn nó thì bỏ việc khác, và ngược lại. */
   const pick = (next: string[]) => {
@@ -193,7 +188,7 @@ function RoleEditor({ original, onClose }: { original: ShopRoleView | null; onCl
         </LabeledField>
         <CheckGrid
           legend="Làm được việc của"
-          options={offered.map((j) => ({ value: j, label: ROLE_NAMES[j] }))}
+          options={JOBS.map((j) => ({ value: j, label: ROLE_NAMES[j] }))}
           values={jobs}
           onChange={pick}
           error={noJob}
@@ -204,7 +199,6 @@ function RoleEditor({ original, onClose }: { original: ShopRoleView | null; onCl
       </FormSection>
       {jobs.length > 0 && (
         <DutySwitches
-          trade={trade}
           jobs={jobs}
           denied={denied}
           onChange={(next) => setDraft({ ...draft, denied: next })}

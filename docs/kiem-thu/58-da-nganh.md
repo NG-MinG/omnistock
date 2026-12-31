@@ -1,6 +1,6 @@
 # 58. Đa ngành: dịch vụ, giá sỉ, ngành cụ thể
 
-**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [CAT-9](../specs/CAT-9-dich-vu.md), [CAT-10](../specs/CAT-10-gia-si-theo-so-luong.md), [TEN-8](../specs/TEN-8-nganh-hang.md) · **Cách dùng:** [bài 12](../huong-dan/12-ban-le.md), [bài 1](../huong-dan/1-mo-quan-nhan-su.md#6-chọn-ngành) · **Kết luận: đạt 13 tiêu chí, chờ người review từng dòng (mức Đỏ)**
+**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [CAT-9](../specs/CAT-9-dich-vu.md), [CAT-10](../specs/CAT-10-gia-si-theo-so-luong.md), [TEN-8](../specs/TEN-8-nganh-hang.md) · **Cách dùng:** [bài 12](../huong-dan/12-ban-le.md), [bài 1](../huong-dan/1-mo-cua-hang-nhan-vien.md#6-chọn-ngành) · **Kết luận: đạt 13 tiêu chí, chờ người review từng dòng (mức Đỏ)**
 
 ## Quy trình
 Chủ chọn ngành → phần ít dùng tắt sẵn, nút thêm mới đúng thứ ngành đó bán → tạo dịch vụ, đặt mức giá sỉ → thu ngân bán chung một đơn, máy tự ra giá sỉ khi đủ số lượng.

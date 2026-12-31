@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { duties } from '../src/features/people/rights'
+import { DUTIES } from '../src/features/people/rights'
 import { API, changeRole, expect, hire, openForSale, test, tokenOf } from './support'
 
-const ROLES = ['OWNER', 'MANAGER', 'CASHIER', 'WAITER', 'KITCHEN', 'WAREHOUSE', 'DRIVER'] as const
+const ROLES = ['OWNER', 'MANAGER', 'CASHIER', 'SELLER', 'WAREHOUSE', 'DRIVER'] as const
 type Probe = [method: string, path: string, body?: unknown]
 
 /**
- * Bảng phân quyền trên màn hình phải đúng với quyền thật: mỗi việc gọi API bằng cả bảy vai trò.
+ * Bảng phân quyền trên màn hình phải đúng với quyền thật: mỗi việc gọi API bằng cả sáu vai trò.
  * Mã đơn, mã phiếu là mã không có thật, nên người có quyền nhận 404, người không có quyền nhận 403.
  */
 test('bảng phân quyền đúng với quyền thật ở máy chủ', async () => {
@@ -15,7 +15,7 @@ test('bảng phân quyền đúng với quyền thật ở máy chủ', async ()
   await hire(shop, 'MANAGER')
   const [owner, staff] = await Promise.all([tokenOf('chu.quan'), tokenOf('thu.ngan')])
   const wrong: string[] = []
-  const all = Object.values(duties('FOOD')).flat()
+  const all = Object.values(DUTIES).flat()
   for (const role of ROLES) {
     if (role !== 'OWNER') await changeRole(shop, role)
     const probes = probesFor(shop.at)
@@ -52,18 +52,9 @@ function probesFor(at: string): Record<string, Probe> {
   const cash = { amount: 1000, reason: 'Thử quyền' }
   const why = { reason: 'Thử quyền' }
   return {
-    table: ['PUT', `${at}/sessions/${id()}`, { tableId: id() }],
     order: ['PUT', `${at}/orders/${id()}/rounds/${id()}`, { lines }],
     counter: ['PUT', `${at}/counter-sales/${id()}`, { lines }],
     bill: ['PUT', `${at}/prints/${id()}`, { kind: 'BILL', documentId: id() }],
-    'buffet-extend': [
-      'PUT',
-      `${at}/orders/${id()}/buffet-extensions/${id()}`,
-      { minutes: 10, ...why },
-    ],
-    served: ['PUT', `${at}/order-lines/${id()}/status`, { status: 'SERVED' }],
-    cook: ['PUT', `${at}/order-lines/${id()}/status`, { status: 'PREPARING' }],
-    'guest-round': ['PUT', `${at}/guest-rounds/${id()}/decision`, ok],
     'print-setup': [
       'PUT',
       `${at}/print-templates/SHIFT`,
@@ -71,9 +62,6 @@ function probesFor(at: string): Record<string, Probe> {
     ],
     'web-order': ['PUT', `${at}/web-orders/${id()}/accepted`],
     delivered: ['PUT', `${at}/web-orders/${id()}/delivered`],
-    seat: ['PUT', `${at}/bookings/${id()}/seated`, { tableId: id() }],
-    booking: ['PUT', `${at}/bookings/${id()}/ended`, {}],
-    appointment: ['PUT', `${at}/appointments/${id()}/arrived`],
     quote: ['PUT', `${at}/quotes/${id()}/closed`],
     'cancel-ask': [
       'PUT',
@@ -81,11 +69,6 @@ function probesFor(at: string): Record<string, Probe> {
       { quantity: 1, reason: 'WRONG_ORDER' },
     ],
     'cancel-decide': ['PUT', `${at}/cancel-requests/${id()}/decision`, ok],
-    clock: [
-      'PUT',
-      `${at}/sessions/${id()}/clocks/${id()}/ended`,
-      { endedAt: new Date().toISOString(), ...why },
-    ],
     shift: ['PUT', `${at}/shifts/${id()}`, { drawerId: id(), openingCash: 0 }],
     day: ['GET', `${at}/days/${today}`],
     discount: ['PUT', `${at}/orders/${id()}/discounts/${id()}`, { percent: 5, reason: 'APOLOGY' }],
@@ -145,12 +128,6 @@ function probesFor(at: string): Record<string, Probe> {
     reports: ['GET', `${at}/sales-report?from=${today}&to=${today}`],
     alerts: ['GET', `${at}/risk-alerts`],
     staff: ['GET', '/members'],
-    'worker-pay': ['PUT', `${at}/worker-payments/${id()}/voided`],
-    'table-setup': [
-      'PUT',
-      `${at}/tables/${id()}`,
-      { area: 'Tầng trệt', name: `Bàn ${id().slice(0, 8)}`, position: 2, active: true },
-    ],
     'web-shop': ['GET', `${at}/web-shop`],
     audit: ['GET', `/audit-entries?from=${today}&to=${today}`],
     settings: ['PUT', '/day-close', { hour: 4 }],

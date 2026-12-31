@@ -8,7 +8,9 @@ export function showFirst(form: HTMLElement | null, order: string[], wrong: obje
   const first = order.find((f) => f in wrong)
   if (!first) return false
   const field = form?.querySelector<HTMLElement>(`[data-field=${first}]`)
-  field?.scrollIntoView({ block: 'center' })
+  // Danh sách dài hơn màn hình thì đưa đầu danh sách, nơi có câu báo, vào tầm mắt.
+  const tall = !!field && field.offsetHeight > innerHeight * 0.6
+  field?.scrollIntoView({ block: tall ? 'start' : 'center' })
   field?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
   return true
 }
@@ -22,17 +24,32 @@ type ChoicesProps = {
 
 export function Choices({ label, field, problem, children }: ChoicesProps) {
   return (
-    <fieldset data-field={field} className="min-w-0">
+    <fieldset data-field={field} className="min-w-0 scroll-mt-20">
       <legend className="pb-2 font-medium">{label}</legend>
-      {children}
       {problem && (
-        <p role="alert" className="pt-1.5 text-destructive text-sm">
+        <p role="alert" className="pb-2 text-destructive text-sm">
           {problem}
         </p>
       )}
+      {children}
     </fieldset>
   )
 }
+
+type TickProps = { checked: boolean; onTick: () => void; children: ReactNode }
+
+/** Như `Pick`, nhưng chọn được nhiều. */
+export const Tick = ({ checked, onTick, children }: TickProps) => (
+  <label className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-line-strong px-3 py-2 transition-colors has-checked:border-primary has-checked:bg-tint has-focus-visible:ring-3 has-focus-visible:ring-ring">
+    <input
+      type="checkbox"
+      className="size-5 shrink-0 accent-primary"
+      checked={checked}
+      onChange={onTick}
+    />
+    {children}
+  </label>
+)
 
 type PickProps = { name: string; checked: boolean; onPick: () => void; children: ReactNode }
 

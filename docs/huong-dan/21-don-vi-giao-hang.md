@@ -6,10 +6,10 @@ Hãng chuyển phát, xe ôm quen, chành xe: họ thu tiền của khách, gi�
 
 | Bước | Ai làm |
 |---|---|
-| Thêm đơn vị giao hàng | Chủ quán, quản lý |
-| Gửi đơn đi, ghi mã vận đơn | Chủ quán, quản lý, thu ngân |
-| Ghi đã giao, tiền họ thu hộ | Chủ quán, quản lý, thu ngân, đang mở ca |
-| Đối soát khi họ trả tiền | Chủ quán, quản lý |
+| Thêm đơn vị giao hàng | Chủ cửa hàng, quản lý |
+| Gửi đơn đi, ghi mã vận đơn | Chủ cửa hàng, quản lý, thu ngân |
+| Ghi đã giao, tiền họ thu hộ | Chủ cửa hàng, quản lý, thu ngân, đang mở ca |
+| Đối soát khi họ trả tiền | Chủ cửa hàng, quản lý |
 
 **Quy tắc**
 - Tiền thu hộ tính là đã bán nhưng không vào ngăn tiền, nên không làm lệch ca.

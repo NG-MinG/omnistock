@@ -40,8 +40,8 @@ test('khách quen, ghi nợ, thu nợ', async ({ page, browser }) => {
   await save.click()
   await expect(boss.getByRole('dialog')).toHaveCount(0)
 
-  const { session } = await shop.seat(3)
-  await signIn(page, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
+  const { orderId } = await shop.order(3)
+  await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
   await page.getByRole('button', { name: /^Thu 150\.000/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('radio', { name: 'Ghi nợ' }).check()

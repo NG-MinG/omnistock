@@ -10,7 +10,7 @@
 | Lỗi | Hậu quả | Đã sửa |
 |---|---|---|
 | Hàng bán từ trước kỳ 30 ngày, bị hủy hoặc trả trong kỳ, rồi xuất hỏng đúng lượng đó: máy chia cho 0 khi xét cảnh báo hao hụt | Phiếu xuất, kiểm kê không duyệt được, báo lỗi hệ thống | Lượng đã bán trong kỳ không xuống dưới 0 ([RSK-2](../specs/RSK-2-canh-bao-va-bao-tin.md), AC20) |
-| API màn hình bếp không kiểm vai trò | Tài xế, kho, thu ngân, phục vụ của cửa hàng gọi thẳng API thì đọc được tên bàn, món, ghi chú của khách. Màn hình vốn không hiện mục này cho họ | Chỉ chủ quán, quản lý, bếp ([DIN-1](../specs/DIN-1-ban-don-huy-mon.md), AC19) |
+| API màn hình bếp không kiểm vai trò | Tài xế, kho, thu ngân, phục vụ của cửa hàng gọi thẳng API thì đọc được tên bàn, món, ghi chú của khách. Màn hình vốn không hiện mục này cho họ | Chỉ chủ quán, quản lý, bếp (DIN-1, AC19) |
 
 ## Chặn lỗi cùng loại
 `ReadAccessIT` gọi mọi đường đọc của API bằng năm vai trò nhân viên, trừ trang của khách. Đường nào mở cho nhân viên phải khai tên trong test, nên quên kiểm quyền ở đường mới thì test đỏ.

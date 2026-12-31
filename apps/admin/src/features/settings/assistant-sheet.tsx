@@ -1,14 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  Armchair,
-  ArrowLeft,
-  Ban,
-  Globe,
-  Layers,
-  type LucideIcon,
-  Share2,
-  ShoppingBag,
-} from 'lucide-react'
+import { ArrowLeft, Ban, Globe, Layers, type LucideIcon, Share2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   getListSettingsQueryKey,
@@ -30,12 +21,11 @@ import { LoadError, LoadingPage } from '@/components/page-states'
 import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
-import { type Line, lineName, TradeChoice, tradeOf } from '@/features/people/trade-choice'
+import { type Line, lineName, TradeChoice } from '@/features/people/trade-choice'
 import { errorText } from '@/lib/form'
 import { formatHour } from '@/lib/format'
 import type { PresetKey } from '@/lib/presets'
 import { useSaving } from '@/lib/use-saving'
-import { say } from '@/lib/wording'
 import { useReloadTenant, useTenant } from '@/session/tenant'
 import {
   type Answers,
@@ -56,18 +46,9 @@ const CREWS: Option<PresetKey>[] = [
   { value: 'standard', label: '4–9 người' },
   { value: 'strict', label: 'Có quản lý trực' },
 ]
-const SEATING: Option<NonNullable<Answers['seating']>>[] = [
-  { value: 'dine-in', label: 'Ngồi lại', icon: Armchair },
-  { value: 'takeaway', label: 'Mang đi', icon: ShoppingBag },
-  { value: 'both', label: 'Cả hai', icon: Layers },
-]
-const YES_NO: Option<'yes' | 'no'>[] = [
-  { value: 'yes', label: 'Có' },
-  { value: 'no', label: 'Không' },
-]
 const ONLINE: Option<NonNullable<Answers['online']>>[] = [
   { value: 'web', label: 'Trang web riêng', icon: Globe },
-  { value: 'channels', label: 'Sàn, app giao hàng', icon: Share2 },
+  { value: 'channels', label: 'Sàn thương mại điện tử', icon: Share2 },
   { value: 'both', label: 'Cả hai', icon: Layers },
   { value: 'none', label: 'Không', icon: Ban },
 ]
@@ -75,7 +56,7 @@ const HOURS = [0, 2, 4, 6]
 
 type Plan = { line: Line | null; close: number | null; levels: LevelStep[] }
 
-/** Hỏi vài câu rồi điền sẵn thiết lập của cả quán (docs/specs/TEN-16). Chỉ chủ quán. */
+/** Hỏi vài câu rồi điền sẵn thiết lập của cả cửa hàng (docs/specs/TEN-16). Chỉ chủ cửa hàng. */
 export function AssistantSheet({ onClose }: { onClose: () => void }) {
   const settings = useListSettings()
   const stores = useListStores()
@@ -84,7 +65,7 @@ export function AssistantSheet({ onClose }: { onClose: () => void }) {
   const failed = [settings, stores].find((q) => q.isError)
   return (
     <EditorSheet
-      title={say('Trợ lý dựng quán')}
+      title="Trợ lý dựng cửa hàng"
       submitLabel="Xem thay đổi"
       dirty={false}
       saving
@@ -101,11 +82,11 @@ export function AssistantSheet({ onClose }: { onClose: () => void }) {
 }
 
 function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: () => void }) {
-  const { all, stores } = props
+  const { stores } = props
   const tenant = useTenant()
   const reload = useReloadTenant()
   const queries = useQueryClient()
-  // Tải lại quán thì cả màn dựng lại và phiếu này mất theo, nên đợi tới lúc đóng.
+  // Tải lại cửa hàng thì cả màn dựng lại và phiếu này mất theo, nên đợi tới lúc đóng.
   const applied = useRef(false)
   const onClose = () => {
     props.onClose()
@@ -115,13 +96,9 @@ function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: ()
   const [answers, setAnswers] = useState<Answers>({})
   const [plan, setPlan] = useState<Plan>()
   const [without, setWithout] = useState<string[]>([])
-  const now: Now = {
-    trade: tenant.trade,
-    line: tenant.line ?? null,
-    dayClosesAt: tenant.dayClosesAt,
-  }
+  const now: Now = { line: tenant.line ?? null, dayClosesAt: tenant.dayClosesAt }
   // Đang áp dở thì ngành có thể vừa đổi; câu hỏi giữ theo lúc xem danh sách.
-  const asked = questionsFor(now, all, answers)
+  const asked = questionsFor(now)
   const set = <Q extends Question>(question: Q, value: NonNullable<Answers[Q]>) =>
     setAnswers((a) => ({ ...a, [question]: value }))
   const alone =
@@ -144,7 +121,7 @@ function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: ()
       setPlan({
         line: (asked.includes('line') && answers.line) || null,
         close: close === tenant.dayClosesAt ? null : close,
-        levels: stepsFor(fresh, levelsFor(fresh, asked, answers), stores),
+        levels: stepsFor(fresh, levelsFor(fresh, answers), stores),
       })
       return undefined
     }
@@ -165,7 +142,7 @@ function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: ()
         ? [
             {
               name: 'ngành hàng',
-              run: () => putTrade({ trade: tradeOf(line), line }),
+              run: () => putTrade({ line }),
               left: (p: Plan) => ({ ...p, line: null }),
             },
           ]
@@ -221,7 +198,7 @@ function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: ()
   const hours = [...new Set([...HOURS, tenant.dayClosesAt])].sort((a, b) => a - b)
   return (
     <EditorSheet
-      title={say('Trợ lý dựng quán')}
+      title="Trợ lý dựng cửa hàng"
       submitLabel={!plan ? 'Xem thay đổi' : count === 0 ? 'Đóng' : `Áp dụng ${count} mức`}
       dirty={Object.keys(answers).length > 0 && !(plan && rows.length === 0)}
       saving={saving}
@@ -238,33 +215,15 @@ function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: ()
             {asked.includes('line') && (
               <TradeChoice value={answers.line ?? ''} onChange={(v) => set('line', v)} />
             )}
-            {asked.includes('crew') && (
-              <ChoiceGrid
-                legend="Mấy người làm một ca?"
-                columns={3}
-                options={CREWS}
-                value={answers.crew ?? ''}
-                onChange={(v) => set('crew', v)}
-              />
-            )}
+
+            <ChoiceGrid
+              legend="Mấy người làm một ca?"
+              columns={3}
+              options={CREWS}
+              value={answers.crew ?? ''}
+              onChange={(v) => set('crew', v)}
+            />
             {alone && <NoManager />}
-            {asked.includes('seating') && (
-              <ChoiceGrid
-                legend="Khách ngồi lại hay mang đi?"
-                columns={3}
-                options={SEATING}
-                value={answers.seating ?? ''}
-                onChange={(v) => set('seating', v)}
-              />
-            )}
-            {asked.includes('bookings') && (
-              <ChoiceGrid
-                legend="Có nhận đặt bàn trước không?"
-                options={YES_NO}
-                value={answers.bookings ?? ''}
-                onChange={(v) => set('bookings', v)}
-              />
-            )}
             <ChoiceGrid
               legend="Có nhận đơn từ web, từ sàn không?"
               options={ONLINE}
@@ -288,10 +247,10 @@ function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: ()
               Sửa câu trả lời
             </Button>
           </div>
-          <FormSection title={say('Áp cho cả quán')}>
+          <FormSection title="Áp cho cả cửa hàng">
             {rows.length === 0 ? (
               <p className="text-muted-foreground">
-                {say('Không có gì đổi. Quán đang đúng như câu trả lời.')}
+                Không có gì đổi. Cửa hàng đang đúng như câu trả lời.
               </p>
             ) : (
               <ChangeList label="Sẽ đổi" rows={rows} kept={{ without, onChange: setWithout }} />
@@ -306,7 +265,7 @@ function Assistant(props: { all: SettingView[]; stores: StoreView[]; onClose: ()
 
 const NoManager = () => (
   <Problem tone="attention">
-    {say('Quán chưa có quản lý nào: việc chờ duyệt sẽ dồn về chủ quán.')}
+    Cửa hàng chưa có quản lý nào: việc chờ duyệt sẽ dồn về chủ cửa hàng.
   </Problem>
 )
 
@@ -317,8 +276,8 @@ function rowsOf(plan: Plan, tenant: Parameters<typeof lineName>[0] & { dayCloses
       key: 'line',
       label: 'Ngành hàng',
       from: lineName(tenant),
-      to: lineName({ line: plan.line, trade: tradeOf(plan.line) }),
-      note: 'Đổi câu chữ và các mục hiện sẵn. Dữ liệu giữ nguyên.',
+      to: lineName(plan),
+      note: 'Chỉ để phân loại cửa hàng. Dữ liệu giữ nguyên.',
     })
   if (plan.close !== null)
     rows.push({

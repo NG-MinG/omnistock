@@ -20,7 +20,7 @@ import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.TenantContext;
 
-/** Gói cước (docs/specs/TEN-4). Người vận hành ghi; quán chỉ xem. */
+/** Gói cước (docs/specs/TEN-4). Người vận hành ghi; cửa hàng chỉ xem. */
 @Service
 @RequiredArgsConstructor
 class PlanService {
@@ -52,12 +52,12 @@ class PlanService {
     }
   }
 
-  /** Một lần đóng tiền, phần quán được thấy: không có ghi chú nội bộ của Omnistock. */
+  /** Một lần đóng tiền, phần cửa hàng được thấy: không có ghi chú nội bộ của Omnistock. */
   record PlanPayment(Instant at, String planName, LocalDate endsOn, long amount) {}
 
   /**
    * @param lastDay ngày cuối còn mở được việc mới, đã tính những ngày chờ
-   * @param payments chỉ chủ quán thấy
+   * @param payments chỉ chủ cửa hàng thấy
    */
   record MyPlan(
       Plan.State state,
@@ -165,7 +165,9 @@ class PlanService {
         .toList();
   }
 
-  /** Mức nằm ở dòng của đại lý, quán không đọc được, nên hỏi trước khi vào phạm vi của quán. */
+  /**
+   * Mức nằm ở dòng của đại lý, cửa hàng không đọc được, nên hỏi trước khi vào phạm vi của cửa hàng.
+   */
   private int commissionPercent(UUID shopId) {
     return TenantContext.<Optional<UUID>, RuntimeException>callAs(
             shopId, () -> tenants.findPartnerId(shopId))

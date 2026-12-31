@@ -8,16 +8,15 @@ import { Paged } from '@/components/pager'
 import { PickOne } from '@/components/pick-one'
 import { Button } from '@/components/ui/button'
 import { formatDigits, formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 
 export const MOST_ITEMS = 500
 const GROUP = 'group:'
 
-/** Từng món, và cả nhóm: món thêm vào nhóm sau này cũng được giảm. */
+/** Từng mặt hàng, và cả nhóm: mặt hàng thêm vào nhóm sau này cũng được giảm. */
 export type Covered = { itemIds: string[]; categoryIds: string[] }
 type Props = { menu: Menu; value: Covered; onChange: (value: Covered) => void }
 
-/** Món được giảm: thêm từng món hoặc cả nhóm. Muốn bớt vài món của nhóm thì tách nhóm ra. */
+/** Mặt hàng được giảm: thêm từng mặt hàng hoặc cả nhóm. Muốn bớt vài mặt hàng của nhóm thì tách nhóm ra. */
 export function VoucherItems({ menu, value, onChange }: Props) {
   const { itemIds, categoryIds } = value
   const chosen = new Set(itemIds)
@@ -43,12 +42,12 @@ export function VoucherItems({ menu, value, onChange }: Props) {
     })
   return (
     <>
-      <LabeledField label={say('Thêm món được giảm')}>
+      <LabeledField label="Thêm hàng được giảm">
         {(c) => (
           <PickOne
             {...c}
             value=""
-            placeholder={say('Chọn món hoặc cả nhóm')}
+            placeholder="Chọn hàng hoặc cả nhóm"
             onChange={add}
             options={menu.categories.flatMap((g) => {
               const items = waiting(g.id)
@@ -57,7 +56,7 @@ export function VoucherItems({ menu, value, onChange }: Props) {
                 {
                   value: GROUP + g.id,
                   label: `Cả nhóm ${g.name}`,
-                  detail: `${formatDigits(items.length)} ${say('món')}`,
+                  detail: `${formatDigits(items.length)} hàng`,
                   group: g.name,
                 },
                 ...items.map((i) => ({
@@ -72,15 +71,13 @@ export function VoucherItems({ menu, value, onChange }: Props) {
         )}
       </LabeledField>
       {groups.length > 0 && (
-        <ul aria-label={say('Nhóm được giảm')} className="divide-y">
+        <ul aria-label="Nhóm được giảm" className="divide-y">
           {groups.map((g) => (
             <li key={g.id} className="flex items-center gap-3 py-2">
               <IconTile icon={FolderOpen} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 break-words font-normal">{`Cả nhóm ${g.name}`}</span>
-                <span className="block text-muted-foreground text-xs">
-                  {say('Gồm món thêm sau này')}
-                </span>
+                <span className="block text-muted-foreground text-xs">Gồm hàng thêm sau này</span>
               </span>
               <Button
                 type="button"
@@ -110,9 +107,9 @@ export function VoucherItems({ menu, value, onChange }: Props) {
         </ul>
       )}
       {itemIds.length > 0 && (
-        <Paged rows={itemIds} label={say('món được giảm')} inset>
+        <Paged rows={itemIds} label="hàng được giảm" inset>
           {(rows) => (
-            <ul aria-label={say('Món được giảm')} className="divide-y">
+            <ul aria-label="Hàng được giảm" className="divide-y">
               {rows.map((id) => {
                 const item = byId.get(id)
                 const name = item?.name ?? '?'

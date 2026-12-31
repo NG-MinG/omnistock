@@ -40,7 +40,6 @@ class ProductService {
   public Saved<Menu.ProductView> save(CurrentUser user, UUID id, Menu.ProductView request) {
     rules.requireSharedMenuEditor(user);
     rules.takeTurn();
-    rules.requireOutsideTickets(request.categoryId());
     var wanted = request.normalized(id, null);
     var existing = products.findById(id);
     var variantById =
@@ -56,7 +55,8 @@ class ProductService {
     }
     var ids = wanted.variants().stream().map(Menu.VariantView::id).toList();
     if (items.findAllById(ids).stream().anyMatch(i -> !variantById.containsKey(i.id()))) {
-      throw BusinessException.conflict("VARIANT_REUSED", "Mã biến thể này đã dùng cho món khác");
+      throw BusinessException.conflict(
+          "VARIANT_REUSED", "Mã biến thể này đã dùng cho mặt hàng khác");
     }
     rules.requireFreeBarcodes(
         wanted.variants().stream().flatMap(v -> v.barcodes().stream()).toList(), ids);

@@ -37,7 +37,7 @@ Dòng có **[máy]** đã được kiểm tự động, vi phạm thì build đ�
 - Không biết gì về HTTP. **[máy]** Từ chối vì nghiệp vụ: `throw BusinessException.conflict("LAST_OWNER", "Quán phải còn ít nhất một chủ quán")`. `code` không đổi về sau vì client dựa vào nó. Không có và không thuộc về: cùng một `BusinessException.notFound()`. Thiếu quyền: `AccessDeniedException`.
 - Ghi nhật ký (`AuditLog`) trong cùng transaction với thao tác nhạy cảm.
 - Module dưới báo việc cho module trên bằng sự kiện: record công khai, `ApplicationEventPublisher`, phát **sau** `AuditLog.record`; bên nghe dùng `@EventListener` và chạy cùng transaction. Mẫu: `ItemsCancelledAfterBill` → `RiskRules`. Việc gọi mạng không được làm ở đây.
-- Duyệt việc của người khác: `StaffDirectory.requireNotOwnRequest`. Thứ tự khóa: phiên bàn → bàn → đơn → ca → nhật ký.
+- Duyệt việc của người khác: `StaffDirectory.requireNotOwnRequest`. Thứ tự khóa: đơn → ca → nhật ký.
 - Cần transaction theo đoạn thì nhận `TransactionTemplate`.
 
 ## Controller

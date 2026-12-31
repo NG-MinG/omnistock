@@ -33,9 +33,7 @@ class SupportAccessIT extends ShopIT {
           "/api/v1/stores/{id}",
           "/api/v1/stores/{storeId}/cash-rounding",
           "/api/v1/stores/{storeId}/discount-policy",
-          "/api/v1/stores/{storeId}/menu",
-          "/api/v1/stores/{storeId}/service-charge",
-          "/api/v1/stores/{storeId}/tables");
+          "/api/v1/stores/{storeId}/menu");
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")
@@ -62,7 +60,7 @@ class SupportAccessIT extends ShopIT {
     addItem("Phở", 50_000);
     open(UUID.randomUUID(), 4);
     assertThat(read("/api/v1/menu", helper)).contains("Phở");
-    assertThat(read(inStore("/service-charge"), helper)).contains("percent");
+    assertThat(read(inStore("/discount-policy"), helper)).contains("cashierPercent");
     var tenants = mine(helper);
     assertThat(
             JsonPath.<List<String>>read(tenants, "$[?(@.id == '" + shop.id() + "')].supportUntil"))

@@ -44,8 +44,7 @@ class GoodsIT extends ShopIT {
   }
 
   UUID cashier;
-  UUID waiter;
-  UUID kitchen;
+  UUID seller;
   UUID manager;
   UUID keeper;
   UUID category;
@@ -58,8 +57,7 @@ class GoodsIT extends ShopIT {
   @BeforeEach
   void shirts() throws Exception {
     cashier = member("CASHIER", shop.store1());
-    waiter = member("WAITER", shop.store1());
-    kitchen = member("KITCHEN", shop.store1());
+    seller = member("SELLER", shop.store1());
     manager = member("MANAGER", shop.store1());
     keeper = member("WAREHOUSE", shop.store1());
     category = addCategory();
@@ -82,7 +80,7 @@ class GoodsIT extends ShopIT {
         .containsExactly(ids(redM, redL, blueM, blueL));
     assertThat(JsonPath.<List<String>>read(menu, "$.products[0].variants[1].barcodes"))
         .containsExactly("8932", "SKU-L");
-    var store = read(inStore("/menu"), waiter);
+    var store = read(inStore("/menu"), seller);
     assertThat(JsonPath.<List<String>>read(store, "$.products[0].variants[*].itemId"))
         .containsExactly(ids(redM, redL, blueM, blueL));
     assertThat(JsonPath.<List<String>>read(read(inStore("/stock"), manager), "$[*].name"))
@@ -229,14 +227,14 @@ class GoodsIT extends ShopIT {
   @Test
   void switchedOffVariantsAndProductsStopSelling() throws Exception {
     ok(put(product(shirt)), shop.owner(), shirts(0, redM, redL.off(), blueM, blueL));
-    var store = read(inStore("/menu"), waiter);
+    var store = read(inStore("/menu"), seller);
     assertThat(JsonPath.<List<String>>read(store, "$.products[0].variants[*].itemId"))
         .containsExactly(ids(redM, blueM, blueL));
     assertThat(JsonPath.<List<String>>read(store, "$..items[*].id")).hasSize(3);
 
     var hidden = shirts(1, redM, redL.off(), blueM, blueL).replaceFirst("true", "false");
     ok(put(product(shirt)), shop.owner(), hidden);
-    store = read(inStore("/menu"), waiter);
+    store = read(inStore("/menu"), seller);
     assertThat(JsonPath.<List<String>>read(store, "$..items[*].id")).isEmpty();
     assertThat(JsonPath.<List<Object>>read(store, "$.products")).isEmpty();
     // Từng biến thể vẫn nhớ đang bán hay không, để bật lại là như cũ.
@@ -265,13 +263,6 @@ class GoodsIT extends ShopIT {
                 shop.owner(),
                 goods("Kiện", "kiện", 1, pack(box, 10), null)))
         .isEqualTo("409 NOT_PACKABLE");
-    var pho = addItem("Phở", 50_000);
-    assertThat(
-            refusal(
-                put(item(UUID.randomUUID())),
-                shop.owner(),
-                goods("Kiện", "kiện", 1, pack(pho, 10), null)))
-        .isEqualTo("409 NOT_PACKABLE");
     assertThat(
             refusal(
                 put(item(box)),
@@ -288,34 +279,16 @@ class GoodsIT extends ShopIT {
   }
 
   @Test
-  void goodsAtATableSkipTheKitchenAndGoBackWhenCancelled() throws Exception {
+  void cancelledGoodsGoBackToTheShelf() throws Exception {
     var can = addGoods("Bia", "lon", 20_000, null);
-    var order = openTable();
-    var sent = ok(put(round(order)), waiter, lines(can, 3));
+    var sent = ok(put(round(openOrder(seller))), seller, lines(can, 3));
     assertThat(JsonPath.<String>read(sent, "$.lines[0].status")).isEqualTo("READY");
-    assertThat(JsonPath.<Boolean>read(sent, "$.lines[0].goods")).isTrue();
-    assertThat(JsonPath.<List<Object>>read(read(inStore("/kitchen"), kitchen), "$")).isEmpty();
 
-    var line = JsonPath.<String>read(sent, "$.lines[0].id");
-    var request = askToCancel(line, 1);
-    var pending = read(inStore("/cancel-requests"), kitchen);
-    assertThat(JsonPath.<Boolean>read(pending, "$[0].canDecide")).isFalse();
-    assertThat(refusal(put(decision(request)), kitchen, "{\"approve\": true}"))
-        .isEqualTo("409 NEEDS_MANAGER");
+    var request = askToCancel(JsonPath.<String>read(sent, "$.lines[0].id"), 1);
+    assertThat(status(put(decision(request)), seller, "{\"approve\": true}")).isEqualTo(403);
     ok(put(decision(request)), manager, "{\"approve\": true}");
     assertThat(onHand(can)).isEqualTo(-2);
     assertThat(rows("stock_entry where kind = 'WRITTEN_OFF'")).isZero();
-    assertThat(rows("order_line where wasted")).isZero();
-
-    // Đã đưa cho khách rồi mới hủy thì coi như đã dùng.
-    var rest =
-        JsonPath.<List<String>>read(
-                read(inStore("/orders/" + order), waiter), "$.lines[?(@.status=='READY')].id")
-            .getFirst();
-    ok(put(inStore("/order-lines/" + rest + "/status")), waiter, "{\"status\": \"SERVED\"}");
-    ok(put(decision(askToCancel(rest, 2))), manager, "{\"approve\": true}");
-    assertThat(onHand(can)).isEqualTo(-2);
-    assertThat(rows("stock_entry where kind = 'WRITTEN_OFF'")).isEqualTo(1);
   }
 
   @Test
@@ -340,21 +313,8 @@ class GoodsIT extends ShopIT {
     }
     assertThat(onHand(redM.id())).isEqualTo(-2);
     assertThat(rows("payment")).isEqualTo(1);
-    assertThat(status(put(inStore("/takeaways/" + id + "/handed-over")), waiter, null))
+    assertThat(status(put(inStore("/takeaways/" + id + "/handed-over")), seller, null))
         .isEqualTo(404);
-  }
-
-  @Test
-  void cookedDishesAreNotSoldAtTheCounter() throws Exception {
-    var pho = addItem("Phở", 50_000);
-    var both = "{\"lines\": [%s, %s]}".formatted(line(redM.id(), 1), line(pho, 1));
-    assertThat(refusal(put(sale(UUID.randomUUID())), cashier, both)).isEqualTo("409 NEEDS_KITCHEN");
-    assertThat(rows("sales_order")).isZero();
-    assertThat(rows("stock_entry")).isZero();
-
-    var id = UUID.randomUUID();
-    ok(put(sale(id)), cashier, lines(redM.id(), 1));
-    assertThat(refusal(put(round(id)), cashier, lines(pho, 1))).isEqualTo("409 NEEDS_KITCHEN");
   }
 
   @Test
@@ -382,7 +342,7 @@ class GoodsIT extends ShopIT {
   }
 
   @Test
-  void aDishThatAlreadyHasARecipeKeepsItWhenItBecomesGoods() throws Exception {
+  void goodsWithTheirOwnRecipeKeepItWhenEdited() throws Exception {
     var stock = UUID.randomUUID();
     ok(
         put("/api/v1/stock-items/" + stock),
@@ -392,27 +352,29 @@ class GoodsIT extends ShopIT {
     ok(
         put("/api/v1/recipes/" + beer),
         shop.owner(),
-        "{\"target\": \"ITEM\", \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 1}]}"
+        "{\"target\": \"ITEM\", \"version\": 0, \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 1}]}"
             .formatted(stock));
-    ok(put(item(beer)), shop.owner(), goods("Bia", "lon", 20_000, null, 0, "444"));
+    ok(put(item(beer)), shop.owner(), goods("Bia", "phần", 20_000, null, 0, "444"));
     ok(put(sale(UUID.randomUUID())), cashier, lines(beer, 3));
     assertThat(onHand(stock)).isEqualTo(-3);
-    assertThat(rows("stock_item where name = 'Bia'")).isZero();
+    assertThat(onHand(beer)).isZero();
 
-    var asDish = goods("Bia", "lon", 20_000, null, 1).replaceFirst("\"goods\": .*}, \"v", "\"v");
-    assertThat(refusal(put(item(beer)), shop.owner(), asDish)).isEqualTo("409 GOODS_LOCKED");
+    var bare = goods("Bia", "phần", 20_000, null, 1).replaceFirst("\"goods\": .*}, \"v", "\"v");
+    assertThat(refusal(put(item(beer)), shop.owner(), bare))
+        .as("không phải hàng, không phải combo thì không lưu")
+        .isEqualTo("400 VALIDATION_FAILED");
   }
 
   @Test
   void onlyTheRightPeopleGetIn() throws Exception {
     var edited = shirts(0, redM.at(1), redL, blueM, blueL);
-    for (var person : List.of(cashier, waiter, kitchen, keeper, manager)) {
+    for (var person : List.of(cashier, seller, keeper, manager)) {
       assertThat(status(put(product(shirt)), person, edited)).isEqualTo(403);
     }
-    for (var person : List.of(cashier, waiter)) {
+    for (var person : List.of(cashier, seller)) {
       assertThat(status(get(inStore("/stock-barcodes")), person, null)).isEqualTo(403);
     }
-    for (var person : List.of(waiter, kitchen, keeper)) {
+    for (var person : List.of(seller, keeper)) {
       assertThat(status(put(sale(UUID.randomUUID())), person, lines(redM.id(), 1))).isEqualTo(403);
     }
     var allStores = member("MANAGER", shop.store1(), shop.store2());
@@ -428,7 +390,8 @@ class GoodsIT extends ShopIT {
     shop = openShop();
     category = addCategory();
     var own = Variant.of("Đỏ", "M", 1_000, "8931");
-    // Cùng cả mã sản phẩm: khóa chính ghép theo quán nên đây là hàng khác, quán đầu không đổi gì.
+    // Cùng cả mã sản phẩm: khóa chính ghép theo cửa hàng nên đây là hàng khác, cửa hàng đầu không
+    // đổi gì.
     ok(put(product(shirt)), shop.owner(), shirts(null, own));
     assertThat(JsonPath.<List<Object>>read(read("/api/v1/menu", shop.owner()), "$.products"))
         .hasSize(1);
@@ -448,7 +411,7 @@ class GoodsIT extends ShopIT {
   @Test
   void readingAndSavingDoNotQueryPerItem() throws Exception {
     long menu = statementsFor(() -> read("/api/v1/menu", shop.owner()));
-    long store = statementsFor(() -> read(inStore("/menu"), waiter));
+    long store = statementsFor(() -> read(inStore("/menu"), seller));
     long codes = statementsFor(() -> read(inStore("/stock-barcodes"), keeper));
     for (int p = 0; p < 3; p++) {
       var prefix = "P" + p + "-";
@@ -462,7 +425,7 @@ class GoodsIT extends ShopIT {
           shirts(null, many).replace("Áo thun", "Áo " + p));
     }
     assertThat(statementsFor(() -> read("/api/v1/menu", shop.owner()))).isEqualTo(menu);
-    assertThat(statementsFor(() -> read(inStore("/menu"), waiter))).isEqualTo(store);
+    assertThat(statementsFor(() -> read(inStore("/menu"), seller))).isEqualTo(store);
     assertThat(statementsFor(() -> read(inStore("/stock-barcodes"), keeper))).isEqualTo(codes);
   }
 
@@ -478,25 +441,11 @@ class GoodsIT extends ShopIT {
         "{\"drawerId\": \"%s\", \"openingCash\": 0}".formatted(drawer));
   }
 
-  private UUID openTable() throws Exception {
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"name\": \"Bàn 1\", \"area\": \"Trệt\", \"position\": 0, \"active\": true}");
-    var opened =
-        ok(
-            put(inStore("/sessions/" + UUID.randomUUID())),
-            waiter,
-            "{\"tableId\": \"%s\"}".formatted(table));
-    return UUID.fromString(JsonPath.read(opened, "$.orderId"));
-  }
-
   private UUID askToCancel(String line, int quantity) throws Exception {
     var request = UUID.randomUUID();
     ok(
         put(inStore("/order-lines/" + line + "/cancel-requests/" + request)),
-        waiter,
+        seller,
         "{\"quantity\": %d, \"reason\": \"CUSTOMER_CHANGED\"}".formatted(quantity));
     return request;
   }

@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -17,10 +16,6 @@ import vn.omnistock.catalog.GuestMenu;
 import vn.omnistock.catalog.GuestMenu.GuestCategory;
 import vn.omnistock.catalog.GuestMenu.GuestItem;
 import vn.omnistock.catalog.MenuQuotes;
-import vn.omnistock.catalog.SalesChannel;
-import vn.omnistock.customer.PhoneNumber;
-import vn.omnistock.dining.GuestBookings;
-import vn.omnistock.dining.GuestBookings.GuestBooking;
 import vn.omnistock.error.BusinessException;
 import vn.omnistock.ordering.Orders.RoundLine;
 import vn.omnistock.stock.StockHolds;
@@ -30,6 +25,7 @@ import vn.omnistock.tenancy.Settings;
 import vn.omnistock.tenancy.StoreDirectory;
 import vn.omnistock.webshop.internal.WebOrder.Contact;
 import vn.omnistock.webshop.internal.WebOrder.Line;
+import vn.omnistock.webshop.internal.WebOrder.Origin;
 import vn.omnistock.webshop.internal.WebOrder.Status;
 import vn.omnistock.webshop.internal.WebOrder.Terms;
 import vn.omnistock.webshop.internal.WebShop.FeeBy;
@@ -39,13 +35,13 @@ import vn.omnistock.webshop.internal.WebShop.FeeBy;
 @RequiredArgsConstructor
 class GuestShopService {
   private static final int ORDERS_SHOWN = 10;
-  private static final int FORGET_AT_ONCE = 100;
 
   /**
    * @param quote phiếu báo phí, khi cửa hàng tính theo km
    * @param total số tiền khách đang thấy, gồm phí giao
    */
   record Wanted(
+      ShopChannel channel,
       Contact contact,
       @Nullable UUID zoneId,
       @Nullable String quote,
@@ -57,7 +53,7 @@ class GuestShopService {
     }
 
     Wanted at(@Nullable String address) {
-      return new Wanted(contact.at(address), zoneId, quote, dueAt, total, lines);
+      return new Wanted(channel, contact.at(address), zoneId, quote, dueAt, total, lines);
     }
   }
 
@@ -65,8 +61,8 @@ class GuestShopService {
   private final WebOrderRepository orders;
   private final MenuQuotes menu;
   private final StockHolds holds;
+  private final OrderHolds orderHolds;
   private final StoreDirectory stores;
-  private final GuestBookings bookings;
   private final Settings settings;
   private final DeliveryQuotes quotes;
   private final MapService maps;
@@ -82,18 +78,14 @@ class GuestShopService {
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-  public GuestMenu menu(Guest guest) {
+  public GuestMenu menu(Guest guest, ShopChannel channel) {
     var shop = find(guest);
-    var full = menu.forGuests(shop.storeId(), SalesChannel.WEB);
+    var full = menu.forGuests(shop.storeId(), channel.sales());
     if (!shop.checkStock()) {
       return full;
     }
     var goods =
-        full.categories().stream()
-            .flatMap(c -> c.items().stream())
-            .filter(GuestItem::goods)
-            .map(GuestItem::id)
-            .toList();
+        full.categories().stream().flatMap(c -> c.items().stream()).map(GuestItem::id).toList();
     var left = holds.sellable(shop.storeId(), goods);
     return new GuestMenu(
         full.tenantId(),
@@ -104,14 +96,11 @@ class GuestShopService {
                     c.name(),
                     c.hours(),
                     c.serving(),
-                    c.ticketOnly(),
                     c.items().stream()
-                        .map(i ->
-                            i.goods() && left.getOrDefault(i.id(), 1L) <= 0 ? i.outOfStock() : i)
+                        .map(i -> left.getOrDefault(i.id(), 1L) <= 0 ? i.outOfStock() : i)
                         .toList()))
             .toList(),
-        full.optionGroups(),
-        full.buffets());
+        full.optionGroups());
   }
 
   @Transactional(readOnly = true)
@@ -133,11 +122,12 @@ class GuestShopService {
             ? sent
             : sent.at(DeliveryQuotes.labelOf(sent.quote()));
     var shop = shops.lockBySecret(guest.secret()).orElseThrow(BusinessException::unknownShopCode);
+    var origin = Origin.guest(wanted.channel(), guest.deviceHash());
     var known = orders.findById(id);
     if (known.isPresent()) {
       var order = known.get();
       if (order.storeId().equals(shop.storeId())
-          && order.isSame(guest.deviceHash(), wanted.contact(), wanted.dueAt(), wanted.lines())) {
+          && order.isSame(origin, wanted.contact(), wanted.dueAt(), wanted.lines())) {
         return GuestWebOrder.of(order);
       }
       throw BusinessException.conflict("ORDER_REUSED", "Đơn này đã gửi với nội dung khác");
@@ -147,26 +137,26 @@ class GuestShopService {
     requireOpen(shop, wanted, now, rules.time(Setting.WEB_ORDER_AHEAD));
     requireRoom(shop, guest, wanted, now, rules);
 
-    var priced = quote(shop, wanted.lines());
+    var priced = quote(shop, wanted);
     var lines =
         IntStream.range(0, priced.size())
-            .mapToObj(i -> line(wanted.lines().get(i), priced.get(i)))
+            .mapToObj(i -> Line.of(wanted.lines().get(i), priced.get(i)))
             .toList();
     var terms = terms(shop, guest, wanted, lines.stream().mapToLong(Line::amount).sum());
     var order =
         new WebOrder(
             id,
             shop.storeId(),
-            guest.deviceHash(),
+            origin,
             wanted.contact(),
             terms,
             lines,
             new WebOrder.Waits(
                 rules.time(Setting.WEB_ORDER_WAITS), rules.time(Setting.WEB_SCHEDULED_WAITS)));
     if (shop.checkStock()) {
-      hold(order, priced);
+      orderHolds.hold(order, priced);
     }
-    forgetOldGuests(shop.storeId(), now.minus(rules.time(Setting.GUEST_DETAILS_KEPT)));
+    orders.forgetOldGuests(shop.storeId(), now.minus(rules.time(Setting.GUEST_DETAILS_KEPT)));
     return GuestWebOrder.of(orders.saveAndFlush(order));
   }
 
@@ -175,53 +165,15 @@ class GuestShopService {
     var order =
         orders
             .lock(id, find(guest).storeId())
-            .filter(o -> o.guestHash().equals(guest.deviceHash()))
+            .filter(o -> guest.deviceHash().equals(o.guestHash()))
             .orElseThrow(BusinessException::notFound);
     if (order.status() == Status.CANCELLED) {
       return GuestWebOrder.of(order);
     }
-    order.require("Quán đã nhận đơn này, bạn gọi quán để hủy giúp", Status.WAITING);
+    order.require("Cửa hàng đã nhận đơn này, bạn gọi cửa hàng để hủy giúp", Status.WAITING);
     order.withdraw();
     holds.holdUntil(id, Instant.now());
     return GuestWebOrder.of(order);
-  }
-
-  @Transactional(readOnly = true)
-  public List<GuestBooking> myBookings(Guest guest) {
-    return bookings.mine(find(guest).storeId(), guest.deviceHash());
-  }
-
-  /** Khóa trang trước, để đếm số lần đặt đang chờ là đúng. */
-  @Transactional
-  public GuestBooking book(Guest guest, UUID id, GuestBookings.Wish wish) {
-    var shop = shops.lockBySecret(guest.secret()).orElseThrow(BusinessException::unknownShopCode);
-    var sent =
-        bookings.mine(shop.storeId(), guest.deviceHash()).stream().anyMatch(b -> b.id().equals(id));
-    if (!sent) { // gửi lại thì không xét giờ nữa
-      if (!shop.booking()) {
-        throw BusinessException.conflict(
-            "BOOKING_NOT_OFFERED", "Cửa hàng chưa nhận đặt bàn qua trang này, bạn gọi điện nhé");
-      }
-      var rules = settings.at(shop.storeId());
-      var notice = rules.time(Setting.GUEST_BOOKING_NOTICE);
-      var furthest = rules.time(Setting.GUEST_BOOKING_AHEAD);
-      if (!shop.canSeat(wish.startsAt(), Instant.now(), notice, furthest)) {
-        throw BusinessException.conflict(
-            "TIME_NOT_AVAILABLE",
-            "Đặt bàn từ %s tới %s, trước ít nhất %d phút và không quá %d ngày"
-                .formatted(
-                    WebShop.clock(shop.opensAt()),
-                    WebShop.clock(shop.closesAt()),
-                    notice.toMinutes(),
-                    furthest.toDays()));
-      }
-    }
-    return bookings.request(shop.storeId(), guest.deviceHash(), id, wish);
-  }
-
-  @Transactional
-  public GuestBooking withdrawBooking(Guest guest, UUID id) {
-    return bookings.withdraw(find(guest).storeId(), guest.deviceHash(), id);
   }
 
   private WebShop find(Guest guest) {
@@ -263,22 +215,13 @@ class GuestShopService {
     }
   }
 
-  private List<MenuQuotes.Quote> quote(WebShop shop, List<RoundLine> lines) {
+  private List<MenuQuotes.Quote> quote(WebShop shop, Wanted wanted) {
     return menu.quoteForGuests(
         shop.storeId(),
-        SalesChannel.WEB,
-        lines.stream().map(l -> new MenuQuotes.Choice(l.itemId(), l.optionIds())).toList());
-  }
-
-  private static Line line(RoundLine wanted, MenuQuotes.Quote quote) {
-    return new Line(
-        wanted.itemId(),
-        wanted.optionIds(),
-        wanted.quantity(),
-        wanted.note(),
-        quote.name(),
-        quote.details(),
-        quote.unitPrice());
+        wanted.channel().sales(),
+        wanted.lines().stream()
+            .map(l -> new MenuQuotes.Choice(l.itemId(), l.optionIds()))
+            .toList());
   }
 
   private Terms terms(WebShop shop, Guest guest, Wanted wanted, long goods) {
@@ -321,7 +264,7 @@ class GuestShopService {
             .read(wanted.quote(), shop.storeId(), guest.deviceHash(), shop.place(), Instant.now())
             .orElseThrow(GuestShopService::quoteGone);
     if (quote.metres() == null) {
-      // Chính máy chủ đã xác nhận là không đo được; ghi vào đơn để quán nhìn lại khu vực khách
+      // Chính máy chủ đã xác nhận là không đo được; ghi vào đơn để cửa hàng nhìn lại khu vực khách
       // chọn.
       var guess = zoneFee(shop, wanted, now);
       return new Delivery(
@@ -352,32 +295,5 @@ class GuestShopService {
   private static BusinessException quoteGone() {
     return BusinessException.conflict(
         "QUOTE_GONE", "Phí giao vừa hết hiệu lực, hãy chọn lại địa chỉ để tính lại");
-  }
-
-  private void hold(WebOrder order, List<MenuQuotes.Quote> quotes) {
-    var wanted =
-        IntStream.range(0, quotes.size())
-            .filter(i -> quotes.get(i).goods())
-            .mapToObj(
-                i -> new StockHolds.Wanted(quotes.get(i).itemId(), order.lines().get(i).quantity()))
-            .toList();
-    var lacking = holds.hold(order.storeId(), order.id(), order.expiresAt(), wanted);
-    if (!lacking.isEmpty()) {
-      throw BusinessException.conflict(
-          "OUT_OF_STOCK",
-          "Không còn đủ: "
-              + quotes.stream()
-                  .filter(q -> lacking.contains(q.itemId()))
-                  .map(MenuQuotes.Quote::name)
-                  .distinct()
-                  .collect(Collectors.joining(", ")));
-    }
-  }
-
-  /** Không có việc nền: cửa hàng còn nhận đơn thì thông tin cũ còn được dọn. */
-  private void forgetOldGuests(UUID storeId, Instant before) {
-    orders
-        .findToForget(storeId, before, Limit.of(FORGET_AT_ONCE))
-        .forEach(o -> o.forgetGuest(PhoneNumber.masked(o.phone())));
   }
 }

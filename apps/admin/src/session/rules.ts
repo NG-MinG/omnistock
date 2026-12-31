@@ -10,18 +10,14 @@ import { does, useTenant } from './tenant'
 
 /** Mặc định của máy chủ; chỉ dùng trong lúc chờ tải (docs/specs/TEN-9). */
 const STANDARD: StoreRules = {
-  kitchenUndoMinutes: 2,
-  bookingShownHours: 3,
   returnDays: 30,
   expirySoonDays: 7,
   webOrderWaitsMinutes: 30,
   guestDetailsKeptDays: 30,
   pettyCash: 0,
-  cookStart: true,
-  serveFirst: false,
   closeWhenPaid: true,
   guestInvoiceHours: 0,
-  hidden: ['SHOW_APPOINTMENTS', 'SHOW_QUOTES', 'SHOW_BUFFET'],
+  hidden: ['SHOW_QUOTES'],
 }
 
 /** Các mức đang áp ở một cửa hàng, để màn hình nói đúng con số. */

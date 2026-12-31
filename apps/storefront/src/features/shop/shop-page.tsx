@@ -2,8 +2,8 @@ import { lineAmount } from '@omnistock/shared/cart'
 import { formatVnd } from '@omnistock/shared/format'
 import { ApiError } from '@omnistock/shared/request'
 import { useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Link2Off, ReceiptText, Store, WifiOff } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Link2Off, ReceiptText, Store, WifiOff } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import {
   type GuestItem,
   getListMyWebOrdersQueryKey,
@@ -25,9 +25,8 @@ import { CartAside, CartFoot, CartSheet } from '@/features/ordering/cart'
 import { DishSheet } from '@/features/ordering/dish-sheet'
 import { MenuList } from '@/features/ordering/menu-list'
 import { useBasket } from '@/features/ordering/use-basket'
-import { nounOf } from '@/features/ordering/words'
 import { useWide } from '@/use-wide'
-import { BookTable } from './book-table'
+import type { ShopLink } from '@/visit'
 import { Checkout } from './checkout'
 import { isLive, MyOrders } from './my-orders'
 import { clock } from './times'
@@ -43,14 +42,16 @@ function hoursOf({ accepting, openNow, opensAt, closesAt }: ShopFront) {
 }
 
 /** Trang đặt hàng của một cửa hàng: đến lấy hoặc giao tận nơi. */
-export function ShopPage({ visitKey }: { visitKey: string }) {
+export function ShopPage({ visitKey, link }: { visitKey: string; link: ShopLink }) {
   const queries = useQueryClient()
   const front = useGetShopFront({ query: { refetchInterval: 60_000 } })
-  const menu = useGetShopMenu({ query: { refetchInterval: 60_000 } })
+  const menu = useGetShopMenu(link.channel && { channel: link.channel }, {
+    query: { refetchInterval: 60_000 },
+  })
   const orders = useListMyWebOrders({
     query: { refetchInterval: (q) => (q.state.data?.some(isLive) ? 10_000 : false) },
   })
-  const [view, setView] = useState<'menu' | 'orders' | 'table'>('menu')
+  const [view, setView] = useState<'menu' | 'orders'>('menu')
   const [opened, setOpened] = useState<GuestItem | null>(null)
   const [step, setStep] = useState<'browse' | 'cart' | 'checkout'>('browse')
   const [problem, setProblem] = useState<string>()
@@ -61,6 +62,17 @@ export function ShopPage({ visitKey }: { visitKey: string }) {
   useEffect(() => {
     if (name) document.title = `Đặt hàng, ${name}`
   }, [name])
+
+  // Đường dẫn trong bài đăng: mở đúng mặt hàng đó, một lần, khi đã có danh sách hàng.
+  const followed = useRef(!link.item)
+  useEffect(() => {
+    if (followed.current || !menu.data) return
+    followed.current = true
+    const item = menu.data.categories.flatMap((c) => c.items).find((i) => i.id === link.item)
+    if (!item || item.soldOut) {
+      setProblem(`${item?.name ?? 'Thứ trong đường dẫn'} vừa hết, mời bạn xem thứ khác.`)
+    } else setOpened(item)
+  }, [menu.data, link.item])
 
   const failed = [front, menu].find((q) => q.isError && (!q.data || isDeadCode(q.error)))
   if (failed) {
@@ -128,16 +140,11 @@ export function ShopPage({ visitKey }: { visitKey: string }) {
         tabs={
           <>
             <Tab current={view === 'menu'} icon={Store} onClick={() => show('menu')}>
-              {nounOf(menu.data) === 'hàng' ? 'Hàng hóa' : 'Thực đơn'}
+              Hàng hóa
             </Tab>
             <Tab current={view === 'orders'} icon={ReceiptText} onClick={() => show('orders')}>
               Đơn của tôi{live > 0 && ` (${live})`}
             </Tab>
-            {shop.booking && (
-              <Tab current={view === 'table'} icon={CalendarClock} onClick={() => show('table')}>
-                Đặt bàn
-              </Tab>
-            )}
           </>
         }
       />
@@ -149,12 +156,9 @@ export function ShopPage({ visitKey }: { visitKey: string }) {
             <MenuList
               menu={menu.data}
               picked={basket.picked}
-              extras=""
-              onOpen={setOpened}
+              onOpen={(item) => setOpened(item)}
               onCount={(item, wanted) => basket.count(item, wanted) || setOpened(item)}
             />
-          ) : view === 'table' && shop.booking ? (
-            <BookTable shop={shop} />
           ) : (
             <MyOrders orders={orders} onMenu={() => show('menu')} />
           )}
@@ -165,7 +169,7 @@ export function ShopPage({ visitKey }: { visitKey: string }) {
       <BasketBar
         cart={basket.cart}
         wide={wide}
-        problem={step === 'browse' && view !== 'table' ? problem : undefined}
+        problem={step === 'browse' ? problem : undefined}
         onDismiss={() => setProblem(undefined)}
         onReview={() => setStep('cart')}
       />
@@ -176,6 +180,7 @@ export function ShopPage({ visitKey }: { visitKey: string }) {
         <Checkout
           shop={shop}
           basket={basket}
+          channel={link.channel}
           onClose={() => setStep('browse')}
           onPlaced={(order) => {
             queries.setQueryData(getListMyWebOrdersQueryKey(), [

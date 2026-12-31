@@ -21,6 +21,8 @@ class MenuIT extends ShopIT {
   UUID small;
   UUID large;
   UUID tea;
+  UUID leaf;
+  UUID milk;
 
   @BeforeEach
   void menu() throws Exception {
@@ -32,6 +34,15 @@ class MenuIT extends ShopIT {
     assertThat(owner(put("/api/v1/menu/categories/" + category), categoryJson("Trà", 0)))
         .isEqualTo(201);
     assertThat(owner(put(group()), sizeJson(0))).isEqualTo(201);
+    leaf = addItem("Gói trà", 1_000);
+    milk = addItem("Hộp sữa", 1_000);
+    // Hai thứ bên trong nằm ở nhóm khác; nhóm đó đứng sau để nhóm đang thử luôn ở đầu.
+    var parts = UUID.nameUUIDFromBytes(shop.id().toString().getBytes(StandardCharsets.UTF_8));
+    assertThat(
+            owner(
+                put("/api/v1/menu/categories/" + parts),
+                categoryJson("Hàng lẻ", 0).replace("\"position\": 0", "\"position\": 9")))
+        .isEqualTo(200);
     assertThat(owner(put(item()), teaJson(30_000, 0))).isEqualTo(201);
   }
 
@@ -43,7 +54,7 @@ class MenuIT extends ShopIT {
     owner(put("/api/v1/menu/items/" + hidden), itemJson("Món cũ", "9000", 0, false, "[]", 0));
 
     var menu = storeMenu(shop.store1());
-    assertThat(JsonPath.<List<String>>read(menu, "$.categories[*].items[*].name"))
+    assertThat(JsonPath.<List<String>>read(menu, "$.categories[?(@.name == 'Trà')].items[*].name"))
         .containsExactly("Trà đá", "Trà sữa");
     assertThat(JsonPath.<List<String>>read(menu, "$.optionGroups[0].options[*].name"))
         .containsExactly("Nhỏ", "Lớn");
@@ -60,7 +71,8 @@ class MenuIT extends ShopIT {
     assertThat(owner(put("/api/v1/menu/categories/" + category), categoryJson("Trà", 0)))
         .isEqualTo(200);
     assertThat(inTenant(shop.id(), () -> count("audit_log"))).isEqualTo(audits);
-    assertThat(inTenant(shop.id(), () -> count("menu_price_change"))).isEqualTo(1);
+    assertThat(inTenant(shop.id(), () -> count("menu_price_change where item_id = '" + tea + "'")))
+        .isEqualTo(1);
   }
 
   @Test
@@ -82,7 +94,8 @@ class MenuIT extends ShopIT {
                 () -> owner(put(item()), teaJson(41_000, 0)),
                 () -> owner(put(item()), teaJson(42_000, 0))))
         .containsExactlyInAnyOrder(200, 409);
-    assertThat(inTenant(shop.id(), () -> count("menu_price_change"))).isEqualTo(2);
+    assertThat(inTenant(shop.id(), () -> count("menu_price_change where item_id = '" + tea + "'")))
+        .isEqualTo(2);
   }
 
   @Test
@@ -111,16 +124,16 @@ class MenuIT extends ShopIT {
   @Test
   void soldOutIsPerStoreAndLoggedOnce() throws Exception {
     long audits = inTenant(shop.id(), () -> count("audit_log"));
-    var kitchen = member("KITCHEN", shop.store1());
+    var keeper = member("CASHIER", shop.store1());
     var path = "/api/v1/stores/" + shop.store1() + "/menu/items/" + tea + "/sold-out";
-    assertThat(status(put(path), kitchen, "{\"soldOut\": true}")).isEqualTo(204);
-    assertThat(status(put(path), kitchen, "{\"soldOut\": true}")).isEqualTo(204);
+    assertThat(status(put(path), keeper, "{\"soldOut\": true}")).isEqualTo(204);
+    assertThat(status(put(path), keeper, "{\"soldOut\": true}")).isEqualTo(204);
     assertThat(soldOut(shop.store1())).isTrue();
     assertThat(soldOut(shop.store2())).isFalse();
     assertThat(inTenant(shop.id(), () -> count("audit_log"))).isEqualTo(audits + 1);
-    assertThat(status(put(path), kitchen, "{\"soldOut\": false}")).isEqualTo(204);
+    assertThat(status(put(path), keeper, "{\"soldOut\": false}")).isEqualTo(204);
     assertThat(soldOut(shop.store1())).isFalse();
-    assertThat(status(put(path), kitchen, "{}")).isEqualTo(400);
+    assertThat(status(put(path), keeper, "{}")).isEqualTo(400);
   }
 
   @Test
@@ -139,7 +152,7 @@ class MenuIT extends ShopIT {
     var branchManager = member("MANAGER", shop.store1());
     var allManager = member("MANAGER", shop.store1(), shop.store2());
     var cashier = member("CASHIER", shop.store1());
-    var waiter = member("WAITER", shop.store1());
+    var waiter = member("SELLER", shop.store1());
 
     for (var person : List.of(branchManager, cashier, waiter)) {
       assertThat(status(put(item()), person, teaJson(1, 0))).isEqualTo(403);
@@ -166,7 +179,7 @@ class MenuIT extends ShopIT {
         .isEqualTo(200);
     assertThat(status(get("/api/v1/stores/" + shop.store2() + "/menu"), waiter, null))
         .isEqualTo(404);
-    // Chủ quán vào được mọi cửa hàng, nhưng cửa hàng không có thật vẫn là 404.
+    // Chủ cửa hàng vào được mọi cửa hàng, nhưng cửa hàng không có thật vẫn là 404.
     assertThat(owner(get("/api/v1/stores/" + UUID.randomUUID() + "/menu"), null)).isEqualTo(404);
   }
 
@@ -183,7 +196,7 @@ class MenuIT extends ShopIT {
                 put("/api/v1/stores/" + shop.store1() + "/menu/options/" + small + "/sold-out"),
                 "{\"soldOut\": true}"))
         .isEqualTo(404);
-    // Món mới của tenant này trỏ sang nhóm món, rồi nhóm tùy chọn của tenant kia.
+    // Mặt hàng mới của tenant này trỏ sang nhóm mặt hàng, rồi nhóm tùy chọn của tenant kia.
     var mine = "/api/v1/menu/items/" + UUID.randomUUID();
     assertThat(owner(put(mine), itemJson("X", "1", 0, true, "[]", 0))).isEqualTo(409);
     owner(put("/api/v1/menu/categories/" + category), categoryJson("Của tôi", 0));
@@ -269,7 +282,9 @@ class MenuIT extends ShopIT {
         .containsExactly(other.toString(), size.toString());
   }
 
-  /** Chặn N+1: thực đơn 60 món phải tốn đúng số câu lệnh của thực đơn 1 món. */
+  /**
+   * Chặn N+1: danh sách hàng 60 mặt hàng phải tốn đúng số câu lệnh của danh sách hàng 1 mặt hàng.
+   */
   @Test
   void queriesDoNotGrowWithTheMenu() throws Exception {
     long before = statementsFor(() -> storeMenu(shop.store1()));
@@ -328,9 +343,17 @@ class MenuIT extends ShopIT {
       String name, String price, int position, boolean active, String groups, int version) {
     return """
     {"categoryId": "%s", "name": "%s", "price": %s, "position": %d, "active": %b,
-     "optionGroupIds": %s, "version": %d}\
+     "optionGroupIds": %s, "version": %d, %s}\
     """
-        .formatted(category, name, price, position, active, groups, version);
+        .formatted(category, name, price, position, active, groups, version, soldAs(groups));
+  }
+
+  /** Hàng có tồn kho riêng thì không mang tùy chọn; tùy chọn chỉ gắn vào combo. */
+  private String soldAs(String groups) {
+    return groups.equals("[]")
+        ? "\"goods\": {\"unit\": \"cái\", \"barcodes\": []}"
+        : "\"parts\": [{\"itemId\": \"%s\", \"quantity\": 1}, {\"itemId\": \"%s\", \"quantity\": 1}]"
+            .formatted(leaf, milk);
   }
 
   @Test

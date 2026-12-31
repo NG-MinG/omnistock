@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Clock, FileText, Hash, Plus, ShoppingCart, Undo2 } from 'lucide-react'
+import { Clock, FileText, Plus, ShoppingCart, Undo2 } from 'lucide-react'
 import { getOrder, putRound, type StoreView, useGetOrder } from '@/api/generated/api'
 import { Meta } from '@/components/meta'
 import { MoreMenu } from '@/components/more-menu'
@@ -14,7 +14,6 @@ import { OrderTaking } from '@/features/selling/order-taking'
 import { isMarketplace } from '@/lib/channels'
 import { formatDateTime } from '@/lib/format'
 import { useAction } from '@/lib/use-action'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useRules } from '@/session/rules'
 import { useTenant } from '@/session/tenant'
@@ -28,7 +27,7 @@ type Props = {
   store: StoreView
   orderId: string
   paying: boolean
-  /** Đang gọi thêm món, hoặc đang lập phiếu trả hàng. */
+  /** Đang thêm hàng, hoặc đang lập phiếu trả hàng. */
   doing: Doing | undefined
   onDoing: (doing?: Doing) => void
 }
@@ -50,22 +49,17 @@ export function OrderPage({ store, orderId, paying, doing, onDoing }: Props) {
   }
   const gives = can(tenant, data.kind === 'COUNTER' ? 'COUNTER' : 'ORDER')
   const orders = can(tenant, 'ORDER')
-  const live = data.kind !== 'DINE_IN' && data.status === 'OPEN' && !data.awaitingReturn
+  const live = data.status === 'OPEN' && !data.awaitingReturn
   const adding = live && orders && doing === 'add-items'
-  const left = data.lines.filter((l) => l.status !== 'VOIDED')
-  const cooking = left
-    .filter((l) => l.status === 'SENT' || l.status === 'PREPARING')
-    .reduce((sum, l) => sum + l.quantity, 0)
-  /** Khách nhận hàng tại chỗ thì thu xong là xong; còn chờ bếp, chờ giao, chờ ghi serial thì không. */
+  /** Khách nhận hàng tại chỗ thì thu xong là xong; chờ giao, chờ ghi serial thì không. */
   const giveAfterPaying = async () => {
     if (!gives || !rules.closeWhenPaid || data.kind === 'DELIVERY' || !live || tracksSerials(data))
       return
     await run('Đã thu tiền, chưa tự giao được', async () => {
       const now = await getOrder(store.id, data.id)
-      const waits = now.lines.some((l) => l.status === 'SENT' || l.status === 'PREPARING')
       const undecided =
         now.lines.some((l) => l.pendingCancel) || now.discounts.some((d) => d.pending)
-      if (now.due === 0 && !waits && !undecided) await handOver(store, now)
+      if (now.due === 0 && !undecided) await handOver(store, now)
     })
   }
   return (
@@ -75,11 +69,6 @@ export function OrderPage({ store, orderId, paying, doing, onDoing }: Props) {
           title={data.label}
           detail={
             <span className="flex flex-wrap gap-x-4 whitespace-nowrap">
-              {data.kind === 'DINE_IN' && (
-                <Meta icon={Hash} label="Số đơn">
-                  {data.number}
-                </Meta>
-              )}
               <Meta icon={Clock} label="Mở lúc">
                 {formatDateTime(data.openedAt)}
               </Meta>
@@ -104,7 +93,7 @@ export function OrderPage({ store, orderId, paying, doing, onDoing }: Props) {
           }
           back={
             adding
-              ? { label: say('Xem món đã gọi'), onClick: () => onDoing() }
+              ? { label: 'Xem đơn', onClick: () => onDoing() }
               : {
                   label: 'Đơn hàng',
                   onClick: () =>
@@ -126,19 +115,17 @@ export function OrderPage({ store, orderId, paying, doing, onDoing }: Props) {
               : live &&
                 !adding && (
                   <>
-                    {data.due <= 0 && gives && (
-                      <HandOver store={store} order={data} cooking={cooking} />
-                    )}
+                    {data.due <= 0 && gives && <HandOver store={store} order={data} />}
                     {!orders ? null : data.due > 0 ? (
                       <Button variant="secondary" onClick={() => onDoing('add-items')}>
                         <Plus aria-hidden />
-                        {say('Thêm món')}
+                        Thêm hàng
                       </Button>
                     ) : (
                       <MoreMenu
                         items={[
                           {
-                            label: say('Thêm món'),
+                            label: 'Thêm hàng',
                             icon: Plus,
                             onClick: () => onDoing('add-items'),
                           },
@@ -154,7 +141,7 @@ export function OrderPage({ store, orderId, paying, doing, onDoing }: Props) {
         <OrderTaking
           store={store}
           channel={data.channel}
-          goodsOnly={data.kind === 'COUNTER'}
+          verb={{ act: 'Thêm', done: 'Đã thêm', left: 'Hàng đã chọn chưa ghi vào đơn.' }}
           send={(id, round) => putRound(store.id, data.id, id, round)}
           onSent={() => onDoing()}
         />

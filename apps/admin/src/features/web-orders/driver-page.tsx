@@ -13,7 +13,6 @@ import { Section } from '@/components/section'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatVnd } from '@/lib/format'
 import { useAction } from '@/lib/use-action'
-import { say } from '@/lib/wording'
 import { ReturnDialog } from './order-actions'
 import { OrderFacts, OrderLines } from './order-sheet'
 import { carriedBy, guestOf } from './stage'
@@ -49,7 +48,7 @@ export function DriverPage({ store }: { store: StoreView }) {
               <OrderFacts order={{ ...o, driverName: null }} />
               <details className="group">
                 <summary className="flex min-h-11 cursor-pointer items-center font-normal text-primary">
-                  {say(`${o.lines.reduce((sum, l) => sum + l.quantity, 0)} món trong đơn`)}
+                  {`${o.lines.reduce((sum, l) => sum + l.quantity, 0)} mặt hàng trong đơn`}
                 </summary>
                 <OrderLines order={o} />
               </details>

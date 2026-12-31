@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/dialog'
 import { channelOf } from '@/lib/channels'
 import { formatDateTime, formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 
@@ -18,8 +17,7 @@ export function PriceHistory({ itemId, onClose }: { itemId: string; onClose: () 
   const changes = useListPriceChanges(itemId)
   const stores = useListStores()
   const members = useListMembers({ query: { enabled: can(useTenant(), 'STAFF') } })
-  const storeName = (id: string) =>
-    stores.data?.find((s) => s.id === id)?.name ?? say('Cửa hàng khác')
+  const storeName = (id: string) => stores.data?.find((s) => s.id === id)?.name ?? 'Chi nhánh khác'
   const person = (id: string) => {
     const member = members.data?.find((m) => m.userId === id)
     return member?.name ?? member?.email ?? 'Người ngoài danh sách của bạn'

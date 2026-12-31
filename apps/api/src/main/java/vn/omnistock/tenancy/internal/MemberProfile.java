@@ -20,7 +20,7 @@ record MemberProfile(
     return new MemberProfile(ContactText.clean(phone), startedOn, ContactText.clean(note));
   }
 
-  /** Người đã nghỉ: quán không còn lý do giữ số điện thoại và ghi chú. */
+  /** Người đã nghỉ: cửa hàng không còn lý do giữ số điện thoại và ghi chú. */
   MemberProfile afterLeaving() {
     return new MemberProfile(null, startedOn, null);
   }

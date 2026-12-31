@@ -4,45 +4,33 @@
  */
 export const guides = [
   {
-    file: '1-mo-quan-nhan-su',
+    file: '1-mo-cua-hang-nhan-vien',
     slug: 'getting-started',
     summary: 'Nhận lời mời, bật đăng nhập hai lớp, mời nhân viên và chia quyền.',
     cover: '1-7-nhan-vien',
   },
   {
-    file: '2-thuc-don',
+    file: '2-hang-hoa',
     slug: 'menu',
-    summary: 'Thêm món có ảnh, tùy chọn, giá riêng từng cửa hàng, báo hết món, combo, giờ bán.',
+    summary: 'Thêm hàng có ảnh, giá riêng từng chi nhánh, báo hết hàng, combo, nhập từ Excel.',
     cover: '2-1-thuc-don',
-  },
-  {
-    file: '3-ban-tai-ban',
-    slug: 'table-service',
-    summary: 'Mở bàn, gọi món, bếp nấu, hủy món, chuyển bàn, gộp bàn và tách bill.',
-    cover: '3-7-ban-dang-an',
-  },
-  {
-    file: '4-khach-quet-qr',
-    slug: 'qr-ordering',
-    summary: 'In mã QR cho bàn, khách tự gọi món, nhân viên xác nhận.',
-    cover: '4-5-nhan-vien-xac-nhan',
   },
   {
     file: '5-thu-tien-ca',
     slug: 'payments-and-shifts',
-    summary: 'Mở ca, thu tiền, hoàn tiền, giảm giá, phí dịch vụ, phụ thu bàn, đếm két và đóng ca.',
+    summary: 'Mở ca, thu tiền, hoàn tiền, giảm giá, làm tròn tiền mặt, đếm két và đóng ca.',
     cover: '5-8-trong-ngay',
   },
   {
     file: '6-canh-bao-bao-tin',
     slug: 'alerts-and-tips',
-    summary: 'Nhân viên báo tin, chủ quán xem việc lạ, tra lại ai đã làm gì.',
+    summary: 'Nhân viên báo tin, chủ cửa hàng xem việc lạ, tra lại ai đã làm gì.',
     cover: '6-2-canh-bao',
   },
   {
     file: '7-kho',
     slug: 'stock',
-    summary: 'Nhập, xuất, kiểm kê, chuyển kho, hạn dùng; bán món thì nguyên liệu tự trừ.',
+    summary: 'Nhập, xuất, kiểm kê, chuyển kho, hạn dùng, số lô; bán tới đâu kho tự trừ tới đó.',
     cover: '7-6-xuat-nhap',
   },
   {
@@ -54,13 +42,13 @@ export const guides = [
   {
     file: '10-bao-cao',
     slug: 'reports',
-    summary: 'Tuần này bán ra sao, món nào chạy, ca nào lệch tiền.',
+    summary: 'Tuần này bán ra sao, hàng nào chạy, ca nào lệch tiền.',
     cover: '10-1-tong-quan',
   },
   {
     file: '11-nhap-hang',
     slug: 'purchasing',
-    summary: 'Đặt và nhận hàng, đang nợ ai bao nhiêu, món nào còn lãi.',
+    summary: 'Đặt và nhận hàng, đang nợ ai bao nhiêu, hàng nào còn lãi.',
     cover: '11-4-cong-no',
   },
   {
@@ -78,7 +66,7 @@ export const guides = [
   {
     file: '14-dai-ly',
     slug: 'partners',
-    summary: 'Dành cho đại lý: mở quán cho khách, biết quán nào đang cần giúp.',
+    summary: 'Dành cho đại lý: mở cửa hàng cho khách, biết nơi nào đang cần giúp.',
     cover: '14-1-danh-sach',
   },
   {
@@ -96,14 +84,8 @@ export const guides = [
   {
     file: '17-kenh-ban',
     slug: 'sales-channels',
-    summary: 'Ghi đơn Shopee, TikTok Shop, GrabFood; biết sàn còn nợ và đã giữ lại bao nhiêu.',
+    summary: 'Ghi đơn Shopee, TikTok Shop, Lazada; biết sàn còn nợ và đã giữ lại bao nhiêu.',
     cover: '17-2-san-con-no',
-  },
-  {
-    file: '18-dat-ban',
-    slug: 'bookings',
-    summary: 'Ghi khách gọi giữ bàn, thấy ngay trên sơ đồ bàn, nhận khách khi tới.',
-    cover: '18-1-lich-dat-ban',
   },
   {
     file: '19-dat-hang-qua-web',
@@ -132,7 +114,7 @@ export const guides = [
   {
     file: '23-thiet-lap',
     slug: 'settings',
-    summary: 'Trả lời vài câu là đặt xong; trả về bản trước khi đặt sai; chép sang cửa hàng mới.',
+    summary: 'Trả lời vài câu là đặt xong; trả về bản trước khi đặt sai; chép sang chi nhánh mới.',
     cover: '23-1-phan-dang-dung',
   },
   {
@@ -142,22 +124,10 @@ export const guides = [
     cover: '24-3-danh-sach',
   },
   {
-    file: '25-lich-hen',
-    slug: 'appointments',
-    summary: 'Ghi khách hẹn ai, lúc mấy giờ, để không xếp hai khách cho cùng một người.',
-    cover: '25-1-lich-hen',
-  },
-  {
     file: '26-gia-theo-nhom-khach',
     slug: 'group-prices',
     summary: 'Thợ, đại lý, khách quen có giá riêng; thu ngân chỉ cần chọn đúng khách.',
     cover: '26-5-gia-doi',
-  },
-  {
-    file: '27-nguoi-lam-hoa-hong',
-    slug: 'staff-commission',
-    summary: 'Chọn người làm khi tính tiền, cuối tháng biết mỗi người được bao nhiêu.',
-    cover: '27-3-bao-cao',
   },
   {
     file: '28-bao-gia-giao-nhieu-chuyen',
@@ -168,7 +138,7 @@ export const guides = [
   {
     file: '29-phieu-in',
     slug: 'printing',
-    summary: 'In bill, phiếu bếp, phiếu ca; tự sắp mẫu in và xem lại ai đã in gì.',
+    summary: 'In bill, phiếu giao hàng, phiếu ca; tự sắp mẫu in và xem lại ai đã in gì.',
     cover: '29-6-mau-in',
   },
   {
@@ -178,33 +148,25 @@ export const guides = [
     cover: '30-5-danh-sach',
   },
   {
-    file: '31-ve-buffet',
-    slug: 'buffet-tickets',
+    file: '32-ban-qua-chat',
+    slug: 'chat-selling',
     summary:
-      'Bán vé theo đầu người, món trong vé không tính tiền, máy đếm giờ và nhắc bàn thiếu vé.',
-    cover: '31-3-ban-co-ve',
+      'Đăng đường dẫn đúng món hàng, nhập đơn khách chốt trong tin nhắn, chép sẵn tin trả lời.',
+    cover: '32-3-nhap-don',
   },
 ] as const
 
 /** Vai trò và những mục cần đọc: tên bài, hoặc "tên bài#số mục". */
 export const roles = [
   {
-    name: 'Chủ quán mới bắt đầu',
-    read: [
-      'getting-started',
-      'menu',
-      'table-service#1',
-      'qr-ordering#1',
-      'staff-training',
-      'settings',
-    ],
+    name: 'Chủ cửa hàng mới bắt đầu',
+    read: ['getting-started', 'menu', 'retail', 'staff-training', 'settings'],
   },
   {
-    name: 'Chủ quán, quản lý hằng ngày',
+    name: 'Chủ cửa hàng, quản lý hằng ngày',
     read: [
       'payments-and-shifts#6',
       'alerts-and-tips',
-      'table-service#6',
       'orders-and-takeaway#4',
       'stock#5',
       'reports',
@@ -213,17 +175,14 @@ export const roles = [
       'customer-credit',
       'loyalty',
       'sales-channels',
-      'bookings',
       'online-orders',
+      'chat-selling',
       'deposits',
       'couriers',
-      'appointments#2',
       'group-prices',
-      'staff-commission',
       'quotes',
       'printing#3',
       'invoices',
-      'buffet-tickets',
     ],
   },
   {
@@ -233,37 +192,25 @@ export const roles = [
       'payments-and-shifts#7',
       'orders-and-takeaway',
       'retail#4',
-      'table-service#9',
       'customer-credit#2',
       'loyalty#2',
       'sales-channels#1',
-      'bookings',
       'online-orders#3',
       'online-orders#6',
+      'chat-selling#2',
       'deposits',
       'couriers#2',
-      'appointments#3',
       'group-prices#3',
-      'staff-commission#2',
       'quotes#3',
       'printing',
       'invoices#1',
-      'buffet-tickets#2',
     ],
   },
   {
-    name: 'Phục vụ',
-    read: [
-      'table-service#2',
-      'table-service#5',
-      'qr-ordering#3',
-      'orders-and-takeaway#1',
-      'table-service#8',
-      'buffet-tickets#2',
-    ],
+    name: 'Nhân viên bán hàng',
+    read: ['orders-and-takeaway', 'online-orders#3', 'chat-selling#2', 'menu#4', 'quotes'],
   },
   { name: 'Tài xế', read: ['online-orders#5'] },
-  { name: 'Bếp', read: ['table-service#4', 'menu#4', 'stock#4'] },
   {
     name: 'Thủ kho',
     read: ['stock#3', 'stock#4', 'stock#9', 'stock#10', 'purchasing#2', 'retail#5'],
@@ -272,11 +219,11 @@ export const roles = [
 ] as const
 
 export const pathOf = (slug: string) => `/guides/${slug}/`
-/** "4-bếp-nấu" thành "section-4": địa chỉ chỉ dùng tiếng Anh, và không đổi khi sửa chữ của mục. */
+/** "4-bán-ở-quầy" thành "section-4": địa chỉ chỉ dùng tiếng Anh, và không đổi khi sửa chữ của mục. */
 const NAMED: Record<string, string> = { 'quy-trình': 'workflow', 'hay-gặp': 'faq' }
 export const anchorOf = (heading: string, position: number) => {
   const no = /^(\d+)-/.exec(heading)?.[1]
   return no ? `section-${no}` : (NAMED[heading] ?? `topic-${position + 1}`)
 }
-/** "4. Bếp nấu" thành "Bếp nấu". */
+/** "4. Bán ở quầy" thành "Bán ở quầy". */
 export const plain = (heading: string) => heading.replace(/^\d+\. /, '')

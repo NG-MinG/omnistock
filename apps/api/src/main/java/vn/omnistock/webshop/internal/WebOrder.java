@@ -17,13 +17,15 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
+import vn.omnistock.catalog.Measure;
+import vn.omnistock.catalog.MenuQuotes;
 import vn.omnistock.error.BusinessException;
 import vn.omnistock.ordering.Orders.RoundLine;
 import vn.omnistock.tenancy.VersionedEntity;
 
 /**
- * Đơn khách gửi từ trang đặt hàng. Khi quán bắt đầu làm thì có đơn bán cùng ID; tiền và món từ đó
- * nằm ở đơn bán, đây chỉ còn việc giao.
+ * Đơn khách gửi từ trang đặt hàng, hoặc nhân viên nhập khi khách chốt trong tin nhắn. Khi cửa hàng
+ * bắt đầu làm thì có đơn bán cùng ID; tiền và mặt hàng từ đó nằm ở đơn bán, đây chỉ còn việc giao.
  */
 @Entity
 @DynamicUpdate
@@ -31,17 +33,33 @@ import vn.omnistock.tenancy.VersionedEntity;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 class WebOrder extends VersionedEntity {
   /** Cửa hàng không nhận trong lúc này thì đơn hết hạn; đơn hẹn giờ thì lâu hơn. */
-  record Waits(Duration now, Duration scheduled) {}
+  record Waits(Duration now, Duration scheduled) {
+    /** Nhân viên nhập là nhận luôn, không có lúc chờ. */
+    static final Waits NONE = new Waits(Duration.ZERO, Duration.ZERO);
+  }
+
+  /** Đúng một trong hai: máy của khách tự đặt, hoặc nhân viên nhập. */
+  record Origin(ShopChannel channel, @Nullable String guestHash, @Nullable UUID createdBy) {
+    static Origin guest(ShopChannel channel, String guestHash) {
+      return new Origin(channel, guestHash, null);
+    }
+
+    static Origin staff(ShopChannel channel, UUID createdBy) {
+      return new Origin(channel, null, createdBy);
+    }
+  }
 
   enum Status {
     WAITING,
-    /** Chỉ đơn hẹn giờ: quán đã nhận, chưa làm. */
+    /** Chỉ đơn hẹn giờ: cửa hàng đã nhận, chưa làm. */
     ACCEPTED,
     PREPARING,
     DELIVERING,
-    /** Khách đã nhận hàng, người của quán đang giữ tiền. Đơn vị giao hàng thì qua thẳng DONE. */
+    /**
+     * Khách đã nhận hàng, người của cửa hàng đang giữ tiền. Đơn vị giao hàng thì qua thẳng DONE.
+     */
     DELIVERED,
-    /** Không giao được, hàng về quán. */
+    /** Không giao được, hàng về cửa hàng. */
     RETURNED,
     DONE,
     REJECTED,
@@ -52,17 +70,35 @@ class WebOrder extends VersionedEntity {
     }
   }
 
-  /** Tên, giá chụp lúc khách đặt. */
+  /**
+   * Tên, giá chụp lúc khách đặt. {@code measured}: số cân, chỉ có ở đơn nhân viên nhập; khi đó
+   * {@code unitPrice} đã là tiền của cả lần cân.
+   */
   record Line(
       UUID itemId,
       List<UUID> optionIds,
       int quantity,
+      @Nullable Integer measured,
+      @Nullable Measure measure,
       @Nullable String note,
       String name,
       List<String> options,
       long unitPrice) {
+    static Line of(RoundLine wanted, MenuQuotes.Quote quote) {
+      return new Line(
+          wanted.itemId(),
+          wanted.optionIds(),
+          wanted.quantity(),
+          wanted.measured(),
+          quote.weighed() == null ? null : quote.weighed().measure(),
+          wanted.note(),
+          quote.name(),
+          quote.details(),
+          quote.unitPrice());
+    }
+
     RoundLine toRoundLine() {
-      return new RoundLine(itemId, optionIds, quantity, note);
+      return new RoundLine(itemId, optionIds, quantity, measured, note);
     }
 
     long amount() {
@@ -93,12 +129,19 @@ class WebOrder extends VersionedEntity {
       long total,
       @Nullable Instant dueAt) {}
 
-  /** Ai mang đi: đúng một trong hai, người của quán hoặc đơn vị giao hàng kèm mã vận đơn. */
+  /** Ai mang đi: đúng một trong hai, người của cửa hàng hoặc đơn vị giao hàng kèm mã vận đơn. */
   record Carrier(@Nullable UUID driverId, @Nullable UUID courierId, @Nullable String code) {}
 
   @Id private UUID id;
   private UUID storeId;
-  private String guestHash;
+
+  @Enumerated(EnumType.STRING)
+  private ShopChannel channel;
+
+  /** Băm khóa điện thoại của khách tự đặt; trống khi nhân viên nhập. */
+  private @Nullable String guestHash;
+
+  private @Nullable UUID createdBy;
   private @Nullable String guestName;
   private String phone;
   private boolean delivery;
@@ -136,14 +179,16 @@ class WebOrder extends VersionedEntity {
   WebOrder(
       UUID id,
       UUID storeId,
-      String guestHash,
+      Origin origin,
       Contact contact,
       Terms terms,
       List<Line> lines,
       Waits waits) {
     this.id = id;
     this.storeId = storeId;
-    this.guestHash = guestHash;
+    channel = origin.channel();
+    guestHash = origin.guestHash();
+    createdBy = origin.createdBy();
     guestName = contact.name();
     phone = contact.phone();
     address = contact.address();
@@ -170,8 +215,8 @@ class WebOrder extends VersionedEntity {
   }
 
   /** Lần gửi lại của cùng một đơn. */
-  boolean isSame(String otherHash, Contact contact, @Nullable Instant due, List<RoundLine> wanted) {
-    return guestHash.equals(otherHash)
+  boolean isSame(Origin origin, Contact contact, @Nullable Instant due, List<RoundLine> wanted) {
+    return new Origin(channel, guestHash, createdBy).equals(origin)
         && contact.phone().equals(phone)
         && Objects.equals(contact.address(), address)
         && Objects.equals(contact.addressDetail(), addressDetail)
@@ -228,7 +273,7 @@ class WebOrder extends VersionedEntity {
     reason = why;
   }
 
-  /** Đơn bán vừa đóng: đủ tiền là xong, không còn món nào là đã hủy. */
+  /** Đơn bán vừa đóng: đủ tiền là xong, không còn mặt hàng nào là đã hủy. */
   void close(boolean completed) {
     status = completed ? Status.DONE : Status.CANCELLED;
     endedAt = Instant.now();

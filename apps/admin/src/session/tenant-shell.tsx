@@ -13,7 +13,6 @@ import type { StoreSearch } from '@/features/stores/store-scope'
 import { closeDaysAt } from '@/lib/format'
 import { newQueryClient } from '@/lib/query'
 import { rememberShop } from '@/lib/recent-shops'
-import { say, speakAs } from '@/lib/wording'
 import { AccountMenu } from './account-menu'
 import { ConnectionBar } from './connection-bar'
 import { NewOrderMenu } from './new-order-menu'
@@ -31,7 +30,7 @@ import { WebOrderBell } from './web-order-bell'
 export function TenantShell({ tenantId }: { tenantId: string }) {
   const { account } = useRouteContext({ from: '__root__' })
   const tenants = useListMyTenants()
-  // Khóa cache không có mã quán, nên mỗi quán phải có kho dữ liệu riêng.
+  // Khóa cache không có mã cửa hàng, nên mỗi cửa hàng phải có kho dữ liệu riêng.
   const [client] = useState(newQueryClient)
 
   if (tenants.isPending) return <LoadingPage />
@@ -42,11 +41,11 @@ export function TenantShell({ tenantId }: { tenantId: string }) {
   const tenant = tenants.data.find((t) => t.id === tenantId)
   if (!tenant) {
     return (
-      <PlainPage title={say('Bạn không làm ở quán này')}>
+      <PlainPage title="Bạn không làm ở cửa hàng này">
         <p className="pb-4 text-muted-foreground">
-          {say('Đường dẫn sai, hoặc chủ quán đã ngừng quyền của bạn.')}
+          Đường dẫn sai, hoặc chủ cửa hàng đã ngừng quyền của bạn.
         </p>
-        <Button onClick={() => location.assign('/')}>{say('Chọn quán khác')}</Button>
+        <Button onClick={() => location.assign('/')}>Chọn cửa hàng khác</Button>
       </PlainPage>
     )
   }
@@ -65,19 +64,14 @@ export function TenantShell({ tenantId }: { tenantId: string }) {
       </PlainPage>
     )
   }
-  // Trước khi vẽ bất cứ màn nào bên trong; đổi ngành thì vẽ lại từ đầu nhờ `key`.
-  speakAs(tenant.trade)
+  // Trước khi vẽ bất cứ màn nào bên trong; đổi giờ chốt thì vẽ lại từ đầu nhờ `key`.
   closeDaysAt(tenant.dayClosesAt)
   return (
     <QueryClientProvider client={client}>
       <TenantProvider value={tenant}>
         <TenantReloadProvider value={tenants.refetch}>
           <PrintingProvider>
-            <Frame
-              key={`${tenant.trade}${tenant.dayClosesAt}`}
-              tenant={tenant}
-              tenants={tenants.data}
-            />
+            <Frame key={tenant.dayClosesAt} tenant={tenant} tenants={tenants.data} />
           </PrintingProvider>
         </TenantReloadProvider>
       </TenantProvider>
@@ -87,7 +81,7 @@ export function TenantShell({ tenantId }: { tenantId: string }) {
 
 const WEB_ORDERS = '/shops/$tenantId/web-orders'
 
-/** Thanh bên: các khu. Thanh trên: đang ở quán nào, tìm, tạo đơn, tài khoản. Đầu tấm: các trang của khu đang mở. */
+/** Thanh bên: các khu. Thanh trên: đang ở cửa hàng nào, tìm, tạo đơn, tài khoản. Đầu tấm: các trang của khu đang mở. */
 function Frame({ tenant, tenants }: { tenant: MyTenant; tenants: MyTenant[] }) {
   const isShop = tenant.kind === 'SHOP' && !tenant.supportUntil
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -142,7 +136,7 @@ function Frame({ tenant, tenants }: { tenant: MyTenant; tenants: MyTenant[] }) {
                 {...to}
                 page={first}
                 {...(rest.length > 0 && { label: name, icon })}
-                counts={counts ?? null}
+                counts={counts ?? []}
                 here={area?.name === name}
                 className={`${RAIL_ITEM} max-md:hidden`}
               />
@@ -239,7 +233,7 @@ type PageLinkProps = Omit<ComponentProps<'a'>, 'href' | 'target'> & {
   label?: string
   icon?: LucideIcon
   /** Trang có số việc chờ; `null`: khu này không có. */
-  counts?: Page['to'] | null
+  counts?: Page['to'][]
   here?: boolean
   /** Chỉ có chữ. */
   plain?: boolean
@@ -269,7 +263,7 @@ function PageLink(props: PageLinkProps) {
     >
       {!plain && <Icon aria-hidden className="size-5 shrink-0" />}
       <span>{label ?? page.label}</span>
-      {counts !== null && <PendingCount page={counts ?? page.to} storeId={store} />}
+      <PendingCount pages={counts ?? [page.to]} storeId={store} />
     </Link>
   )
 }
@@ -285,7 +279,7 @@ function MorePages(props: { pages: Page[]; tenantId: string; store: string | und
         Thêm
         {/* Đơn web có hạn, nên nằm trong đây vẫn phải thấy. */}
         {splitForPhone(pages).more.some((p) => p.to === WEB_ORDERS) && (
-          <PendingCount page={WEB_ORDERS} storeId={to.store} />
+          <PendingCount pages={[WEB_ORDERS]} storeId={to.store} />
         )}
       </SheetTrigger>
       <SheetContent

@@ -1,4 +1,4 @@
-# 17. Bán qua Shopee, TikTok Shop, GrabFood, Zalo
+# 17. Bán qua Shopee, TikTok Shop, Lazada, Zalo
 
 Đơn ở sàn chưa tự đổ về. Nhân viên ghi lại từng đơn, hoặc quản lý nhập cả loạt từ file của Shopee, TikTok Shop (phần 6), để kho trừ đúng, báo cáo đủ và biết sàn còn nợ bao nhiêu.
 
@@ -6,30 +6,30 @@
 
 | Bước | Ai làm |
 |---|---|
-| Chọn hàng bán và giá riêng cho từng kênh | Chủ quán, quản lý phụ trách mọi cửa hàng; quản lý chi nhánh cho chi nhánh mình |
+| Chọn hàng bán và giá riêng cho từng kênh | Chủ cửa hàng, quản lý phụ trách mọi chi nhánh; quản lý chi nhánh cho chi nhánh mình |
 | Ghi đơn của sàn, chọn "sàn thu hộ" | Người đang giữ ca |
-| Nhập đơn từ file Shopee, TikTok Shop | Chủ quán, quản lý của cửa hàng, khi có ca đang mở |
-| Ghép hàng của sàn với hàng trong Omnistock | Chủ quán, quản lý phụ trách mọi cửa hàng |
-| Đối soát khi sàn trả tiền | Chủ quán, quản lý |
-| Hủy lần đối soát ghi sai | Chủ quán, quản lý |
+| Nhập đơn từ file Shopee, TikTok Shop | Chủ cửa hàng, quản lý của chi nhánh, khi có ca đang mở |
+| Ghép hàng của sàn với hàng trong Omnistock | Chủ cửa hàng, quản lý phụ trách mọi chi nhánh |
+| Đối soát khi sàn trả tiền | Chủ cửa hàng, quản lý |
+| Hủy lần đối soát ghi sai | Chủ cửa hàng, quản lý |
 
 **Quy tắc**
-- **Sàn** gồm Shopee, TikTok Shop, Lazada, GrabFood, ShopeeFood: sàn giữ tiền của khách rồi trả sau. Khách mua qua **Zalo, Facebook** thì trả thẳng cho bạn, thu tiền như bình thường; gửi hàng để đơn vị giao hàng thu hộ thì xem [bài 21](21-don-vi-giao-hang.md).
+- **Sàn** gồm Shopee, TikTok Shop, Lazada: sàn giữ tiền của khách rồi trả sau. Khách mua qua **Zalo, Facebook** thì trả thẳng cho bạn, thu tiền như bình thường; gửi hàng để đơn vị giao hàng thu hộ thì xem [bài 21](21-don-vi-giao-hang.md).
 - Tiền sàn thu hộ tính là đã bán nhưng không vào ngăn tiền, nên không làm lệch ca.
 - Mỗi mã đơn trên sàn chỉ ghi được một lần.
-- Đơn của sàn không tích điểm, không dùng voucher của cửa hàng. Đơn Zalo, Facebook, web thì như thường.
+- Đơn của sàn không tích điểm, không dùng voucher của chi nhánh. Đơn Zalo, Facebook, web thì như thường.
 - Đối soát là bạn ghi lại theo báo cáo của sàn. Omnistock chưa kiểm được tiền đã về tài khoản ngân hàng hay chưa.
 
 ## 1. Ghi đơn của sàn
-Vào **Quầy** (hàng đưa ngay) hoặc **Bán mang đi** (món phải nấu), chọn hàng.
+Vào **Quầy**, chọn hàng.
 
 ![Ghi đơn Shopee](anh/17-1-ghi-don-san.png)
 
 1. Ở ô **Bán qua**, chọn sàn. Giá đổi sang giá của sàn đó.
 2. Gõ mã đơn trên sàn. Ở Quầy, quét mã trên phiếu giao hàng cũng được.
-3. Bấm **Shopee thu hộ**. Tài xế trả tiền mặt tại quán thì bấm **…**, chọn **Khách, giảm giá, thu sau**, rồi thu bằng tiền mặt ở trang của đơn.
+3. Bấm **Shopee thu hộ**. Khách trả tiền mặt thì bấm **…**, chọn **Khách, giảm giá, thu sau**, rồi thu bằng tiền mặt ở trang của đơn.
 
-Bán mang đi thì gửi bếp trước; hộp thu tiền hiện ngay sau đó, chọn sẵn **sàn thu hộ**.
+Lập đơn ở **Bán mang đi** cũng được: lưu đơn xong thì hộp thu tiền hiện ra, chọn sẵn **sàn thu hộ**.
 
 ## 2. Xem sàn nào còn nợ
 Vào **Kênh bán**, phần **Đang giữ tiền**. Đơn vị giao hàng còn giữ tiền thu hộ cũng nằm ở đây.
@@ -60,28 +60,27 @@ Mở phần **Đã đối soát**.
 3. Ghi nhầm thì bấm **Hủy** và ghi lý do. Các đơn quay lại phần **Đang giữ tiền**, lần ghi nhầm vẫn nằm trong sổ.
 
 ## 5. Chọn hàng bán và giá theo từng kênh
-Mới tạo thì hàng bán ở mọi kênh. Muốn món nào không bán ở Shopee, ở web hay tại quán thì tắt ở đây. Mở phần **Hàng bán**.
+Mới tạo thì hàng bán ở mọi kênh. Muốn mặt hàng nào không bán ở Shopee, ở web hay tại cửa hàng thì tắt ở đây. Mở phần **Hàng bán**.
 
 ![Hàng bán theo kênh](anh/17-5-hang-ban-theo-kenh.png)
 
-1. Chọn kênh. **Tại quán** là bán ở quầy, tại bàn và khách quét QR. **Khách quét QR** (chỉ quán ăn) là riêng phần khách tự gọi ở bàn.
-2. Gạt công tắc: tắt là không bán món đó ở kênh này. Kênh khác không đổi.
+1. Chọn kênh. **Tại cửa hàng** là bán ở quầy và mang đi.
+2. Gạt công tắc: tắt là không bán hàng đó ở kênh này. Kênh khác không đổi.
 3. Tắt hoặc bật cả nhóm trong một lần.
-4. Bấm vào tên món để đặt giá riêng cho kênh. Giá chữ nhạt là đang theo giá tại cửa hàng.
-5. Nút **…**: **Bán tất cả**, **Ngừng bán tất cả**, và **Tăng giá cả loạt** (cộng phần trăm cho mọi món đang hiện, làm tròn lên hàng nghìn).
+4. Bấm vào tên hàng để đặt giá riêng cho kênh. Giá chữ nhạt là đang theo giá tại chi nhánh.
+5. Nút **…**: **Bán tất cả**, **Ngừng bán tất cả**, và **Tăng giá cả loạt** (cộng phần trăm cho mọi mặt hàng đang hiện, làm tròn lên hàng nghìn).
 
-Khi món đã tắt ở một kênh:
+Khi mặt hàng đã tắt ở một kênh:
 
 | Ở đâu | Thấy gì |
 |---|---|
-| Quầy, Bán mang đi | Chọn kênh đó thì không còn món để bấm; quét mã thì máy báo |
-| Web đặt hàng | Khách không thấy món |
-| Khách quét QR | Không thấy món nếu tắt ở **Tại quán** hoặc ở **Khách quét QR**. Chỉ tắt ở **Khách quét QR** thì nhân viên vẫn gọi giúp khách được, hợp với rượu mạnh hay món phải tư vấn |
-| Trang của Shopee, GrabFood… | **Chưa tự gỡ.** Phải tắt cả ở trang bán hàng của sàn |
+| Quầy, Bán mang đi | Chọn kênh đó thì không còn mặt hàng để bấm; quét mã thì máy báo |
+| Web đặt hàng | Khách không thấy mặt hàng |
+| Trang của Shopee, TikTok Shop… | **Chưa tự gỡ.** Phải tắt cả ở trang bán hàng của sàn |
 
-Chỉ tắt một cỡ hay một topping: xem [tùy chọn theo kênh](2-thuc-don.md).
+Hàng nhiều cỡ, màu thì tắt được riêng từng loại. Lựa chọn của combo: xem [tùy chọn theo kênh](2-hang-hoa.md).
 
-Chỉ hết hàng trong hôm nay thì dùng [báo hết món](2-thuc-don.md), không tắt ở đây.
+Chỉ hết hàng trong hôm nay thì dùng [báo hết hàng](2-hang-hoa.md), không tắt ở đây.
 
 ### Chọn kênh ngay ở phiếu hàng
 Lúc thêm hay sửa hàng, bấm **Chọn kênh** ở phần **Kênh bán**.
@@ -91,15 +90,15 @@ Lúc thêm hay sửa hàng, bấm **Chọn kênh** ở phần **Kênh bán**.
 1. Bỏ dấu ở kênh không bán.
 2. Lưu.
 
-### Riêng một cửa hàng
-Dùng khi mỗi chi nhánh bán mặt hàng khác nhau, hoặc giá khác nhau. Quán có từ hai cửa hàng mới thấy phần này. Chọn cửa hàng ở đầu trang, rồi ở ô **Áp cho** chọn **Cửa hàng này**.
+### Riêng một chi nhánh
+Dùng khi mỗi chi nhánh bán mặt hàng khác nhau, hoặc giá khác nhau. Cửa hàng có từ hai chi nhánh mới thấy phần này. Chọn chi nhánh ở đầu trang, rồi ở ô **Áp cho** chọn **Chi nhánh này**.
 
-![Giá riêng một cửa hàng](anh/17-6-gia-rieng-cua-hang.png)
+![Giá riêng một chi nhánh](anh/17-6-gia-rieng-cua-hang.png)
 
 1. Ghi giá. Dòng chữ phía trên cho biết sẽ bán giá nào nếu để trống.
-2. Bấm để đặt. Cửa hàng khác không đổi. Công tắc bán cũng vậy: gạt ở đây chỉ đổi cửa hàng này.
+2. Bấm để đặt. Chi nhánh khác không đổi. Công tắc bán cũng vậy: gạt ở đây chỉ đổi chi nhánh này.
 
-Máy lấy giá theo thứ tự: giá riêng của cửa hàng trên kênh đó, rồi giá kênh chung, rồi giá tại quán. Quản lý một chi nhánh chỉ đổi được hàng và giá của chi nhánh mình.
+Máy lấy giá theo thứ tự: giá riêng của chi nhánh trên kênh đó, rồi giá kênh chung, rồi giá tại cửa hàng. Quản lý một chi nhánh chỉ đổi được hàng và giá của chi nhánh mình.
 
 Giá này dùng khi ghi đơn trong Omnistock. Giá hiện trên sàn thì vẫn phải sửa ở trang bán hàng của sàn.
 
@@ -114,7 +113,7 @@ Mở ca, vào **Kênh bán**, bấm **Nhập đơn từ file**.
 ![Chọn file](anh/17-8-chon-file.png)
 
 1. Chọn đúng sàn.
-2. Xem tên cửa hàng sẽ bị trừ kho. Sai thì đóng lại, đổi cửa hàng ở đầu trang.
+2. Xem tên chi nhánh sẽ bị trừ kho. Sai thì đóng lại, đổi chi nhánh ở đầu trang.
 3. Chọn tệp vừa tải (`.xlsx` hoặc `.csv`). Không có tệp thì dán cả bảng, kể cả hàng tiêu đề.
 
 Tệp chỉ đọc trên máy của bạn. Tên, số điện thoại, địa chỉ người mua không được gửi đi hay lưu lại.
@@ -136,7 +135,7 @@ Mã hàng ở sàn trùng mã vạch trong Omnistock thì tự ghép. Còn lại
 
 ![Xem trước](anh/17-10-xem-truoc.png)
 
-1. Nhãn vàng: đơn bán rẻ hơn giá kênh từ 30%. Vẫn ghi được, và có một cảnh báo cho chủ quán.
+1. Nhãn vàng: đơn bán rẻ hơn giá kênh từ 30%. Vẫn ghi được, và có một cảnh báo cho chủ cửa hàng.
 2. Đơn đặt quá 7 ngày không chọn sẵn, vì có thể bạn đã trừ kho rồi. Chưa ghi thật thì tự chọn.
 3. Bấm **Ghi**. Mất mạng giữa chừng thì bấm lại, không bị trùng.
 
@@ -154,11 +153,11 @@ Nhập lại cùng một file, hay file có cả đơn cũ, đều được: đ�
 
 | Gặp | Làm |
 |---|---|
-| Báo món chưa bật bán trên sàn | Mở **Kênh bán**, phần **Hàng bán**, bật món đó cho kênh |
+| Báo mặt hàng chưa bật bán trên sàn | Mở **Kênh bán**, phần **Hàng bán**, bật mặt hàng đó cho kênh |
 | Báo mã đơn đã dùng | Đơn này đã có người ghi. Tìm mã đó ở **Đơn hàng** |
 | Nhập file báo mã đơn mất số cuối | Tải lại tệp từ sàn, chọn thẳng tệp đó, không mở bằng Excel trước |
 | Nhập file báo chưa mở ca | Mở ca ở **Tiền và ca** rồi bấm lại |
-| Nhập nhầm cửa hàng | Không hủy được cả loạt. Mở từng đơn, bấm **Đổi, trả hàng** |
+| Nhập nhầm chi nhánh | Không hủy được cả loạt. Mở từng đơn, bấm **Đổi, trả hàng** |
 | Khách trên sàn trả hàng | Mở đơn, bấm **Đổi, trả hàng**. Duyệt xong thì trừ vào tiền sàn còn nợ, không đưa tiền mặt |
 | Khách trên sàn muốn đổi cỡ | Lập phiếu trả, rồi ghi đơn mới |
 | Đã đối soát rồi mới hoàn tiền | Đơn hiện số âm ở lần đối soát sau. Chọn nó cùng các đơn khác |

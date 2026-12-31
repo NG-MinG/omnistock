@@ -56,8 +56,8 @@ test('hồ sơ khách: ghi đủ, tìm bằng tên đơn vị, chép thông tin 
 
 test('nhân viên có số để gọi; cửa hàng có người liên hệ và dòng cuối phiếu', async ({ page }) => {
   const shop = await openForSale('Quán Liên Hệ')
-  await hire(shop, 'WAITER')
-  const { session } = await shop.seat(1)
+  await hire(shop, 'SELLER')
+  const { orderId } = await shop.order(1)
   await signIn(page, 'chu.quan', `/shops/${shop.id}/staff`)
   const more = 'Việc với thu.ngan@omnistock.localhost'
   await act(page, 'Sửa tên, quyền', more)
@@ -85,9 +85,9 @@ test('nhân viên có số để gọi; cửa hàng có người liên hệ và 
 
   await act(page, 'Sửa thông tin', 'Việc với Chi nhánh 1')
   await page.getByLabel('Dòng cuối phiếu').fill('Wi-Fi: phobalan\nMở cửa 6:00')
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.goto(`/shops/${shop.id}/tables/${session}?store=${shop.store}`)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}?store=${shop.store}`)
   await expect(page.getByRole('button', { name: /^Thu / }).first()).toBeVisible()
   await printSlip(page, 'In tạm tính')
   await expect(page.getByText('Wi-Fi: phobalan')).toBeVisible()

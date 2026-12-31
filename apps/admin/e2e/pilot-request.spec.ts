@@ -11,7 +11,7 @@ test('đăng ký thí điểm: gửi không cần đăng nhập, vận hành th�
       name,
       phone: '0912345678',
       trade: 'Tạp hóa',
-      shopSize: '1 cửa hàng',
+      shopSize: '1 chi nhánh',
       note: 'Két lệch <b>hoài</b>',
       consent: true,
       consentVersion: '2026-12-28',

@@ -35,7 +35,7 @@ class WebShop extends VersionedEntity {
     DISTANCE
   }
 
-  /** Một vùng giao, chủ quán tự đặt tên: "Quận 1", "Dưới 3 km". */
+  /** Một vùng giao, chủ cửa hàng tự đặt tên: "Quận 1", "Dưới 3 km". */
   record Zone(UUID id, String name, long fee) {}
 
   /** "Tới {@code km} km: phí {@code fee}", tính cả đúng {@code km}. */
@@ -78,7 +78,6 @@ class WebShop extends VersionedEntity {
       long minTotal,
       @Nullable Long freeShipFrom,
       boolean checkStock,
-      boolean booking,
       List<Zone> zones,
       FeeBy feeBy,
       @Nullable Place place,
@@ -101,7 +100,9 @@ class WebShop extends VersionedEntity {
           .map(DistanceFee::fee);
     }
 
-    /** Tiền món từ mức này thì miễn phí giao. Chưa đo được mà có giới hạn km thì không miễn. */
+    /**
+     * Tiền mặt hàng từ mức này thì miễn phí giao. Chưa đo được mà có giới hạn km thì không miễn.
+     */
     @Nullable Long freeShipFromAt(@Nullable Integer metres) {
       if (feeBy == FeeBy.ZONE || freeShipWithinKm == null) {
         return freeShipFrom;
@@ -119,7 +120,6 @@ class WebShop extends VersionedEntity {
             30,
             0,
             null,
-            false,
             false,
             List.of(),
             FeeBy.ZONE,
@@ -139,9 +139,6 @@ class WebShop extends VersionedEntity {
   private long minTotal;
   private @Nullable Long freeShipFrom;
   private boolean checkStock;
-
-  /** Khách đặt bàn qua trang này được, không phụ thuộc {@code accepting}. */
-  private boolean booking;
 
   @JdbcTypeCode(SqlTypes.JSON)
   private List<Zone> zones;
@@ -174,7 +171,6 @@ class WebShop extends VersionedEntity {
     minTotal = wanted.minTotal();
     freeShipFrom = wanted.freeShipFrom();
     checkStock = wanted.checkStock();
-    booking = wanted.booking();
     zones = wanted.zones();
     feeBy = wanted.feeBy();
     place = wanted.place();
@@ -193,7 +189,6 @@ class WebShop extends VersionedEntity {
         minTotal,
         freeShipFrom,
         checkStock,
-        booking,
         zones,
         feeBy,
         place,
@@ -218,13 +213,6 @@ class WebShop extends VersionedEntity {
     return openAt(due)
         && !due.isBefore(now.plus(Duration.ofMinutes(Math.max(0, leadMinutes - 5))))
         && !due.isAfter(now.plus(furthest));
-  }
-
-  /** Cho lệch 5 phút vì khách còn điền tên. */
-  boolean canSeat(Instant at, Instant now, Duration notice, Duration furthest) {
-    return openAt(at)
-        && !at.isBefore(now.plus(notice).minus(Duration.ofMinutes(5)))
-        && !at.isAfter(now.plus(furthest));
   }
 
   Optional<Zone> zone(@Nullable UUID id) {

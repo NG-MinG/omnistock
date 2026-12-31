@@ -7,7 +7,7 @@ import { AT_SHOP, SourceFields, sourceBody, sourceProblem } from '@/features/sel
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 
-/** Chọn món, gửi bếp, rồi thu tiền ngay ở trang của đơn. */
+/** Chọn hàng, lưu đơn, rồi thu tiền ngay ở trang của đơn. */
 export function TakeawayPage({ store }: { store: StoreView }) {
   const tenant = useTenant()
   const navigate = useNavigate()
@@ -30,6 +30,7 @@ export function TakeawayPage({ store }: { store: StoreView }) {
       <OrderTaking
         store={store}
         title="Đơn mang đi"
+        verb={{ act: 'Lưu đơn', done: 'Đã lưu đơn', left: 'Hàng đã chọn chưa lưu thành đơn.' }}
         channel={source.channel}
         check={() => sourceProblem(source)}
         send={(id, { lines }) => putTakeaway(store.id, id, { lines, ...sourceBody(source) })}

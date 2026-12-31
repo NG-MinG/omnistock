@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.omnistock.catalog.Measure;
 import vn.omnistock.stock.StockHolds;
 
 @Service
@@ -29,17 +30,18 @@ class StockHoldService implements StockHolds {
     var recipeById = recipesOf(wanted.stream().map(Wanted::itemId).toList());
     var needed = new HashMap<UUID, Long>();
     for (var line : wanted) {
+      var measured = line.measured();
       for (var part : linesOf(recipeById, line.itemId())) {
-        needed.merge(
-            part.stockItemId(),
-            Math.multiplyExact(part.quantity(), line.quantity()),
-            Math::addExact);
+        // Định lượng mặt hàng cân là cho một kg, như lúc trừ kho.
+        long each = measured == null ? part.quantity() : Measure.share(part.quantity(), measured);
+        needed.merge(part.stockItemId(), Math.multiplyExact(each, line.quantity()), Math::addExact);
       }
     }
     if (needed.isEmpty()) {
       return Set.of();
     }
-    // Khóa tồn trước rồi mới cộng số đang giữ: người đặt cùng món phải chờ tới khi ta giữ xong.
+    // Khóa tồn trước rồi mới cộng số đang giữ: người đặt cùng mặt hàng phải chờ tới khi ta giữ
+    // xong.
     var ids = List.copyOf(needed.keySet());
     var free = free(storeId, ids, ledger.lock(storeId, ids));
     var lacking =

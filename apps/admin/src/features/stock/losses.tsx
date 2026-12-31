@@ -7,7 +7,6 @@ import { Figure, Figures } from '@/components/figures'
 import { LoadError, LoadingPage } from '@/components/page-states'
 import { PersonIcon } from '@/components/person'
 import { formatDigits } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { Flag, LossSheet, lossText, type Span } from './loss-sheet'
 
 type Row = PersonLoss & { id: string }
@@ -95,7 +94,7 @@ export function Losses({ store, span }: { store: StoreView; span: Span }) {
           {lossText(declared)}
         </Figure>
         <Figure label="Đếm thiếu">{lossText(shortage)}</Figure>
-        <Figure label={say('Món hủy, trả')}>{lossText(returned)}</Figure>
+        <Figure label="Hàng hủy, trả">{lossText(returned)}</Figure>
         <Figure label="Thiếu ảnh">
           {formatDigits(rows.reduce((sum, r) => sum + r.withoutPhoto, 0))} phiếu
         </Figure>

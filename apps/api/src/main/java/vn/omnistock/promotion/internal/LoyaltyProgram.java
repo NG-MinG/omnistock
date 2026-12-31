@@ -16,8 +16,8 @@ import vn.omnistock.promotion.internal.LoyaltyRules.Tier;
 import vn.omnistock.tenancy.VersionedEntity;
 
 /**
- * Luật tích điểm, một dòng mỗi quán. Đổi luật không đụng tới điểm đã tích. Mức riêng và đợt nhân
- * nằm ở {@link LoyaltyRate}, {@link LoyaltyBoost} theo {@code revision}.
+ * Luật tích điểm, một dòng mỗi cửa hàng. Đổi luật không đụng tới điểm đã tích. Mức riêng và đợt
+ * nhân nằm ở {@link LoyaltyRate}, {@link LoyaltyBoost} theo {@code revision}.
  */
 @Entity
 @DynamicUpdate

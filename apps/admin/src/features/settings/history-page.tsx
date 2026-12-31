@@ -28,7 +28,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
 import { calendarDay, formatDateTime, formatDay, formatTime, shiftDay, weekday } from '@/lib/format'
-import { say, servesFood } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import {
   CAUSE_NAMES,
@@ -40,12 +39,11 @@ import {
   PROBLEMS,
 } from './config-text'
 
-/** Mẫu in có chín loại phiếu, gộp làm một khi lọc. */
+/** Mẫu in có tám loại phiếu, gộp làm một khi lọc. */
 export const HISTORY_FILTERS = [
   'LEVELS',
   'DAY_CLOSE',
   'REASONS',
-  'SERVICE_CHARGE',
   'DISCOUNT_LIMITS',
   'CASH_ROUNDING',
   'PRINTS',
@@ -73,7 +71,7 @@ const rowsOf = (
     ...lineText(part, line, settings, !!storeId),
   }))
 
-/** Ai đổi thiết lập nào, và đường trả về bản trước (docs/specs/TEN-18). Chỉ chủ quán. */
+/** Ai đổi thiết lập nào, và đường trả về bản trước (docs/specs/TEN-18). Chỉ chủ cửa hàng. */
 export function HistoryPage({ settings, store, several, of, onOf, onBack }: Props) {
   const tenant = useTenant()
   const [open, setOpen] = useState<ConfigVersionView>()
@@ -95,7 +93,6 @@ export function HistoryPage({ settings, store, several, of, onOf, onBack }: Prop
     select: (data) => data.pages,
   })
   const rows = query.data?.flatMap((p) => p.versions)
-  const food = servesFood(tenant.trade)
   const today = calendarDay()
 
   const what = (v: ConfigVersionView) => {
@@ -118,7 +115,7 @@ export function HistoryPage({ settings, store, several, of, onOf, onBack }: Prop
     <span className="block max-w-40 truncate">{actorOf(v)}</span>
   )
   const where = (v: ConfigVersionView) => (
-    <span className="block max-w-44 truncate">{v.storeName ?? say('Cả quán')}</span>
+    <span className="block max-w-44 truncate">{v.storeName ?? 'Cả cửa hàng'}</span>
   )
   const how = (v: ConfigVersionView) =>
     v.cause !== 'EDIT' && (
@@ -140,9 +137,7 @@ export function HistoryPage({ settings, store, several, of, onOf, onBack }: Prop
       <PageHeader
         title="Lịch sử thiết lập"
         back={{ label: 'Về Thiết lập', onClick: onBack }}
-        hint={say(
-          'Mỗi lần đổi thiết lập giữ lại bản trước và bản sau. Trả về là một lần đổi mới, không xóa bản nào. Giá món, voucher, tích điểm và nhân viên không nằm ở đây.',
-        )}
+        hint="Mỗi lần đổi thiết lập giữ lại bản trước và bản sau. Trả về là một lần đổi mới, không xóa bản nào. Giá hàng, voucher, tích điểm và nhân viên không nằm ở đây."
         {...(store && several && { detail: store.name })}
       />
       <ListToolbar
@@ -153,7 +148,7 @@ export function HistoryPage({ settings, store, several, of, onOf, onBack }: Prop
             value: of ?? ALL,
             options: [
               { key: ALL, label: 'Mọi phần', icon: History },
-              ...HISTORY_FILTERS.filter((f) => food || f !== 'SERVICE_CHARGE').map((key) => ({
+              ...HISTORY_FILTERS.map((key) => ({
                 key,
                 label: key === 'PRINTS' ? 'Mẫu in' : CONFIG_NAMES[key],
               })),
@@ -210,7 +205,7 @@ export function HistoryPage({ settings, store, several, of, onOf, onBack }: Prop
           columns={[
             { key: 'time', label: 'Giờ', fixed: true, cell: time },
             { key: 'what', label: 'Phần', fixed: true, cell: what },
-            ...(several && !store ? [{ key: 'where', label: say('Cửa hàng'), cell: where }] : []),
+            ...(several && !store ? [{ key: 'where', label: 'Chi nhánh', cell: where }] : []),
             { key: 'who', label: 'Người đổi', cell: who },
             { key: 'how', label: 'Cách đổi', cell: how },
           ]}
@@ -249,8 +244,8 @@ export function HistoryPage({ settings, store, several, of, onOf, onBack }: Prop
   )
 }
 
-/** Người của đại lý mở quán từ mẫu không có tên trong quán. */
-const actorOf = (v: ConfigVersionView) => v.actorName ?? say('Ngoài quán')
+/** Người của đại lý mở cửa hàng từ mẫu không có tên trong cửa hàng. */
+const actorOf = (v: ConfigVersionView) => v.actorName ?? 'Ngoài cửa hàng'
 
 function VersionDialog(props: {
   version: ConfigVersionView
@@ -273,7 +268,7 @@ function VersionDialog(props: {
           </Meta>
           <span className="tabular-nums">{formatDateTime(v.changedAt)}</span>
           <Meta icon={Store} label="Nơi áp dụng">
-            {v.storeName ?? say('Cả quán')}
+            {v.storeName ?? 'Cả cửa hàng'}
           </Meta>
         </p>
         <ChangeList label="Đã đổi" rows={rowsOf(v, props.settings)} />
@@ -304,9 +299,7 @@ function RestoreDialog(props: {
   return (
     <ActionDialog
       title={`Trả về: ${CONFIG_NAMES[v.part]}`}
-      description={say(
-        `Áp cho ${v.storeName ? 'cửa hàng' : 'cả quán'} từ lúc bấm. Bill đang mở và giao dịch đã ghi không đổi.`,
-      )}
+      description={`Áp cho ${v.storeName ? 'cửa hàng' : 'cả cửa hàng'} từ lúc bấm. Bill đang mở và giao dịch đã ghi không đổi.`}
       submitLabel={nothing ? 'Đóng' : levels && d ? `Trả về ${count} mức` : 'Trả về'}
       onClose={onClose}
       onSubmit={async () => {
@@ -342,7 +335,7 @@ function RestoreDialog(props: {
       )}
       {v.part === 'WEB_SHOP' && d && rows.length > 0 && (
         <p className="text-muted-foreground text-sm">
-          Công tắc nhận đơn, nhận đặt bàn và đường dẫn trang giữ như bây giờ.
+          Công tắc nhận đơn và đường dẫn trang giữ như bây giờ.
         </p>
       )}
       {d?.problem && <Problem tone="attention">{PROBLEMS[d.problem]}</Problem>}

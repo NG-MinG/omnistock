@@ -22,7 +22,7 @@ public interface ConfigPart<T> {
 
   Class<T> type();
 
-  /** {@code storeId} trống là phần của cả quán. */
+  /** {@code storeId} trống là phần của cả cửa hàng. */
   T read(@Nullable UUID storeId);
 
   List<ConfigLine> lines(T from, T to);

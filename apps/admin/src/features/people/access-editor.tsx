@@ -29,30 +29,15 @@ import { TextField } from '@/components/text-field'
 import { Input } from '@/components/ui/input'
 import { showServerError } from '@/lib/form'
 import { dayText, line, orNull, parseDay, phoneText, showDay } from '@/lib/profile'
-import { say, sayFor } from '@/lib/wording'
 import { assignableRoles, ROLE_NAMES, useTenant } from '@/session/tenant'
 import { InvitationDialog } from './owner-invitation'
 import { describeRole } from './shop-roles'
 
 const ROLE_HINTS: Record<MemberRole, string> = {
-  get OWNER() {
-    return say('Toàn quyền với mọi cửa hàng, kể cả mời thêm chủ quán.')
-  },
-  get MANAGER() {
-    return say('Duyệt hủy món, hoàn tiền; quản lý nhân viên và giá ở cửa hàng được giao.')
-  },
-  get CASHIER() {
-    return sayFor(
-      'Bán tại bàn, thu tiền, giữ ca, báo hết món.',
-      'Bán ở quầy, thu tiền, giữ ca, báo hết hàng.',
-    )
-  },
-  get WAITER() {
-    return say('Mở bàn, gọi món, xin hủy món. Không thu tiền.')
-  },
-  get KITCHEN() {
-    return say('Nhận và nấu món, báo hết món, xuất hàng hỏng.')
-  },
+  OWNER: 'Toàn quyền với mọi chi nhánh, kể cả mời thêm chủ cửa hàng.',
+  MANAGER: 'Duyệt hủy hàng, hoàn tiền; quản lý nhân viên và giá ở chi nhánh được giao.',
+  CASHIER: 'Bán ở quầy, thu tiền, giữ ca, báo hết hàng.',
+  SELLER: 'Tạo đơn, soạn đơn web, xin hủy hàng. Không thu tiền.',
   WAREHOUSE: 'Nhập, xuất, kiểm kê. Không thấy số tồn trên sổ.',
   DRIVER: 'Chỉ thấy đơn giao cho mình. Thu tiền khách rồi nộp lại thu ngân.',
 }
@@ -70,9 +55,7 @@ const schema = z
   })
   .refine((v) => v.role === 'OWNER' || v.storeIds.length > 0, {
     path: ['storeIds'],
-    get message() {
-      return say('Chọn ít nhất một cửa hàng')
-    },
+    message: 'Chọn ít nhất một chi nhánh',
   })
 
 type Props = { member: Member | null; stores: StoreView[]; onClose: () => void }
@@ -181,7 +164,7 @@ export function AccessEditor({ member, stores, onClose }: Props) {
     >
       <FormSection>
         <LabeledField
-          label={isShop ? say('Tên ở quán') : 'Tên'}
+          label={isShop ? 'Tên ở cửa hàng' : 'Tên'}
           hint={`${isShop ? 'Hiện ở ca, phiếu duyệt, cảnh báo. ' : ''}Bỏ trống thì hiện theo email.`}
           error={errors.name?.message}
         >
@@ -260,7 +243,7 @@ export function AccessEditor({ member, stores, onClose }: Props) {
               name="storeIds"
               render={({ field }) => (
                 <CheckGrid
-                  legend={say('Làm ở cửa hàng')}
+                  legend="Làm ở chi nhánh"
                   options={stores.map((s) => ({ value: s.id, label: s.name }))}
                   values={field.value}
                   onChange={field.onChange}

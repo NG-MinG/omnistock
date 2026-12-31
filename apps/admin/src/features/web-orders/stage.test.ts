@@ -4,6 +4,8 @@ import { carriedBy, stageOf } from './stage'
 
 const order = (over: Partial<WebOrderView>): WebOrderView => ({
   id: 'o',
+  channel: 'WEB',
+  typed: false,
   state: 'WAITING',
   delivery: true,
   phone: '0912345678',
@@ -17,9 +19,8 @@ const order = (over: Partial<WebOrderView>): WebOrderView => ({
 
 test('chặng theo việc cửa hàng phải làm tiếp', () => {
   expect(stageOf(order({}))).toBe('NEW')
-  expect(stageOf(order({ state: 'PREPARING', cooking: 2 }))).toBe('MAKING')
-  expect(stageOf(order({ state: 'PREPARING', cooking: 0 }))).toBe('READY')
-  expect(stageOf(order({ state: 'RETURNED', cooking: 0 }))).toBe('READY')
+  expect(stageOf(order({ state: 'PREPARING' }))).toBe('READY')
+  expect(stageOf(order({ state: 'RETURNED' }))).toBe('READY')
   expect(stageOf(order({ state: 'DELIVERED' }))).toBe('OWED')
   expect(stageOf(order({ state: 'EXPIRED' }))).toBe('ENDED')
 })

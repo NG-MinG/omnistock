@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import vn.omnistock.ShopIT;
 import vn.omnistock.ordering.BusinessDay;
 
-/** Quán tích 5% từ đầu, 10% khi mua từ 1 triệu; bán áo 100.000 ở quầy và phở 50.000 mang đi. */
+/** Cửa hàng tích 5% từ đầu, 10% khi mua từ 1 triệu; bán áo 100.000 ở quầy và phở 50.000 mang đi. */
 abstract class PromotionCase extends ShopIT {
   static final String APPROVE = "{\"approve\": true}";
   static final String REJECT = "{\"approve\": false}";

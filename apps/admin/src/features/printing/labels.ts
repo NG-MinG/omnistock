@@ -2,7 +2,6 @@ import {
   ArrowLeftRight,
   Banknote,
   Calculator,
-  ChefHat,
   FileText,
   type LucideIcon,
   ReceiptText,
@@ -15,7 +14,6 @@ import type {
   PrintTemplateViewPartsItem,
   PrintViewKind,
 } from '@/api/generated/api'
-import { say } from '@/lib/wording'
 
 export type PrintKind = PrintViewKind
 export type Paper = PrintTemplateViewPaper
@@ -24,7 +22,6 @@ export type Part = PrintTemplateViewPartsItem
 export const KIND_NAMES: Record<PrintKind, string> = {
   BILL: 'Tạm tính',
   RECEIPT: 'Thanh toán',
-  KITCHEN: 'Phiếu bếp',
   DELIVERY: 'Giao hàng',
   RETURN: 'Trả hàng',
   CASH_MOVE: 'Thu, chi',
@@ -35,7 +32,6 @@ export const KIND_NAMES: Record<PrintKind, string> = {
 export const KIND_ICONS: Record<PrintKind, LucideIcon> = {
   BILL: ReceiptText,
   RECEIPT: Banknote,
-  KITCHEN: ChefHat,
   DELIVERY: Truck,
   RETURN: Undo2,
   CASH_MOVE: ArrowLeftRight,
@@ -43,9 +39,7 @@ export const KIND_ICONS: Record<PrintKind, LucideIcon> = {
   STOCK: Warehouse,
   QUOTE: FileText,
 }
-/** Bán lẻ không có bếp. */
-export const kindsFor = (food: boolean) =>
-  (Object.keys(KIND_NAMES) as PrintKind[]).filter((k) => food || k !== 'KITCHEN')
+export const KINDS = Object.keys(KIND_NAMES) as PrintKind[]
 
 export const PAPER_NAMES: Record<Paper, string> = {
   MM58: '58 mm',
@@ -56,9 +50,7 @@ export const PAPER_NAMES: Record<Paper, string> = {
 
 export const PART_NAMES: Record<Part, string> = {
   LOGO: 'Logo',
-  get ADDRESS() {
-    return say('Địa chỉ cửa hàng')
-  },
+  ADDRESS: 'Địa chỉ chi nhánh',
   PHONE: 'Điện thoại',
   CASHIER: 'Tên người in',
   CUSTOMER: 'Tên khách',

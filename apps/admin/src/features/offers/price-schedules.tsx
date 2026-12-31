@@ -4,7 +4,6 @@ import {
   type ListedSchedule,
   type PriceScheduleView,
   useGetMenu,
-  useListBuffetPlans,
   useListPriceSchedules,
   useListStores,
 } from '@/api/generated/api'
@@ -17,7 +16,6 @@ import { LoadError, LoadingPage } from '@/components/page-states'
 import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
 import { searchKey } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { ScheduleEditor } from './schedule-editor'
 import {
   changeIcon,
@@ -41,19 +39,14 @@ export function PriceSchedules({ tabs }: { tabs: ReactNode }) {
   const schedules = useListPriceSchedules({ query: { refetchInterval: 60_000 } })
   const menu = useGetMenu()
   const stores = useListStores()
-  const plans = useListBuffetPlans()
   const [find, setFind] = useState('')
   const [show, setShow] = useState<Show>('ALL')
   const [editing, setEditing] = useState<{ id: string; original: PriceScheduleView | null }>()
-  const failed = [schedules, menu, stores, plans].find((q) => q.isError && !q.data)
+  const failed = [schedules, menu, stores].find((q) => q.isError && !q.data)
   if (failed) return <LoadError error={failed.error} retry={() => void failed.refetch()} />
-  if (!schedules.data || !menu.data || !stores.data || !plans.data) return <LoadingPage />
+  if (!schedules.data || !menu.data || !stores.data) return <LoadingPage />
   const all = schedules.data
-  // Giá vé trưa, tối, cuối tuần cũng đặt bằng lịch, nên mỗi loại vé là một nhóm.
-  const categories = [
-    ...menu.data.categories,
-    ...plans.data.map((p) => ({ id: p.id, name: `Vé ${p.name}` })),
-  ]
+  const { categories } = menu.data
   const names = [
     new Map(categories.map((c) => [c.id, c.name])),
     new Map(stores.data.map((s) => [s.id, s.name])),
@@ -119,9 +112,7 @@ export function PriceSchedules({ tabs }: { tabs: ReactNode }) {
     <>
       <PageHeader
         title="Ưu đãi"
-        hint={say(
-          'Giá tự đổi khi tới giờ và tự về khi hết giờ. Hai lịch trùng giờ không cộng dồn: lịch có ngày cụ thể được ưu tiên, rồi lịch của riêng một cửa hàng, rồi lịch theo nhóm món. Giá làm tròn tới 1.000 đồng, món dưới 10.000 đồng làm tròn tới 100 đồng; đổi theo số tiền thì không làm tròn.',
-        )}
+        hint="Giá tự đổi khi tới giờ và tự về khi hết giờ. Hai lịch trùng giờ không cộng dồn: lịch có ngày cụ thể được ưu tiên, rồi lịch của riêng một chi nhánh, rồi lịch theo nhóm hàng. Giá làm tròn tới 1.000 đồng, hàng dưới 10.000 đồng làm tròn tới 100 đồng; đổi theo số tiền thì không làm tròn."
         action={all.length > 0 && add}
       />
       {tabs}
@@ -129,7 +120,7 @@ export function PriceSchedules({ tabs }: { tabs: ReactNode }) {
         <EmptyState
           icon={CalendarClock}
           title="Chưa có lịch nào."
-          detail="Giờ vàng, cuối tuần, phụ thu ngày lễ: đặt một lần, giá tự đổi."
+          detail="Giờ vàng, cuối tuần, tăng giá ngày lễ: đặt một lần, giá tự đổi."
           action={add}
         />
       ) : (
@@ -167,9 +158,7 @@ export function PriceSchedules({ tabs }: { tabs: ReactNode }) {
                   <span className="min-w-0 flex-1">
                     {link(s)}
                     <span className="block truncate text-muted-foreground text-xs tabular-nums">
-                      {changeText(s.schedule)}
-                      {s.schedule.tableTime && ' tiền giờ'},{' '}
-                      {whenText(s.schedule).replace(/^C/, 'c')}
+                      {changeText(s.schedule)}, {whenText(s.schedule).replace(/^C/, 'c')}
                     </span>
                   </span>
                   <State listed={s} />

@@ -1,6 +1,6 @@
 type Config = {
   issuer: string
-  /** Địa chỉ trang khách gọi món, in vào mã QR ở bàn. */
+  /** Địa chỉ trang khách gọi mặt hàng, in vào mã QR ở bàn. */
   orderingUrl: string
   /** Trang hướng dẫn sử dụng. Bỏ trống thì không hiện mục này. */
   guideUrl?: string

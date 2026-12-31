@@ -22,7 +22,6 @@ import {
   useGetQuote,
   useGetStoreMenu,
   useListCouriers,
-  useListWorkers,
 } from '@/api/generated/api'
 import { confirmFirst } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
@@ -33,11 +32,9 @@ import { MoreMenu } from '@/components/more-menu'
 import { NOTICE_LINK, Notice } from '@/components/notice'
 import { PageHeader } from '@/components/page-header'
 import { LoadError, LoadingPage } from '@/components/page-states'
-import { PickOne } from '@/components/pick-one'
 import { Problem } from '@/components/problem'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { withTickets } from '@/features/selling/buffet'
 import { DishGrid } from '@/features/selling/dish-grid'
 import { amountText, LineQuantity } from '@/features/selling/line-amount'
 import { likelyCash } from '@/features/selling/order-dialogs'
@@ -48,7 +45,6 @@ import { channelOf } from '@/lib/channels'
 import { formatVnd } from '@/lib/format'
 import { findScanned, perUnit } from '@/lib/measure'
 import { useScanner } from '@/lib/use-scanner'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useRules } from '@/session/rules'
 import { useTenant } from '@/session/tenant'
@@ -59,18 +55,14 @@ type Props = {
   store: StoreView
   /** Mã các hàng điền sẵn, cách nhau bằng dấu phẩy. */
   add?: string
-  /** Người làm các dịch vụ điền sẵn, theo lịch hẹn. */
-  worker?: string
   /** Giao một chuyến của báo giá này: điền sẵn phần còn lại. */
   quoteId?: string
-  /** Đơn sắp lập là của lịch hẹn này. */
-  appointmentId?: string
   /** Bỏ `add` khỏi địa chỉ, để tải lại trang không thêm lần nữa. */
   onAdded: () => Promise<void>
 }
 
 /** Quét, thu tiền mặt, đưa hàng. Quét hàng kế tiếp là bắt đầu khách mới. */
-export function CounterPage({ store, add, worker, quoteId, appointmentId, onAdded }: Props) {
+export function CounterPage({ store, add, quoteId, onAdded }: Props) {
   const tenant = useTenant()
   const navigate = useNavigate()
   // Giá có thể tự đổi theo lịch trong lúc màn này đang mở.
@@ -87,20 +79,20 @@ export function CounterPage({ store, add, worker, quoteId, appointmentId, onAdde
   /** Đang hỏi số cân, của hàng mới hoặc của dòng đã có. */
   const [weighing, setWeighing] = useState<{ item: Item; line?: CartLine } | null>(null)
   const shown = menu.data && menuOn(menu.data, sale.source.channel)
-  const goods = (shown?.categories ?? []).flatMap((c) => c.items.filter((i) => !i.needsKitchen))
-  // Chỉ bán qua mạng thì lưới tại quán trống, nhưng vẫn phải tới được ô chọn kênh.
-  const all = menu.data ? withTickets(menu.data).categories : []
-  const stocked = all.some((c) => c.items.some((i) => !i.needsKitchen))
+  const goods = (shown?.categories ?? []).flatMap((c) => c.items)
+  // Chỉ bán qua mạng thì lưới tại cửa hàng trống, nhưng vẫn phải tới được ô chọn kênh.
+  const all = menu.data?.categories ?? []
+  const stocked = all.some((c) => c.items.length > 0)
   const search = { store: store.id }
   const params = { tenantId: tenant.id }
 
-  function pick(item: Item, measured?: number, workerId?: string) {
+  function pick(item: Item, measured?: number) {
     if (item.measure && !measured) return setWeighing({ item })
     if (sale.finished) {
       setGiven(null)
       setOpen(false)
     }
-    setMissed(sale.add(item, measured, workerId))
+    setMissed(sale.add(item, measured))
   }
   useScanner((code) => {
     const found = findScanned(goods, code)
@@ -151,13 +143,12 @@ export function CounterPage({ store, add, worker, quoteId, appointmentId, onAdde
     forget()
   })
   useEffect(() => {
-    if (!(add || appointmentId) || added.current || !menu.data) return
+    if (!add || added.current || !menu.data) return
     added.current = true
-    if (appointmentId) sale.serve(appointmentId)
-    const wanted = add?.split(',') ?? []
+    const wanted = add.split(',')
     const found = wanted.flatMap((id) => goods.filter((i) => i.id === id && !i.soldOut))
-    for (const item of found) pick(item, undefined, worker)
-    if (found.length < wanted.length) setMissed('Có dịch vụ không còn bán, hãy chọn lại.')
+    for (const item of found) pick(item)
+    if (found.length < wanted.length) setMissed('Có hàng không còn bán, hãy chọn lại.')
     forget()
   })
   useBlocker({
@@ -191,9 +182,7 @@ export function CounterPage({ store, add, worker, quoteId, appointmentId, onAdde
     <>
       <PageHeader
         title="Quầy"
-        hint={say(
-          'Máy quét dùng được ngay, con trỏ ở đâu cũng nhận. Món phải nấu thì bán ở Bàn hoặc Mang đi.',
-        )}
+        hint="Máy quét dùng được ngay, con trỏ ở đâu cũng nhận."
         action={
           can(tenant, 'RETURN') && (
             <Link
@@ -228,7 +217,7 @@ export function CounterPage({ store, add, worker, quoteId, appointmentId, onAdde
         <EmptyState
           icon={Package}
           title="Chưa có hàng hóa nào."
-          detail="Màn này bán áo, nước lon, bánh gói: thứ đưa ngay cho khách, không qua bếp."
+          detail="Thêm mặt hàng ở mục Hàng hóa rồi quay lại đây để bán."
           action={
             can(tenant, 'MENU') && (
               <Link to="/shops/$tenantId/menu" params={params} className={buttonVariants()}>
@@ -239,13 +228,7 @@ export function CounterPage({ store, add, worker, quoteId, appointmentId, onAdde
         />
       ) : (
         <div className="split max-lg:flex max-lg:min-h-[calc(100dvh-10.75rem)] max-lg:flex-col md:max-lg:min-h-[calc(100dvh-9.5rem)] lg:grid lg:grid-cols-[minmax(0,1fr)_25rem]">
-          <DishGrid
-            menu={shown}
-            inCart={inCart}
-            onPick={pick}
-            goodsOnly
-            searchLabel="Tìm hàng, mã vạch"
-          />
+          <DishGrid menu={shown} inCart={inCart} onPick={pick} searchLabel="Tìm hàng, mã vạch" />
           <section
             aria-label="Hàng khách mua"
             className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 mt-auto border-t bg-card py-3 lift-dock md:bottom-0 lg:top-(--bar) lg:bottom-auto lg:mt-0 lg:self-start lg:border-0 lg:py-5 lg:shadow-none"
@@ -316,7 +299,6 @@ export function CounterPage({ store, add, worker, quoteId, appointmentId, onAdde
                   </Button>
                   <Lines
                     store={store}
-                    onWorker={sale.setWorker}
                     cart={sale.cart}
                     locked={sale.locked}
                     onQuantity={sale.setQuantity}
@@ -413,12 +395,7 @@ function Lines(props: {
   locked: boolean
   onQuantity: (key: string, quantity: number) => void
   onWeigh: (line: CartLine) => void
-  onWorker: (key: string, workerId: string) => void
 }) {
-  const workers = useListWorkers(props.store.id, {
-    query: { enabled: props.cart.some((l) => l.item.service) },
-  })
-  const people = (workers.data ?? []).filter((w) => w.active)
   return (
     <ul className="max-h-[34dvh] divide-y overflow-y-auto lg:max-h-[max(11rem,calc(100dvh-35rem))]">
       {props.cart.toReversed().map((l) => (
@@ -444,19 +421,6 @@ function Lines(props: {
               />
             )}
           </span>
-          {l.item.service && people.length > 0 && (
-            <PickOne
-              aria-label={`Người làm ${l.item.name}`}
-              placeholder="Ai làm?"
-              value={l.workerId ?? ''}
-              disabled={props.locked}
-              onChange={(id) => props.onWorker(l.key, id)}
-              options={[
-                ...(l.workerId ? [{ value: '', label: 'Chưa ghi' }] : []),
-                ...people.map((w) => ({ value: w.id, label: w.name })),
-              ]}
-            />
-          )}
         </li>
       ))}
     </ul>

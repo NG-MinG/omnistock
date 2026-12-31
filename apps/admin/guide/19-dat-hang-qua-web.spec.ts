@@ -8,6 +8,7 @@ test('khách đặt qua web, giao tận nơi', async ({ page, browser }) => {
   test.slow()
   const shop = await sampleShop()
   await hire(shop, 'DRIVER')
+  await shop.receive([shop.tissue, 20], [shop.beer, 48])
   await shop.api('PUT', `${shop.at}/shifts/${randomUUID()}`, {
     drawerId: shop.drawer,
     openingCash: 0,
@@ -23,7 +24,6 @@ test('khách đặt qua web, giao tận nơi', async ({ page, browser }) => {
       minTotal: 50_000,
       freeShipFrom: 300_000,
       checkStock: true,
-      booking: false,
       zones: [
         { id: randomUUID(), name: 'Dưới 3 km', fee: 15_000 },
         { id: randomUUID(), name: 'Từ 3 tới 6 km', fee: 25_000 },
@@ -50,13 +50,13 @@ test('khách đặt qua web, giao tận nơi', async ({ page, browser }) => {
 
   const guest = await phonePage(browser)
   await guest.goto(`${ORDERING}/#shop=${code}`)
-  await guest.getByRole('button', { name: 'Thêm Bún chả' }).click()
+  await guest.getByRole('button', { name: 'Thêm Khăn giấy hộp' }).click()
   await guest.getByRole('button', { name: 'Thêm Bia Hà Nội' }).click()
   await shot(guest, '19-2-khach-chon', [
-    guest.getByLabel('Số lượng Bún chả'),
-    guest.getByRole('button', { name: /^Xem 2 món đã chọn/ }),
+    guest.getByLabel('Số lượng Khăn giấy hộp'),
+    guest.getByRole('button', { name: /^Xem 2 hàng đã chọn/ }),
   ])
-  await guest.getByRole('button', { name: /^Xem 2 món đã chọn/ }).click()
+  await guest.getByRole('button', { name: /^Xem 2 hàng đã chọn/ }).click()
   await guest.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
   const form = guest.getByRole('dialog', { name: 'Đặt hàng' })
   await form.getByText('Dưới 3 km').click()
@@ -89,16 +89,6 @@ test('khách đặt qua web, giao tận nơi', async ({ page, browser }) => {
   ])
   await sheet.getByRole('button', { name: 'Nhận đơn' }).click()
   await expect(sheet).toHaveCount(0)
-  const [cooking] = await shop.api<{ id: string }[]>('GET', `${shop.at}/web-orders`)
-  const sale = await shop.api<{ lines: { id: string }[] }>(
-    'GET',
-    `${shop.at}/orders/${cooking?.id}`,
-  )
-  for (const line of sale.lines) {
-    for (const status of ['PREPARING', 'READY']) {
-      await shop.api('PUT', `${shop.at}/order-lines/${line.id}/status`, { status })
-    }
-  }
   await order.getByRole('button', { name: /^Giao đi/ }).click({ timeout: 15_000 })
   const dispatch = page.getByRole('dialog')
   await dispatch.getByRole('radio', { name: 'thu.ngan' }).check()
@@ -141,7 +131,6 @@ test('phí giao theo km', async ({ page, browser }) => {
     minTotal: 0,
     freeShipFrom: 300_000,
     checkStock: false,
-    booking: false,
     zones: [{ id: randomUUID(), name: 'Trong phường', fee: 15_000 }],
     feeBy: 'DISTANCE',
     place: {
@@ -174,8 +163,8 @@ test('phí giao theo km', async ({ page, browser }) => {
 
   const guest = await phonePage(browser)
   await guest.goto(`${ORDERING}/#shop=${code}`)
-  await guest.getByRole('button', { name: 'Thêm Bún chả' }).click()
-  await guest.getByRole('button', { name: /^Xem 1 món đã chọn/ }).click()
+  await guest.getByRole('button', { name: 'Thêm Khăn giấy hộp' }).click()
+  await guest.getByRole('button', { name: /^Xem 1 hàng đã chọn/ }).click()
   await guest.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
   const form = guest.getByRole('dialog', { name: 'Đặt hàng' })
   await form.getByLabel('Địa chỉ giao').fill('227 Nguyễn Văn Cừ')

@@ -7,7 +7,7 @@ test('bán lẻ: hàng hóa, nhiều cỡ màu, in tem, bán ở quầy, quét k
   const shop = await sampleShop()
   const retail = randomUUID()
   await shop.api('PUT', `/menu/categories/${retail}`, {
-    name: 'Hàng bán lẻ',
+    name: 'Hàng khác',
     position: 3,
     active: true,
   })
@@ -31,17 +31,16 @@ test('bán lẻ: hàng hóa, nhiều cỡ màu, in tem, bán ở quầy, quét k
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/menu`)
   const sheet = page.getByRole('dialog')
-  await act(page, 'Thêm hàng hóa')
-  await sheet.getByLabel(/^Tên (món|hàng)/).fill('Nước suối, thùng 24 chai')
+  await act(page, 'Thêm hàng')
+  await sheet.getByLabel(/^Tên hàng/).fill('Nước suối, thùng 24 chai')
   await sheet.getByLabel(/^Giá bán/).fill('210000')
-  await choose(sheet.getByLabel('Nhóm', { exact: true }), 'Hàng bán lẻ')
+  await choose(sheet.getByLabel('Nhóm', { exact: true }), 'Hàng khác')
   await sheet.getByLabel('Mã vạch').fill('8930000000031')
   await sheet.getByLabel('Đơn vị').fill('thùng')
   await choose(sheet.getByLabel('Là thùng, lốc của'), 'Nước suối 500 ml')
   await sheet.getByLabel(/^Có bao nhiêu/).fill('24')
   await sheet.getByLabel('Mã vạch').scrollIntoViewIfNeeded()
   await shot(page, '12-1-hang-hoa', [
-    sheet.getByRole('switch', { name: 'Bán nguyên món' }),
     sheet.getByLabel('Mã vạch'),
     sheet.getByLabel('Đơn vị'),
     sheet.getByLabel('Là thùng, lốc của'),
@@ -68,9 +67,9 @@ test('bán lẻ: hàng hóa, nhiều cỡ màu, in tem, bán ở quầy, quét k
   await expect(sheet).toHaveCount(0)
 
   await act(page, 'Thêm hàng nhiều cỡ, màu')
-  await sheet.getByLabel('Tên hàng').fill('Áo thun Quán Bà Lan')
+  await sheet.getByLabel('Tên hàng').fill('Áo thun cổ tròn')
   await sheet.getByLabel('Giá bán chung').fill('150000')
-  await choose(sheet.getByLabel('Nhóm', { exact: true }), 'Hàng bán lẻ')
+  await choose(sheet.getByLabel('Nhóm', { exact: true }), 'Hàng khác')
   await sheet.getByLabel('Thêm giá trị Màu').fill('Đen, Trắng,')
   await sheet.getByLabel('Thêm giá trị Cỡ').fill('M, L,')
   await sheet.getByLabel('Giá Đen, L').fill('160000')
@@ -96,11 +95,11 @@ test('bán lẻ: hàng hóa, nhiều cỡ màu, in tem, bán ở quầy, quét k
   await expect(sheet).toHaveCount(0)
 
   await act(page, 'In tem mã vạch')
-  await sheet.getByLabel('Số tem Áo thun Quán Bà Lan (Đen, M)').fill('10')
-  await sheet.getByLabel('Số tem Áo thun Quán Bà Lan (Đen, L)').fill('5')
+  await sheet.getByLabel('Số tem Áo thun cổ tròn (Đen, M)').fill('10')
+  await sheet.getByLabel('Số tem Áo thun cổ tròn (Đen, L)').fill('5')
   await shot(page, '12-4-in-tem', [
     sheet.getByRole('group', { name: 'Giấy' }),
-    sheet.getByLabel('Số tem Áo thun Quán Bà Lan (Đen, M)'),
+    sheet.getByLabel('Số tem Áo thun cổ tròn (Đen, M)'),
     sheet.getByRole('button', { name: 'In 15 tem' }),
   ])
   await page.keyboard.press('Escape')
@@ -191,8 +190,8 @@ test('bán theo cân: đặt giá một kg, cân ở quầy', async ({ page }) =
   })
   await signIn(page, 'chu.quan', `/shops/${shop.id}/menu`)
   const sheet = page.getByRole('dialog')
-  await act(page, 'Thêm hàng hóa')
-  await sheet.getByLabel(/^Tên (món|hàng)/).fill('Thịt ba chỉ')
+  await act(page, 'Thêm hàng')
+  await sheet.getByLabel(/^Tên hàng/).fill('Thịt ba chỉ')
   await choose(sheet.getByLabel('Nhóm', { exact: true }), 'Thịt')
   await sheet.getByRole('radio', { name: 'Kg' }).check()
   await sheet.getByLabel(/^Giá một kg/).fill('185000')

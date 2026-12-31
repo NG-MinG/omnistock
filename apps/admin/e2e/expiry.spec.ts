@@ -31,9 +31,9 @@ test('hạn dùng: bật theo dõi, nhập có hạn, xuất hủy hàng quá h�
   // Chưa hàng nào theo dõi thì không có gì về hạn dùng.
   await expect(page.getByRole('button', { name: /^Hạn/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Sữa tươi' }).click()
-  await page.getByRole('button', { name: 'Sửa nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Sửa vật tư' }).click()
   await page.getByRole('switch', { name: 'Theo dõi hạn dùng' }).click()
-  await page.getByRole('button', { name: 'Lưu nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Lưu vật tư' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Nhập', exact: true }).click()

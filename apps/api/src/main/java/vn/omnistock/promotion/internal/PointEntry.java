@@ -54,7 +54,7 @@ class PointEntry extends TenantEntity {
   private long points;
   private long spent;
 
-  /** Chỉ có ở bill đóng trước CRM-6; bill sau chụp từng món ở {@link PointEntryLine}. */
+  /** Chỉ có ở bill đóng trước CRM-6; bill sau chụp từng mặt hàng ở {@link PointEntryLine}. */
   private @Nullable Integer percent;
 
   private @Nullable Long minBill;
@@ -103,7 +103,7 @@ class PointEntry extends TenantEntity {
     return entry;
   }
 
-  /** Có phần chụp công thức từng món. */
+  /** Có phần chụp công thức từng mặt hàng. */
   boolean explained() {
     return minBill != null;
   }

@@ -183,7 +183,7 @@ final class StockViews {
       boolean canReceive,
       boolean canCancel) {}
 
-  /** {@code destinations}: các cửa hàng khác của quán; rỗng thì không có gì để chuyển. */
+  /** {@code destinations}: các cửa hàng khác của cửa hàng; rỗng thì không có gì để chuyển. */
   record StockTransfers(List<StockDestination> destinations, List<StockTransferView> transfers) {}
 
   private StockViews() {}

@@ -13,8 +13,8 @@ Lý do chọn công nghệ: `docs/adr/0007-nen-tang-frontend.md`. Màn hình qu�
 apps/admin       React 19 + Vite: quản trị quán, partner, nền tảng
 apps/landing     Astro, xuất HTML tĩnh: trang giới thiệu
 apps/studio      Blender và Remotion dựng ảnh, phim cho apps/landing; khóa gói riêng, ngoài workspace
-apps/storefront  React + Vite: khách quét QR gọi món; không router, không shadcn, biểu tượng lucide-react
-packages/shared  giỏ món, hình theo tên món, định dạng tiền, gọi API, bảng màu
+apps/storefront  React + Vite: khách đặt hàng qua web; không router, không shadcn, biểu tượng lucide-react
+packages/shared  giỏ hàng, hình theo tên hàng, định dạng tiền, gọi API, bảng màu
 apps/admin/src/api            client sinh từ OpenAPI, http.ts
 apps/admin/src/components/ui  thành phần shadcn/ui; màu, chữ ở src/app.css
 ```
@@ -36,7 +36,7 @@ Trong một app: `routes/` chỉ ghép màn hình; `features/<nghiệp vụ>/` c
 - Dữ liệu từ máy chủ nằm trong TanStack Query, không chép sang `useState` hay store. Bộ lọc, trang, tab nằm trên URL.
 - Đọc: tự thử lại tối đa 2 lần khi mất mạng hoặc 5xx, không thử lại 4xx.
 - Ghi: client sinh `crypto.randomUUID()` **một lần khi mở form**, giữ nguyên khi bấm lại. API là `PUT` theo UUID nên gửi lại an toàn; sinh UUID mới mỗi lần bấm sẽ tạo bản trùng.
-- Không hiện "thành công" trước khi API trả lời với tiền, đơn, ca, quyền. Cập nhật lạc quan chỉ cho việc đảo lại được, như báo hết món.
+- Không hiện "thành công" trước khi API trả lời với tiền, đơn, ca, quyền. Cập nhật lạc quan chỉ cho việc đảo lại được, như báo hết hàng.
 
 ## Đăng nhập và chọn quán
 
@@ -85,8 +85,6 @@ Chi tiết, gồm CSP đã chạy thử và cách giữ phiên: skill `frontend-
 
 | Cần | Dùng |
 |---|---|
-| Chữ có "món", "quán", "thực đơn", "cửa hàng" | `say('…')` trong `lib/wording.ts`, viết theo lời quán ăn; câu phải khác hẳn thì `sayFor(ăn uống, bán lẻ)`. Hằng cấp module thì dùng getter. Không đưa tên riêng vào `say` |
-| Ẩn hiện theo ngành | `servesFood(tenant.trade)` |
 | Phiếu nhập bên phải, hỏi khi bỏ dở | `components/editor-sheet.tsx` |
 | Quét mã vạch ở bất cứ đâu trên màn, kể cả khi bảng mã chưa tải xong | `lib/use-scanner.ts` |
 | Các ô nhập khác, khối trong phiếu | bảng "Phiếu nhập" ở `omnistock-design` |
@@ -98,7 +96,7 @@ Chi tiết, gồm CSP đã chạy thử và cách giữ phiên: skill `frontend-
 | Màn hình theo cửa hàng, có ô chọn | `features/stores/store-scope.tsx` |
 | Ô tiền | `components/money-input.tsx` |
 | Danh sách dài | `Paged`, `PagedGroups` trong `components/pager.tsx`; bảng thì `DataTable` lo sẵn |
-| Ảnh mẫu theo tên món | `lib/sample-photo.ts`, qua `FoodTile` |
+| Ảnh mẫu theo tên hàng | `lib/sample-photo.ts`, qua `FoodTile` |
 | Lưu có kiểm phiên bản | `lib/versioned-save.tsx` |
 | Đang tải, lỗi, không có quyền | `components/page-states.tsx` |
 | Báo ngay rồi trả lại khi lỗi | `useSoldOut` trong `features/menu/store-menu.tsx` |

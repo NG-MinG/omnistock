@@ -4,9 +4,9 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
-/** Cho module khác hỏi mức quán đang đặt mà không đọc bảng của tenancy. */
+/** Cho module khác hỏi mức cửa hàng đang đặt mà không đọc bảng của tenancy. */
 public interface Settings {
-  /** Mức riêng của cửa hàng, không có thì của cả quán, không có nữa thì mặc định. */
+  /** Mức riêng của cửa hàng, không có thì của cả cửa hàng, không có nữa thì mặc định. */
   InForce at(UUID storeId);
 
   /** Cho việc không thuộc cửa hàng nào, như khách và điểm. */

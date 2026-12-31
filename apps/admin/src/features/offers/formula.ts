@@ -1,7 +1,6 @@
 import type { FormulaLine, ProgramRequest, ProgramView } from '@/api/generated/api'
 import { formatDigits, formatVnd, shiftDay } from '@/lib/format'
 import { DAYS } from '@/lib/hours'
-import { say } from '@/lib/wording'
 
 const MOST_PERMILLE = 200
 /** Sau khi nhân, máy chủ không nhận mức nào quá 30%. */
@@ -184,7 +183,7 @@ function checkBoosts(rows: BoostRow[]): string | undefined {
     if (b.clock && !(b.clock.from && b.clock.to)) return `${name}: nhập đủ giờ`
     if (b.clock && b.clock.from === b.clock.to) return `${name}: hai giờ phải khác nhau`
     if (b.days.length === 0) return `${name}: chọn ít nhất một ngày trong tuần`
-    if (b.storeIds?.length === 0) return say(`${name}: chọn ít nhất một cửa hàng`)
+    if (b.storeIds?.length === 0) return `${name}: chọn ít nhất một chi nhánh`
   }
   return undefined
 }
@@ -196,7 +195,7 @@ function checkLimits(d: Draft): string | undefined {
   return share >= 1 && share <= 100 ? undefined : 'Điểm trả được từ 1 tới 100% bill'
 }
 
-/** Mức cao nhất một bill có thể được, để chủ quán thấy trước khi lưu. */
+/** Mức cao nhất một bill có thể được, để chủ cửa hàng thấy trước khi lưu. */
 export function highestText(d: Draft, today: string): string {
   if (!d.enabled) return 'Khách không tích thêm. Điểm cũ vẫn dùng được.'
   const rate = Math.max(...[...d.tiers, ...d.rates].map((r) => permilleOf(r.percent) ?? 0))
@@ -205,10 +204,10 @@ export function highestText(d: Draft, today: string): string {
   const cap = d.maxPoints
     ? `nhiều nhất ${formatDigits(d.maxPoints)} điểm mỗi bill`
     : 'không có trần'
-  return `Cao nhất ${percentText(Math.round(highest * 10) / 10)} tiền món, ${cap}.`
+  return `Cao nhất ${percentText(Math.round(highest * 10) / 10)} tiền hàng, ${cap}.`
 }
 
-/** Vì sao món được chừng ấy: "Nhóm 5%, Tết ×2". */
+/** Vì sao mặt hàng được chừng ấy: "Nhóm 5%, Tết ×2". */
 export function reasonText(l: FormulaLine, tier: string | undefined): string {
   const from = {
     TIER: tier ? `Hạng ${tier}` : 'Theo hạng',

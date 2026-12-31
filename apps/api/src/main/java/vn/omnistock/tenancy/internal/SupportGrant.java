@@ -13,7 +13,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Một lần chủ quán cho đại lý của mình vào xem (docs/specs/PAR-2). Hạn không đổi được. */
+/** Một lần chủ cửa hàng cho đại lý của mình vào xem (docs/specs/PAR-2). Hạn không đổi được. */
 @Entity
 @DynamicUpdate
 @Getter(AccessLevel.PACKAGE)

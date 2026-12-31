@@ -17,8 +17,8 @@ import vn.omnistock.tenancy.TenantContext;
 import vn.omnistock.webshop.internal.WebShop.Place;
 
 /**
- * Phiếu báo phí: chuỗi có chữ ký, không lưu ở database. Quán, cửa hàng, máy của khách và vị trí cửa
- * hàng được trộn vào chữ ký, nên đổi một trong số đó là phiếu hết dùng được.
+ * Phiếu báo phí: chuỗi có chữ ký, không lưu ở database. Cửa hàng, cửa hàng, máy của khách và vị trí
+ * cửa hàng được trộn vào chữ ký, nên đổi một trong số đó là phiếu hết dùng được.
  */
 @Component
 class DeliveryQuotes {

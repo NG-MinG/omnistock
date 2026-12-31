@@ -211,7 +211,7 @@ class StockDocumentService {
     }
   }
 
-  /** Kho và bếp chỉ thấy phiếu mình lập. */
+  /** Thủ kho chỉ thấy phiếu mình lập. */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<StockDocumentView> recent(
       CurrentUser user, UUID storeId, @Nullable UUID before, int size) {

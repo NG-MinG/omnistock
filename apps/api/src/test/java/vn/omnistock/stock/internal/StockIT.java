@@ -22,49 +22,36 @@ class StockIT extends ShopIT {
   private static final String APPROVE = "{\"approve\": true}";
   private static final String REJECT = "{\"approve\": false}";
 
-  UUID waiter;
-  UUID kitchen;
+  UUID seller;
+  UUID packer;
   UUID manager;
   UUID keeper;
   UUID beef;
   UUID beer;
-  UUID extraBeef;
   UUID pho;
-  UUID session;
   UUID order;
 
   @BeforeEach
   void phoUsesBeef() throws Exception {
-    waiter = member("WAITER", shop.store1());
-    kitchen = member("KITCHEN", shop.store1());
+    seller = member("SELLER", shop.store1());
+    packer = member("WAREHOUSE", shop.store1());
     manager = member("MANAGER", shop.store1());
     keeper = member("WAREHOUSE", shop.store1());
     beef = addStockItem("Thịt bò", "g");
     beer = addStockItem("Bia", "lon");
-    var group = UUID.randomUUID();
-    extraBeef = UUID.randomUUID();
-    ok(
-        put("/api/v1/menu/option-groups/" + group),
-        shop.owner(),
-        """
-        {"name": "Thêm", "minSelect": 0, "maxSelect": 1,
-         "options": [{"id": "%s", "name": "Thêm bò", "price": 20000}]}\
-        """
-            .formatted(extraBeef));
-    pho = addItem("Phở", 50_000, group);
-    recipe(pho, "ITEM", beef, 100, null);
-    recipe(extraBeef, "OPTION", beef, 50, null);
-    order = openTable("Bàn 1");
+    pho = addItem("Phở", 50_000);
+    recipe(pho, "ITEM", beef, 100, 0);
+    order = openOrder(seller);
   }
 
   @Test
-  void sendingToTheKitchenTakesIngredientsOnce() throws Exception {
+  void sellingTakesStockOnce() throws Exception {
     submit(keeper, "RECEIPT", null, beef, 1_000);
     var round = UUID.randomUUID();
-    ok(put(round(order, round)), waiter, lines(pho, 2, extraBeef));
-    ok(put(round(order, round)), waiter, lines(pho, 2, extraBeef));
-    assertThat(onHand(beef)).isEqualTo(700);
-    assertThat(ledgerTotal(beef)).isEqualTo(700);
+    ok(put(round(order, round)), seller, lines(pho, 2));
+    ok(put(round(order, round)), seller, lines(pho, 2));
+    assertThat(onHand(beef)).isEqualTo(800);
+    assertThat(ledgerTotal(beef)).isEqualTo(800);
   }
 
   @Test
@@ -79,49 +66,22 @@ class StockIT extends ShopIT {
   }
 
   @Test
-  void cancellingUncookedPortionsReturnsWhatWasTaken() throws Exception {
+  void cancellingReturnsWhatWasTaken() throws Exception {
     submit(keeper, "RECEIPT", null, beef, 1_000);
     send(pho, 3);
-    recipe(pho, "ITEM", beef, 999, 0); // đổi sau khi bán: không được ảnh hưởng món cũ
-    var line = lineIds(order).getFirst();
-    ok(
-        put(inStore("/orders/" + order + "/moves/" + UUID.randomUUID())),
-        waiter,
-        "{\"toOrderId\": null, \"lines\": [{\"lineId\": \"%s\", \"quantity\": 2}]}"
-            .formatted(line));
-    var bill =
-        JsonPath.<List<String>>read(read(inStore("/orders/" + order), waiter), "$.bills[*].id")
-            .stream()
-            .map(UUID::fromString)
-            .filter(b -> !b.equals(order))
-            .findFirst()
-            .orElseThrow();
-    var moved = lineIds(bill).getFirst();
-    cancel(moved, 1);
+    recipe(pho, "ITEM", beef, 999, 1); // đổi sau khi bán: không được ảnh hưởng mặt hàng cũ
+    cancel(lineIds(order).getFirst(), 1);
     assertThat(onHand(beef)).isEqualTo(800);
-    cancel(line, 1);
+    cancel(lineIds(order).getFirst(), 1);
     assertThat(onHand(beef)).isEqualTo(900);
     assertThat(number(report(), "$[0].sold")).isEqualTo(100);
     assertThat(number(report(), "$[0].writtenOff")).isZero();
   }
 
   @Test
-  void cancellingCookedFoodBecomesWaste() throws Exception {
-    submit(keeper, "RECEIPT", null, beef, 1_000);
-    send(pho, 2);
-    var line = lineIds(order).getFirst();
-    ok(put(inStore("/order-lines/" + line + "/status")), kitchen, "{\"status\": \"PREPARING\"}");
-    cancel(line, 1);
-    assertThat(onHand(beef)).isEqualTo(800);
-    assertThat(number(report(), "$[0].sold")).isEqualTo(100);
-    assertThat(number(report(), "$[0].writtenOff")).isEqualTo(100);
-    assertThat(number(report(), "$[0].received")).isEqualTo(1_000);
-  }
-
-  @Test
   void issuesWaitForSomeoneElse() throws Exception {
     submit(keeper, "RECEIPT", null, beef, 1_000);
-    for (var person : List.of(keeper, kitchen, manager)) {
+    for (var person : List.of(keeper, packer, manager)) {
       var id = UUID.randomUUID();
       assertThat(submit(person, id, "ISSUE", "SPOILED", beef, 100)).isEqualTo("PENDING");
     }
@@ -133,7 +93,7 @@ class StockIT extends ShopIT {
     var ids = JsonPath.<List<String>>read(pending, "$[*].id");
     assertThat(refusal(put(decision(ids.get(2))), manager, APPROVE)).isEqualTo("409 OWN_REQUEST");
     assertThat(status(put(decision(ids.get(0))), keeper, APPROVE)).isEqualTo(403);
-    assertThat(status(put(decision(ids.get(0))), kitchen, APPROVE)).isEqualTo(403);
+    assertThat(status(put(decision(ids.get(0))), packer, APPROVE)).isEqualTo(403);
     ok(put(decision(ids.get(0))), manager, APPROVE);
     ok(put(decision(ids.get(0))), manager, APPROVE);
     ok(put(decision(ids.get(1))), manager, REJECT);
@@ -159,8 +119,8 @@ class StockIT extends ShopIT {
   void peopleWhoCountNeverSeeTheBook() throws Exception {
     submit(shop.owner(), "RECEIPT", null, beef, 7_654_321);
     submit(keeper, "COUNT", null, beef, 7_000_000);
-    submit(kitchen, "ISSUE", "BROKEN", beef, 10);
-    for (var person : List.of(keeper, kitchen)) {
+    submit(packer, "ISSUE", "BROKEN", beef, 10);
+    for (var person : List.of(keeper, packer)) {
       for (var path : List.of("/stock", "/stock-documents")) {
         assertThat(read(inStore(path), person)).doesNotContain("7654321");
       }
@@ -215,7 +175,7 @@ class StockIT extends ShopIT {
   void balanceAlwaysEqualsTheLedger() throws Exception {
     var random = new Random(20261223);
     long expected = 0;
-    record Sold(UUID line, int quantity, boolean cooked) {}
+    record Sold(UUID line, int quantity) {}
     var sold = new ArrayList<Sold>();
     for (int step = 0; step < 45; step++) {
       int quantity = 1 + random.nextInt(4);
@@ -236,7 +196,7 @@ class StockIT extends ShopIT {
           if (!sold.isEmpty()) {
             var line = sold.remove(random.nextInt(sold.size()));
             cancel(line.line(), line.quantity());
-            expected += line.cooked() ? 0 : line.quantity() * 100L;
+            expected += line.quantity() * 100L;
           }
         }
         default -> {
@@ -244,14 +204,7 @@ class StockIT extends ShopIT {
           send(pho, quantity);
           var added = new ArrayList<>(lineIds(order));
           added.removeAll(before);
-          boolean cooked = random.nextBoolean();
-          if (cooked) {
-            ok(
-                put(inStore("/order-lines/" + added.getFirst() + "/status")),
-                kitchen,
-                "{\"status\": \"READY\"}");
-          }
-          sold.add(new Sold(added.getFirst(), quantity, cooked));
+          sold.add(new Sold(added.getFirst(), quantity));
           expected -= quantity * 100L;
         }
       }
@@ -266,15 +219,15 @@ class StockIT extends ShopIT {
   }
 
   @Test
-  void twoTablesOrderingAtOnceBothCount() throws Exception {
+  void twoOrdersAtOnceBothCount() throws Exception {
     submit(keeper, "RECEIPT", null, beef, 1_000);
-    var second = openTable("Bàn 2");
+    var second = openOrder(seller);
     assertThat(
             overlap(
                 "stock_item",
                 beef,
-                () -> status(put(round(order, UUID.randomUUID())), waiter, lines(pho, 1)),
-                () -> status(put(round(second, UUID.randomUUID())), waiter, lines(pho, 2))))
+                () -> status(put(round(order, UUID.randomUUID())), seller, lines(pho, 1)),
+                () -> status(put(round(second, UUID.randomUUID())), seller, lines(pho, 2))))
         .containsExactly(200, 200);
     assertThat(onHand(beef)).isEqualTo(700);
   }
@@ -301,21 +254,16 @@ class StockIT extends ShopIT {
   void othersCannotReachTheStock() throws Exception {
     var pending = UUID.randomUUID();
     submit(keeper, pending, "ISSUE", "LOST", beef, 5);
-    for (var person : List.of(waiter, member("CASHIER", shop.store1()))) {
+    for (var person : List.of(seller, member("CASHIER", shop.store1()))) {
       assertThat(status(get(inStore("/stock")), person, null)).isEqualTo(403);
       assertThat(
               status(
                   put(document(UUID.randomUUID())), person, documentJson("ISSUE", "LOST", beef, 1)))
           .isEqualTo(403);
     }
-    for (var kind : List.of("RECEIPT", "COUNT")) {
-      assertThat(
-              status(put(document(UUID.randomUUID())), kitchen, documentJson(kind, null, beef, 1)))
-          .isEqualTo(403);
-    }
     // Quản lý một chi nhánh không sửa phần dùng chung.
     assertThat(status(get("/api/v1/recipes"), manager, null)).isEqualTo(403);
-    for (var person : List.of(manager, keeper, kitchen)) {
+    for (var person : List.of(manager, keeper, packer)) {
       assertThat(status(put("/api/v1/stock-items/" + beef), person, itemJson("X", "g", 0)))
           .isEqualTo(403);
     }
@@ -341,7 +289,7 @@ class StockIT extends ShopIT {
             status(
                 put(branch + "/stock-documents/" + pending + "/decision"), shop.owner(), APPROVE))
         .isEqualTo(404);
-    // Dùng nguyên liệu, món của quán khác trong quán mình.
+    // Dùng vật tư, mặt hàng của cửa hàng khác trong cửa hàng mình.
     assertThat(
             status(
                 put(document(UUID.randomUUID())),
@@ -374,7 +322,7 @@ class StockIT extends ShopIT {
             status(
                 put("/api/v1/recipes/" + pho),
                 shop.owner(),
-                recipeJson("ITEM", 0, twice.formatted(beef))))
+                recipeJson("ITEM", 1, twice.formatted(beef))))
         .isEqualTo(400);
     for (var bad :
         List.of(
@@ -536,24 +484,12 @@ class StockIT extends ShopIT {
                 .single());
   }
 
-  private UUID openTable(String name) throws Exception {
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"%s\", \"position\": 0, \"active\": true}".formatted(name));
-    session = UUID.randomUUID();
-    var opened =
-        ok(put(inStore("/sessions/" + session)), waiter, "{\"tableId\": \"%s\"}".formatted(table));
-    return UUID.fromString(JsonPath.read(opened, "$.orderId"));
-  }
-
   private String round(UUID bill, UUID id) {
     return inStore("/orders/" + bill + "/rounds/" + id);
   }
 
   private void send(UUID item, int quantity) throws Exception {
-    ok(put(round(order, UUID.randomUUID())), waiter, lines(item, quantity));
+    ok(put(round(order, UUID.randomUUID())), seller, lines(item, quantity));
   }
 
   private static String lines(UUID item, int quantity, UUID... options) {
@@ -565,7 +501,7 @@ class StockIT extends ShopIT {
 
   private List<UUID> lineIds(UUID bill) throws Exception {
     return JsonPath.<List<String>>read(
-            read(inStore("/orders/" + bill), waiter), "$.lines[?(@.status!='VOIDED')].id")
+            read(inStore("/orders/" + bill), seller), "$.lines[?(@.status!='VOIDED')].id")
         .stream()
         .map(UUID::fromString)
         .toList();
@@ -575,7 +511,7 @@ class StockIT extends ShopIT {
     var request = UUID.randomUUID();
     ok(
         put(inStore("/order-lines/" + line + "/cancel-requests/" + request)),
-        waiter,
+        seller,
         "{\"quantity\": %d, \"reason\": \"CUSTOMER_CHANGED\"}".formatted(quantity));
     ok(put(inStore("/cancel-requests/" + request + "/decision")), manager, APPROVE);
   }

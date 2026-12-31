@@ -20,19 +20,13 @@ class Deposit extends VersionedEntity {
   static final String FORGOTTEN = "Đã xóa tên";
 
   /** Đã chuẩn hóa. */
-  record Content(
-      String guestName,
-      @Nullable String phone,
-      @Nullable String note,
-      @Nullable UUID bookingId,
-      long amount) {}
+  record Content(String guestName, @Nullable String phone, @Nullable String note, long amount) {}
 
   @Id private UUID id;
   private UUID storeId;
   private String guestName;
   private @Nullable String phone;
   private @Nullable String note;
-  private @Nullable UUID bookingId;
   private long amount;
   private UUID createdBy;
   private Instant createdAt;
@@ -43,14 +37,13 @@ class Deposit extends VersionedEntity {
     guestName = content.guestName();
     phone = content.phone();
     note = content.note();
-    bookingId = content.bookingId();
     amount = content.amount();
     this.createdBy = createdBy;
     createdAt = Instant.now();
   }
 
   Content content() {
-    return new Content(guestName, phone, note, bookingId, amount);
+    return new Content(guestName, phone, note, amount);
   }
 
   void forgetGuest() {

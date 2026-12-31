@@ -1,11 +1,8 @@
-import type { Buffet, StoreMenu } from '@/api/generated/api'
+import type { StoreMenu } from '@/api/generated/api'
 import { LabeledField } from '@/components/labeled-field'
 import { PickOne } from '@/components/pick-one'
 import { Input } from '@/components/ui/input'
-import { channelOf, isMarketplace, type SalesChannel, typedChannelsFor } from '@/lib/channels'
-import { servesFood } from '@/lib/wording'
-import { useTenant } from '@/session/tenant'
-import { withTickets } from './buffet'
+import { channelOf, isMarketplace, type SalesChannel, TYPED_CHANNELS } from '@/lib/channels'
 
 /** Đơn tới từ đâu: kênh, mã trên sàn, tên gọi khách. */
 export type Source = { channel: SalesChannel; code: string; guest: string }
@@ -31,11 +28,9 @@ export const sourceBody = ({ channel, code, guest }: Source) => ({
 })
 
 /**
- * Chỉ các món và tùy chọn bán ở kênh, với giá của kênh. Món chưa đặt giá kênh thì giữ giá tại quán.
- * `buffet`: vé của bàn đang gọi món; nơi khác không có vé nên không có món chỉ bán kèm vé.
+ * Chỉ các mặt hàng và tùy chọn bán ở kênh, với giá của kênh. Hàng chưa đặt giá kênh thì giữ giá tại cửa hàng.
  */
-export function menuOn(all: StoreMenu, channel: SalesChannel, buffet?: Buffet | null): StoreMenu {
-  const menu = withTickets(all, buffet)
+export function menuOn(menu: StoreMenu, channel: SalesChannel): StoreMenu {
   const sold = new Set(
     menu.categories.flatMap((c) =>
       c.items
@@ -47,7 +42,7 @@ export function menuOn(all: StoreMenu, channel: SalesChannel, buffet?: Buffet | 
     ...g,
     options: g.options.filter((o) => !o.notSoldOn.includes(channel)),
   }))
-  // Nhóm bắt buộc mà các tùy chọn của kênh đều hết thì món hết ở kênh này.
+  // Nhóm bắt buộc mà các tùy chọn của kênh đều hết thì hàng hết ở kênh này.
   const lacking = new Set(
     optionGroups
       .filter((g) => g.options.filter((o) => !o.soldOut).length < g.minSelect)
@@ -85,7 +80,6 @@ type Props = {
 }
 
 export function SourceFields({ source, onChange, locked = false, asksGuest = false }: Props) {
-  const { trade } = useTenant()
   const market = isMarketplace(source.channel)
   const guest = !market && (asksGuest || source.channel !== 'DIRECT')
   return (
@@ -94,7 +88,7 @@ export function SourceFields({ source, onChange, locked = false, asksGuest = fal
         {(c) => (
           <PickOne
             {...c}
-            options={typedChannelsFor(servesFood(trade))}
+            options={TYPED_CHANNELS}
             value={source.channel}
             disabled={locked}
             onChange={(channel) => onChange({ ...source, channel, code: '' })}
@@ -105,11 +99,7 @@ export function SourceFields({ source, onChange, locked = false, asksGuest = fal
         <LabeledField label="Mã đơn trên sàn" required>
           {(c) => (
             <Input
-              placeholder={
-                source.channel === 'GRABFOOD' || source.channel === 'SHOPEEFOOD'
-                  ? 'GF-123'
-                  : '241224ABC123'
-              }
+              placeholder="241224ABC123"
               {...c}
               value={source.code}
               maxLength={30}

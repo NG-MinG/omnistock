@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.omnistock.catalog.SalesChannel;
-import vn.omnistock.ordering.ItemsSentToKitchen;
+import vn.omnistock.ordering.ItemsSold;
 import vn.omnistock.ordering.MarketOrders;
 import vn.omnistock.ordering.internal.OrderDiscount.Terms;
 import vn.omnistock.ordering.internal.OrderDiscount.Why;
@@ -21,7 +21,7 @@ import vn.omnistock.ordering.internal.OrderEvent.Kind;
 import vn.omnistock.ordering.internal.SalesOrder.Source;
 import vn.omnistock.tenancy.CurrentUser;
 
-/** Nơi duy nhất nhận giá không lấy từ thực đơn: giá do sàn chốt (docs/specs/CHN-7, quy tắc 17). */
+/** Nơi duy nhất nhận giá không lấy từ danh mục: giá do sàn chốt (docs/specs/CHN-7, quy tắc 17). */
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
@@ -38,7 +38,7 @@ class MarketOrderBook implements MarketOrders {
   @Override
   public String open(CurrentUser user, Sale sale) {
     var order =
-        opening.withoutTable(
+        opening.open(
             user,
             sale.storeId(),
             sale.id(),
@@ -46,14 +46,14 @@ class MarketOrderBook implements MarketOrders {
             new Source(sale.channel(), sale.code()),
             null);
     order.importedBy(sale.importId(), sale.orderedAt());
-    // Bảng dòng món có khóa ngoại tới lượt gọi nên lượt phải xuống database trước.
+    // Bảng dòng mặt hàng có khóa ngoại tới lượt gọi nên lượt phải xuống database trước.
     rounds.saveAndFlush(
         new OrderRound(sale.id(), sale.id(), Sha256.hex(sale.lines().toString()), user.userId()));
     for (int i = 0; i < sale.lines().size(); i++) {
       var line = sale.lines().get(i);
       var sold =
           new OrderLine(
-              order, sale.id(), i, line.quote().at(line.unitPrice(), null), line.quantity(), null);
+              order, sale.id(), i, line.quote().at(line.unitPrice()), line.quantity(), null);
       sold.soldInsteadOf(line.quote().unitPrice());
       lines.save(sold);
     }
@@ -63,8 +63,8 @@ class MarketOrderBook implements MarketOrders {
     pricing.reprice(order);
     events.save(new OrderEvent(Kind.ROUND_SENT, user.userId(), order.id(), null, null, sale.id()));
     publisher.publishEvent(
-        new ItemsSentToKitchen(sale.storeId(), sale.id(), user.userId(), portions(sale.lines())));
-    return order.title();
+        new ItemsSold(sale.storeId(), sale.id(), user.userId(), portions(sale.lines())));
+    return order.label();
   }
 
   /** Shop đã cho khoản này trên sàn rồi, nên không xét hạn mức giảm giá của người nhập. */
@@ -82,16 +82,16 @@ class MarketOrderBook implements MarketOrders {
         new OrderEvent(Kind.DISCOUNT_APPROVED, user.userId(), order.id(), null, 0L, amount));
   }
 
-  private static List<ItemsSentToKitchen.Line> portions(List<Line> lines) {
+  private static List<ItemsSold.Line> portions(List<Line> lines) {
     return IntStream.range(0, lines.size())
         .mapToObj(i -> {
           var line = lines.get(i);
-          return new ItemsSentToKitchen.Line(
+          return new ItemsSold.Line(
               i,
               line.quote().itemId(),
               List.of(),
               line.quote().parts().stream()
-                  .map(p -> new ItemsSentToKitchen.Part(p.itemId(), p.quantity()))
+                  .map(p -> new ItemsSold.Part(p.itemId(), p.quantity()))
                   .toList(),
               line.quantity(),
               null);
@@ -111,7 +111,7 @@ class MarketOrderBook implements MarketOrders {
                         new Known(
                             o.id(),
                             o.storeId(),
-                            o.title(),
+                            o.label(),
                             o.paid() > 0 && o.refunded() >= o.paid())));
   }
 }

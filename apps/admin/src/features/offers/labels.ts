@@ -11,7 +11,6 @@ import type { Menu, VoucherSpec, VoucherViewState } from '@/api/generated/api'
 import type { Tone } from '@/components/status-pill'
 import { channelOf } from '@/lib/channels'
 import { formatDigits, formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { whenText } from './schedule-text'
 
 export const STATES: Record<VoucherViewState, { label: string; tone: Tone; icon: LucideIcon }> = {
@@ -38,10 +37,10 @@ export function placesText({ storeIds }: Limits, stores: Names): string | undefi
   const names = storeIds.map((id) => stores.get(id))
   return names.length <= 2 && names.every(Boolean)
     ? names.join(', ')
-    : `${storeIds.length} ${say('cửa hàng')}`
+    : `${storeIds.length} chi nhánh`
 }
 
-/** Trống khi giảm trên cả bill. `names` thiếu món nào thì chỉ nói số món. */
+/** Trống khi giảm trên cả bill. `names` thiếu mặt hàng nào thì chỉ nói số mặt hàng. */
 export function itemsText(
   { itemIds, categoryIds }: Pick<VoucherSpec, 'itemIds' | 'categoryIds'>,
   menu?: Names,
@@ -52,10 +51,10 @@ export function itemsText(
   if (names.length <= 2 && names.every(Boolean)) return names.join(', ')
   const count = (some: string[], what: string) =>
     some.length > 0 && `${formatDigits(some.length)} ${what}`
-  return [count(categoryIds, 'nhóm'), count(itemIds, say('món'))].filter(Boolean).join(', ')
+  return [count(categoryIds, 'nhóm'), count(itemIds, 'hàng')].filter(Boolean).join(', ')
 }
 
-/** Tên món và tên nhóm theo mã, cho {@link itemsText}. */
+/** Tên mặt hàng và tên nhóm theo mã, cho {@link itemsText}. */
 export const menuNames = ({ items, categories }: Menu): Names =>
   new Map([...items, ...categories].map((x) => [x.id, x.name]))
 

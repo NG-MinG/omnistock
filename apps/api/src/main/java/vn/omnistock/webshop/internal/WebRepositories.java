@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import vn.omnistock.customer.PhoneNumber;
 
 interface WebShopRepository extends JpaRepository<WebShop, UUID> {
   Optional<WebShop> findBySecret(String secret);
@@ -98,4 +99,10 @@ interface WebOrderRepository extends JpaRepository<WebOrder, UUID> {
       order by o.placedAt\
       """)
   List<WebOrder> findToForget(UUID storeId, Instant before, Limit limit);
+
+  /** Không có việc nền: cửa hàng còn đơn mới thì thông tin cũ còn được dọn. */
+  default void forgetOldGuests(UUID storeId, Instant before) {
+    findToForget(storeId, before, Limit.of(100))
+        .forEach(o -> o.forgetGuest(PhoneNumber.masked(o.phone())));
+  }
 }

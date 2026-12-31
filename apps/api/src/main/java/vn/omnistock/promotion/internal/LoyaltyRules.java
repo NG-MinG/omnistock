@@ -7,8 +7,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Trọn bộ công thức tích điểm của một quán (docs/specs/CRM-6). Mức tích viết bằng phần nghìn: 15 là
- * 1,5%.
+ * Trọn bộ công thức tích điểm của một cửa hàng (docs/specs/CRM-6). Mức tích viết bằng phần nghìn:
+ * 15 là 1,5%.
  *
  * @param months điểm dùng được bao lâu kể từ lúc tích
  * @param tiers xếp từ thấp lên cao, hạng đầu từ 0 đồng
@@ -23,10 +23,10 @@ record LoyaltyRules(
   /** Mua từ {@code minSpent} trong số ngày xét hạng thì tích {@code permille} phần nghìn. */
   record Tier(String name, long minSpent, int permille) {}
 
-  /** Mức riêng của đúng một món hoặc một nhóm, áp cho mọi hạng; 0 là không tích. */
+  /** Mức riêng của đúng một mặt hàng hoặc một nhóm, áp cho mọi hạng; 0 là không tích. */
   record Rate(@Nullable UUID itemId, @Nullable UUID categoryId, int permille) {
     String key() {
-      return (itemId == null ? "nhóm " : "món ") + (itemId == null ? categoryId : itemId);
+      return (itemId == null ? "nhóm " : "hàng ") + (itemId == null ? categoryId : itemId);
     }
   }
 
@@ -63,10 +63,10 @@ record LoyaltyRules(
   }
 
   /**
-   * @param minBill tiền món của bill phải từ mức này mới tích
+   * @param minBill tiền mặt hàng của bill phải từ mức này mới tích
    * @param maxPoints nhiều nhất bao nhiêu điểm mỗi bill; trống là không có trần
    * @param minUse mỗi lần dùng ít nhất bấy nhiêu điểm
-   * @param maxUsePercent điểm trả nhiều nhất bấy nhiêu phần trăm tiền món
+   * @param maxUsePercent điểm trả nhiều nhất bấy nhiêu phần trăm tiền mặt hàng
    */
   record PointLimits(long minBill, @Nullable Long maxPoints, long minUse, int maxUsePercent) {
     static final PointLimits NONE = new PointLimits(0, null, 1000, 100);

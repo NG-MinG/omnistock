@@ -1,4 +1,4 @@
-/** Phần thực đơn mà giỏ món cần. Thực đơn của nhân viên và của khách đều khớp. */
+/** Phần danh sách hàng mà giỏ mặt hàng cần. Danh sách hàng của nhân viên và của khách đều khớp. */
 type Option = { id: string; name: string; price: number; soldOut: boolean; shortOfStock?: boolean }
 type OptionGroup = {
   id: string
@@ -10,7 +10,7 @@ type OptionGroup = {
 type Item = {
   id: string
   name: string
-  /** Món bán theo cân thì là giá một kg, một mét, một lít. */
+  /** Mặt hàng bán theo cân thì là giá một kg, một mét, một lít. */
   price: number
   optionGroupIds: string[]
   measure?: 'KILOGRAM' | 'METER' | 'LITER' | null
@@ -23,7 +23,6 @@ type RoundItem = {
   quantity: number
   measured?: number
   note?: string
-  workerId?: string
 }
 
 export type CartLine = {
@@ -40,24 +39,17 @@ export type CartLine = {
   group?: string
   /** Giá đã hứa trong báo giá. */
   quoted?: boolean
-  /** Người làm dịch vụ này. Hai người cùng làm một dịch vụ thì là hai dòng. */
-  workerId?: string
 }
 
-/** Món gọi quá mức này là gõ nhầm. */
+/** Mặt hàng gọi quá mức này là gõ nhầm. */
 const MOST_PORTIONS = 999
 /** Gạch, vít bán ở quầy hàng nghìn một lần. */
 export const MOST_GOODS = 99_999
 
 const keyOf = (line: Omit<CartLine, 'key'>) =>
-  [
-    line.item.id,
-    ...line.options.map((o) => o.id).sort(),
-    line.note.trim(),
-    ...(line.workerId ? [line.workerId] : []),
-  ].join('|')
+  [line.item.id, ...line.options.map((o) => o.id).sort(), line.note.trim()].join('|')
 
-/** Cùng món, cùng tùy chọn, cùng ghi chú thì cộng dồn. Mỗi lần cân thì luôn là một dòng riêng. */
+/** Cùng mặt hàng, cùng tùy chọn, cùng ghi chú thì cộng dồn. Mỗi lần cân thì luôn là một dòng riêng. */
 export function addToCart(
   cart: CartLine[],
   line: Omit<CartLine, 'key'>,
@@ -88,27 +80,7 @@ export const changeQuantity = (
 export const replaceLine = (cart: CartLine[], key: string, line: Omit<CartLine, 'key'>) =>
   cart.map((l) => (l.key === key ? { ...line, key } : l))
 
-/** Ghi người làm; trùng với dòng đã có của người đó thì dồn lại. */
-export function workedBy(
-  cart: CartLine[],
-  key: string,
-  workerId: string,
-  most = MOST_PORTIONS,
-): CartLine[] {
-  const line = cart.find((l) => l.key === key)
-  if (!line) return cart
-  const { workerId: _, ...rest } = line
-  const next = { ...rest, ...(workerId && { workerId }) }
-  const to = keyOf(next)
-  if (to === key) return cart
-  const same = cart.find((l) => l.key === to)
-  if (!same) return cart.map((l) => (l.key === key ? { ...next, key: to } : l))
-  return cart
-    .filter((l) => l.key !== key)
-    .map((l) => (l.key === to ? { ...l, quantity: Math.min(most, l.quantity + line.quantity) } : l))
-}
-
-/** Số phần, hoặc số lần cân, của từng món trong giỏ. */
+/** Số phần, hoặc số lần cân, của từng mặt hàng trong giỏ. */
 export function countsOf(cart: CartLine[]): Map<string, number> {
   const counts = new Map<string, number>()
   for (const l of cart) counts.set(l.item.id, (counts.get(l.item.id) ?? 0) + l.quantity)
@@ -132,7 +104,6 @@ export const toRound = (cart: CartLine[]): RoundItem[] =>
     quantity: l.quantity,
     ...(l.measured && { measured: l.measured }),
     ...(l.note && { note: l.note }),
-    ...(l.workerId && { workerId: l.workerId }),
   }))
 
 export const groupsOf = (menu: Menu, item: Item) =>

@@ -11,7 +11,6 @@ const shop = (id: string, name: string): MyTenant => ({
   denied: [],
   suspended: false,
   planState: 'NONE',
-  trade: 'FOOD',
   dayClosesAt: 4,
 })
 const all = [

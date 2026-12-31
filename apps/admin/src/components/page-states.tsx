@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isUnreachable } from '@/lib/connection'
 import { errorText, needsSecondFactor } from '@/lib/form'
-import { say } from '@/lib/wording'
 import { signIn } from '@/session/session'
 
 type MessageProps = {
@@ -126,22 +125,18 @@ export function NotFoundPage() {
   )
 }
 
-/** Không nêu lý do: người đang đọc có thể là kẻ chiếm tài khoản của quán (TEN-5). */
+/** Không nêu lý do: người đang đọc có thể là kẻ chiếm tài khoản của cửa hàng (TEN-5). */
 export const SUSPENDED = {
   icon: Lock,
-  get title() {
-    return say('Quán đang tạm khóa')
-  },
-  get detail() {
-    return say('Liên hệ Omnistock để mở lại. Đơn, tiền và kho của quán vẫn còn nguyên.')
-  },
+  title: 'Cửa hàng đang tạm khóa',
+  detail: 'Liên hệ Omnistock để mở lại. Đơn, tiền và kho của cửa hàng vẫn còn nguyên.',
 }
 
 export const NoAccess = () => (
   <Message
     icon={Lock}
     title="Bạn không có quyền xem phần này"
-    detail={say('Cần dùng phần này thì nhờ chủ quán đổi vai trò cho bạn.')}
+    detail="Cần dùng phần này thì nhờ chủ cửa hàng đổi vai trò cho bạn."
   />
 )
 
@@ -183,7 +178,7 @@ export function LoadError({ error, retry }: { error: unknown; retry: () => void 
     )
   }
   if (needsSecondFactor(error)) {
-    // Vừa được giao vai trò chủ quán trong lúc đang làm.
+    // Vừa được giao vai trò chủ cửa hàng trong lúc đang làm.
     return (
       <div className="mx-auto flex max-w-md flex-col gap-3 px-4 py-16">
         <h2 className="font-medium text-lg">Cần xác thực hai lớp</h2>

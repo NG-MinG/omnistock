@@ -76,15 +76,15 @@ class ConfigVersionIT extends ConfigIT {
   void aRefusedSaveLeavesNothingAndManyLevelsAreOneVersion() throws Exception {
     var bad =
         """
-        {"changes": [{"name": "EXPIRY_SOON", "value": 14}, {"name": "KITCHEN_UNDO", "value": 16}]}\
+        {"changes": [{"name": "EXPIRY_SOON", "value": 14}, {"name": "SUPPLIER_DUE_SOON", "value": 31}]}\
         """;
     assertThat(refusal(put(SETTINGS), shop.owner(), bad)).isEqualTo("409 SETTING_OUT_OF_RANGE");
     assertThat(versions()).isZero();
-    ok(put(SETTINGS), shop.owner(), bad.replace("16", "9"));
+    ok(put(SETTINGS), shop.owner(), bad.replace("31", "9"));
     var kept = history("");
     assertThat(strings(kept, "$.versions[*].id")).hasSize(1);
     assertThat(strings(kept, "$.versions[0].changes[*].field"))
-        .containsExactly("EXPIRY_SOON", "KITCHEN_UNDO");
+        .containsExactly("EXPIRY_SOON", "SUPPLIER_DUE_SOON");
     assertThat(strings(kept, "$.versions[0].changes[*].from")).containsExactly(null, null);
     assertThat(strings(kept, "$.versions[0].changes[*].to")).containsExactly("14", "9");
   }
@@ -112,22 +112,22 @@ class ConfigVersionIT extends ConfigIT {
       }
     }
     assertThat(audited("CONFIG_RESTORED")).isEqualTo(2L * ConfigKey.withHistory().size());
-    assertThat(audited("SERVICE_CHARGE_CHANGED")).isEqualTo(3);
+    assertThat(audited("DISCOUNT_POLICY_CHANGED")).isEqualTo(3);
   }
 
   /** AC5. */
   @Test
   void resendingNeverRestoresTwice() throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 5}");
-    var version = latest(ConfigKey.SERVICE_CHARGE);
+    ok(put(inStore("/discount-policy")), shop.owner(), limits(5, 60));
+    var version = latest(ConfigKey.DISCOUNT_LIMITS);
     var id = UUID.randomUUID();
     var body = restoring(version, stamp(version));
     ok(put(restore(id)), shop.owner(), body);
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 7}");
+    ok(put(inStore("/discount-policy")), shop.owner(), limits(7, 60));
     ok(put(restore(id)), shop.owner(), body);
-    assertThat(read(inStore("/service-charge"), shop.owner())).contains("7");
+    assertThat(read(inStore("/discount-policy"), shop.owner())).contains("7");
     assertThat(versions()).isEqualTo(3);
-    var other = restoring(latest(ConfigKey.SERVICE_CHARGE), stamp(version));
+    var other = restoring(latest(ConfigKey.DISCOUNT_LIMITS), stamp(version));
     assertThat(refusal(put(restore(id)), shop.owner(), other)).isEqualTo("409 RESTORE_REUSED");
   }
 
@@ -148,7 +148,7 @@ class ConfigVersionIT extends ConfigIT {
   @Test
   void onlyOneOfTwoAtTheSameTimeWins() throws Exception {
     ok(put(SETTINGS), shop.owner(), level(shop.store1(), "EXPIRY_SOON", 14));
-    ok(put(SETTINGS), shop.owner(), level(shop.store1(), "KITCHEN_UNDO", 9));
+    ok(put(SETTINGS), shop.owner(), level(shop.store1(), "SUPPLIER_DUE_SOON", 9));
     var both = strings(history(""), "$.versions[*].id").stream().map(UUID::fromString).toList();
     var results =
         overlapWhileHeld(
@@ -184,12 +184,12 @@ class ConfigVersionIT extends ConfigIT {
   void aLevelLeftOutStaysAsItIs() throws Exception {
     var both =
         """
-        {"changes": [{"name": "EXPIRY_SOON", "value": 14}, {"name": "KITCHEN_UNDO", "value": 9}]}\
+        {"changes": [{"name": "EXPIRY_SOON", "value": 14}, {"name": "SUPPLIER_DUE_SOON", "value": 9}]}\
         """;
     ok(put(SETTINGS), shop.owner(), both);
-    restoreNow(latest(ConfigKey.LEVELS), "KITCHEN_UNDO");
+    restoreNow(latest(ConfigKey.LEVELS), "SUPPLIER_DUE_SOON");
     assertThat(strings(read(SETTINGS, shop.owner()), "$[?(@.shop != null)].name"))
-        .containsExactly("KITCHEN_UNDO");
+        .containsExactly("SUPPLIER_DUE_SOON");
   }
 
   /** AC8. */
@@ -204,15 +204,16 @@ class ConfigVersionIT extends ConfigIT {
                     """
                     insert into config_version
                       (tenant_id, id, part, before, after, cause, actor_id, changed_at)
-                    values (?, ?, 'LEVELS', '{"values": {"KITCHEN_UNDO": 99, "LONG_GONE": 1,
+                    values (?, ?, 'LEVELS', '{"values": {"SUPPLIER_DUE_SOON": 99, "LONG_GONE": 1,
                       "CREDIT_TERM": 20}}', '{"values": {}}', 'EDIT', ?, now())\
                     """)
                 .params(shop.id(), old, shop.owner())
                 .update());
-    assertThat(strings(difference(old), "$.skipped")).containsExactly("KITCHEN_UNDO", "LONG_GONE");
+    assertThat(strings(difference(old), "$.skipped"))
+        .containsExactly("LONG_GONE", "SUPPLIER_DUE_SOON");
     var id = UUID.randomUUID();
     var done = ok(put(restore(id)), shop.owner(), restoring(old, stamp(old)));
-    assertThat(strings(done, "$.skipped")).containsExactly("KITCHEN_UNDO", "LONG_GONE");
+    assertThat(strings(done, "$.skipped")).containsExactly("LONG_GONE", "SUPPLIER_DUE_SOON");
     assertThat(strings(read(SETTINGS, shop.owner()), "$[?(@.shop != null)].name"))
         .containsExactly("CREDIT_TERM");
   }
@@ -221,17 +222,13 @@ class ConfigVersionIT extends ConfigIT {
   @Test
   void theWebShopNeverOpensItself() throws Exception {
     var path = inStore("/web-shop");
-    ok(
-        put(path),
-        shop.owner(),
-        webShop(true, 45, null).replace("\"booking\": false", "\"booking\": true"));
+    ok(put(path), shop.owner(), webShop(true, 45, null));
     var open = read(path, shop.owner());
     ok(put(path), shop.owner(), webShop(false, 20, 0));
     restoreNow(latest(ConfigKey.WEB_SHOP));
     var now = read(path, shop.owner());
     assertThat(number(now, "$.settings.leadMinutes")).isEqualTo(45);
     assertThat(JsonPath.<Boolean>read(now, "$.settings.accepting")).isFalse();
-    assertThat(JsonPath.<Boolean>read(now, "$.settings.booking")).isFalse();
     assertThat(JsonPath.<String>read(now, "$.code")).isEqualTo(JsonPath.read(open, "$.code"));
   }
 
@@ -262,30 +259,13 @@ class ConfigVersionIT extends ConfigIT {
         .isEqualTo("409 WEB_SHOP_NO_WAY");
   }
 
-  /** AC10. */
-  @Test
-  void anOpenBillKeepsItsCharge() throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 5}");
-    addTable(shop.store1(), "Bàn 1");
-    var table = JsonPath.<String>read(at(shop.store1(), "/tables"), "$[0].id");
-    var opened =
-        ok(
-            put(inStore("/sessions/" + UUID.randomUUID())),
-            shop.owner(),
-            "{\"tableId\": \"%s\"}".formatted(table));
-    var order = JsonPath.<String>read(opened, "$.orderId");
-    restoreNow(latest(ConfigKey.SERVICE_CHARGE));
-    assertThat(number(read(inStore("/orders/" + order), shop.owner()), "$.servicePercent"))
-        .isEqualTo(5);
-  }
-
   /** AC11. */
   @Test
   void onlyTheOwnerOfThisShopLooksOrRestores() throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 5}");
-    var version = latest(ConfigKey.SERVICE_CHARGE);
+    ok(put(inStore("/discount-policy")), shop.owner(), limits(5, 60));
+    var version = latest(ConfigKey.DISCOUNT_LIMITS);
     var body = restoring(version, stamp(version));
-    for (var role : List.of("MANAGER", "CASHIER", "WAITER")) {
+    for (var role : List.of("MANAGER", "CASHIER", "SELLER")) {
       var person = member(role, shop.store1(), shop.store2());
       assertThat(status(get("/api/v1/config-versions"), person, null)).isEqualTo(403);
       assertThat(status(get("/api/v1/config-versions/" + version + "/difference"), person, null))
@@ -308,7 +288,7 @@ class ConfigVersionIT extends ConfigIT {
   /** AC12. */
   @Test
   void theDatabaseKeepsHistoryAsItWas() throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 5}");
+    ok(put(inStore("/discount-policy")), shop.owner(), limits(5, 60));
     for (var sql :
         List.of(
             "update config_version set cause = 'COPY'",
@@ -331,8 +311,8 @@ class ConfigVersionIT extends ConfigIT {
                             """
                             insert into config_version (tenant_id, id, store_id, part, before,
                               after, cause, actor_id, changed_at)
-                            values (?, ?, ?, 'SERVICE_CHARGE', '{"percent": 0}',
-                              '{"percent": 5}', 'EDIT', ?, now())\
+                            values (?, ?, ?, 'DISCOUNT_LIMITS', '{}',
+                              '{"cashierPercent": 5}', 'EDIT', ?, now())\
                             """)
                         .params(shop.id(), UUID.randomUUID(), theirs.store1(), shop.owner())
                         .update()))
@@ -343,11 +323,11 @@ class ConfigVersionIT extends ConfigIT {
   /** AC13. */
   @Test
   void theListIsPagedAndCostsTheSameHoweverLong() throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 1}");
+    ok(put(inStore("/discount-policy")), shop.owner(), limits(1, 60));
     read("/api/v1/config-versions", shop.owner());
     var one = statementsFor(() -> read("/api/v1/config-versions", shop.owner()));
     for (int percent = 2; percent <= 30; percent++) {
-      ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": " + percent + "}");
+      ok(put(inStore("/discount-policy")), shop.owner(), limits(percent, 60));
     }
     for (int unit : List.of(500, 1000, 0)) {
       ok(put(inStore("/cash-rounding")), shop.owner(), "{\"unit\": " + unit + "}");

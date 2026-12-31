@@ -109,7 +109,7 @@ export function PickDialog(props: Props) {
         </fieldset>
       ))}
       {!plain && (
-        <LabeledField label="Ghi chú cho bếp" hint="Ví dụ: ít đá, không hành">
+        <LabeledField label="Ghi chú" hint="Ví dụ: gói quà, tháo mác giá">
           {(c) => (
             <Input
               placeholder="Ví dụ: ít cay, không hành"

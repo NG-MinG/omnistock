@@ -2,7 +2,7 @@
 
 ## 1. Sản phẩm
 
-Omnistock là phần mềm quản lý bán hàng dạng dịch vụ (SaaS) cho cửa hàng bán lẻ và quán ăn uống tại Việt Nam. Điểm khác biệt là sự yên tâm về tiền: chốt ngày tự đối soát, chống thất thoát, biết lãi từng món ([09](09-giai-phap-nghiep-vu.md)). Một cửa hàng dùng một hệ thống cho cả quầy, bàn, đặt hàng online và các kênh Shopee, TikTok Shop, Zalo, Facebook, với chung hàng hóa, tồn kho, đơn hàng và sổ tiền.
+Omnistock là phần mềm quản lý bán hàng dạng dịch vụ (SaaS) cho cửa hàng bán lẻ và shop bán đa kênh tại Việt Nam. Điểm khác biệt là sự yên tâm về tiền: chốt ngày tự đối soát, chống thất thoát, biết lãi từng mặt hàng ([09](09-giai-phap-nghiep-vu.md)). Một cửa hàng dùng một hệ thống cho cả quầy, đặt hàng online và các kênh Shopee, TikTok Shop, Zalo, Facebook, với chung hàng hóa, tồn kho, đơn hàng và sổ tiền.
 
 ### Mô hình tổ chức
 
@@ -12,7 +12,7 @@ Nền tảng Omnistock
     └── Tenant (chủ kinh doanh, 1 mã số thuế)
         └── Brand (thương hiệu)
             └── Store (cửa hàng, chi nhánh)
-                └── Kho, quầy thu ngân, khu vực, bàn, bếp
+                └── Kho, quầy thu ngân
 ```
 
 - **Tenant** là ranh giới dữ liệu và ranh giới pháp lý. Chuỗi nhượng quyền có mã số thuế riêng thì mỗi bên nhận quyền là một tenant.
@@ -28,11 +28,10 @@ Nền tảng Omnistock
 | Chủ kinh doanh | Xem doanh thu, duyệt việc bất thường, cấu hình | Điện thoại, web |
 | Quản lý cửa hàng | Ca, nhân viên, kho, duyệt hủy/giảm giá | Web, POS |
 | Thu ngân | Bán, thu tiền, đóng ca | POS |
-| Phục vụ | Mở bàn, gọi món, chuyển bàn | POS cầm tay |
-| Bếp/bar | Nhận món, báo xong, báo hết món | Màn hình bếp (KDS) |
+| Bán hàng | Lập đơn, xử lý đơn web, không thu tiền | Điện thoại, POS |
 | Kho/đóng gói | Nhập, xuất, kiểm kê, đóng đơn sàn | Web, điện thoại |
 | Tài xế | Giao đơn được phân, báo đã giao, nộp tiền thu hộ | Điện thoại |
-| Khách | Quét QR gọi món, đặt online, tích điểm | Web, Zalo Mini App |
+| Khách | Đặt online, tích điểm, tự điền hóa đơn | Web, Zalo Mini App |
 | Partner | Tạo và hỗ trợ tenant, xem hoa hồng | Web |
 | Vận hành nền tảng | Hỗ trợ, gói cước, rủi ro | Web nội bộ |
 
@@ -49,7 +48,7 @@ Cột "GĐ" là giai đoạn trong [lộ trình](06-lo-trinh.md).
 | TEN-5 | Nhập dữ liệu ban đầu từ file mẫu; chế độ tập huấn | P1, đã nhập được thực đơn (CAT-7), tồn, giá vốn, nợ nhà cung cấp (INV-8), khách và nợ cũ (CRM-1); tập huấn đã có ([đặc tả](specs/TEN-5-tap-huan.md)) |
 | TEN-6 | Logo của quán; địa chỉ, số điện thoại từng cửa hàng; hiện trên phiếu tạm tính và trang khách | P1, đã có |
 | TEN-7 | Ảnh nhân viên, chỉ người quản lý họ xem được | P2, đã có |
-| TEN-8 | Ngành hàng: 11 ngành cụ thể thuộc ba nhóm; đổi câu chữ, mục hiện sẵn, màn mở đầu, nút thêm mới | P1, đã có ([đặc tả](specs/TEN-8-nganh-hang.md)) |
+| TEN-8 | Ngành hàng: 6 ngành; đổi mục hiện sẵn, gợi ý lúc mở cửa hàng | P1, đã có ([đặc tả](specs/TEN-8-nganh-hang.md)) |
 | TEN-9 | Thiết lập: mức nghiệp vụ, phần đang dùng, giờ chốt ngày, đặt chung cả quán hoặc riêng từng cửa hàng | P1, đã có ([đặc tả](specs/TEN-9-cau-hinh.md)) |
 | TEN-11 | Vai trò riêng: gộp nhiều việc cho một người, bật tắt từng việc | P1, đã có ([đặc tả](specs/TEN-11-vai-tro-rieng.md)) |
 | TEN-12 | Nhịp làm việc khi quán đông, ít người | P0, đã có ([đặc tả](specs/TEN-12-nhip-lam-viec.md)) |
@@ -61,10 +60,10 @@ Cột "GĐ" là giai đoạn trong [lộ trình](06-lo-trinh.md).
 | TEN-18 | Lịch sử cấu hình, trả về bản trước | P1, đã làm 29/12/2026 ([TEN-18](specs/TEN-18-lich-su-cau-hinh.md)) |
 | TEN-10 | Lý do riêng của quán: hủy, giảm giá, trả hàng, xuất kho, chi tiền | P2, đã có ([đặc tả](specs/TEN-10-ly-do-rieng.md)) |
 | TEN-4 | Gói cước, hạn mức, khóa mềm khi quá hạn (vẫn xem và xuất được dữ liệu) | P2, đã có ([đặc tả](specs/TEN-4-goi-cuoc.md)); thu tiền thuê bao tự động chưa |
-| **CAT: hàng hóa và thực đơn** | | |
+| **CAT: hàng hóa** | | |
 | CAT-1 | Sản phẩm, biến thể (size, màu), mã vạch, đơn vị quy đổi | P1, đã có |
-| CAT-2 | Món, topping/tùy chọn có min-max | P1 |
-| CAT-6 | Combo, thực đơn theo giờ | P2, đã có |
+| CAT-2 | Tùy chọn có min-max, chỉ gắn vào combo | P1, đã có |
+| CAT-6 | Combo, giờ bán của combo | P2, đã có |
 | CAT-7 | Nhập nhóm, món, hàng hóa từ bảng Excel, CSV; xem trước, không đổi món đã có | P1, đã có |
 | CAT-8 | Giá theo lịch: giờ vàng, thứ trong tuần, khoảng ngày; giảm, tăng theo phần trăm hay số tiền, hoặc đồng giá | P2, đã có ([đặc tả](specs/CAT-8-gia-theo-lich.md)) |
 | CAT-9 | Dịch vụ: bán như hàng hóa, không có tồn, trả thì không có gì về kho | P2, đã có ([đặc tả](specs/CAT-9-dich-vu.md)) |
@@ -89,32 +88,18 @@ Cột "GĐ" là giai đoạn trong [lộ trình](06-lo-trinh.md).
 | INV-12 | Số lô nhà sản xuất, đơn vị nhiều bậc | P3, đã có ([đặc tả](specs/INV-12-so-lo-va-don-vi-nhieu-bac.md)); không biết khách nào mua lô nào |
 | **ORD: đơn hàng** | | |
 | ORD-9 | Báo giá, giao một đơn nhiều lần | P2, đã có ([đặc tả](specs/ORD-9-bao-gia-giao-nhieu-lan.md)). Tổng nợ theo công trình: chưa |
-| ORD-1 | Một mô hình đơn cho mọi kênh, giữ nguyên giá và thuế tại lúc bán | P1, đã có tại bàn và mang đi |
-| ORD-2 | Hủy, trả, hoàn tiền một phần; mỗi việc là bản ghi mới, có lý do và người duyệt | P1 |
+| ORD-1 | Một mô hình đơn cho mọi kênh, giữ nguyên giá và thuế tại lúc bán | P1, đã có |
+| ORD-2 | Hủy, trả, hoàn tiền một phần; mỗi việc là bản ghi mới, có lý do và người duyệt | P1, đã có ([hủy hàng](specs/ORD-2-huy-hang.md)) |
 | ORD-3 | Web đặt hàng riêng của cửa hàng: giao tận nơi, đến lấy, hẹn giờ | P2, đã có; chỉ trả tiền mặt |
 | ORD-4 | POS vẫn bán được khi mất mạng, đồng bộ lại không trùng đơn | P1 |
 | ORD-6 | Trả hàng theo đơn gốc; đổi hàng: trả và bán mới trong một thao tác | P3, đã có |
 | ORD-7 | Giảm giá toàn đơn, tặng món: hạn mức theo vai trò, vượt mức thì có người duyệt | P1 |
 | ORD-8 | Tìm đơn theo món, mã vạch, serial khi khách mất bill | P3, đã có |
 | ORD-5 | Phí giao theo khu vực, giao cho tài xế của quán, tài xế cập nhật trạng thái | P2, đã có; [phí theo km](specs/ORD-5-phi-giao-theo-km.md) đã viết xong, chờ khóa bản đồ |
-| **DIN: bán tại bàn** | | |
-| DIN-1 | Sơ đồ bàn; mở, chuyển, gộp, tách bàn; tách hóa đơn | P1 |
-| DIN-2 | Quét QR tại bàn để xem thực đơn, gọi món, gọi phục vụ, xin thanh toán | P1 |
-| DIN-3 | Chuyển món tới đúng bếp/bar, màn hình bếp, in phiếu | P1, đã có trên màn hình; in phiếu chờ P0-12 |
-| DIN-5 | Phí dịch vụ, phụ thu bàn, tính tiền phòng, bàn theo giờ, món tặng có lý do | P1, đã có |
-| DIN-6 | Giá phòng, bàn theo khung giờ, thứ, ngày lễ; tự chia khi khách ngồi vắt qua lúc đổi giá | P2, đã có ([đặc tả](specs/DIN-6-gia-gio-theo-lich.md)) |
-| DIN-7 | Số khách mỗi bàn, tiền bình quân mỗi khách | P2, đã có ([đặc tả](specs/DIN-7-so-khach-moi-ban.md)) |
-| DIN-9 | Vé buffet: món theo vé, đối chiếu số vé với số khách, giờ ăn | P2, đã có đợt 1 ([đặc tả](specs/DIN-9-ve-buffet.md)) |
-| DIN-10 | Buffet đợt 2: giới hạn số phần theo đầu người, phụ thu đồ thừa, giá vốn mỗi khách | P2, chưa có đặc tả |
-| DIN-4 | Đặt bàn trước, có thể đặt cọc | P3, đã có, gồm khách tự đặt qua web và tiền cọc |
-| **SVC: dịch vụ** | | |
-| SVC-1 | Lịch hẹn theo người làm | P2, đã có ([đặc tả](specs/SVC-1-lich-hen.md)) |
-| SVC-2 | Người làm dịch vụ, hoa hồng | P2, đã có ([đặc tả](specs/SVC-2-nguoi-lam-hoa-hong.md)) |
-| SVC-4 | Mức hoa hồng theo dịch vụ, chốt hoa hồng, ngày nghỉ của thợ | P2, đã có ([đặc tả](specs/SVC-4-tra-hoa-hong-ngay-nghi.md)) |
-| SVC-3 | Thẻ nhiều buổi trả trước | Chờ kế toán, xem [11](11-nghiep-vu-da-nganh.md) |
 | **CHN: đa kênh** | | |
 | CHN-0 | Ghi tay đơn của sàn và mạng xã hội; sàn thu hộ, sàn còn nợ, đối soát | P2, đã có |
 | CHN-7 | Nhập đơn từ file Shopee, TikTok Shop xuất ra, trong lúc chờ sàn duyệt API | P2, [đặc tả](specs/CHN-7-nhap-don-tu-file-san.md) đã làm xong; **chưa thử với file thật của sàn**, chờ người review từng dòng |
+| CHN-9 | Bán qua Facebook, Zalo khi chưa nối API: đường dẫn theo nơi đăng và theo món, thẻ xem trước, nhân viên nhập đơn từ tin nhắn, tin soạn sẵn | P2, [đặc tả](specs/CHN-9-ban-qua-chat.md) đã làm xong; **chưa thử trên Facebook, Zalo thật**, chờ người review |
 | CHN-1 | Kết nối gian hàng Shopee, TikTok Shop bằng ủy quyền chính thức | P4 |
 | CHN-2 | Ghép SKU nội bộ với SKU sàn; đẩy tồn và giá | P4 |
 | CHN-3 | Kéo đơn, cập nhật trạng thái, in phiếu giao, xử lý hủy/trả | P4 |
@@ -137,8 +122,8 @@ Cột "GĐ" là giai đoạn trong [lộ trình](06-lo-trinh.md).
 | EIN-4 | Sổ doanh thu theo kênh, tách phần sàn đã khấu trừ thuế | P4 |
 | EIN-5 | Cộng doanh thu mọi kênh, nhắc khi đạt 80% mức chủ quán đặt | P2, đã có ([đặc tả](specs/EIN-5-doanh-thu-ca-nam.md)); con số ngưỡng của luật chờ L5 |
 | **PRN: in ấn** | | |
-| PRN-1 | Chín loại phiếu in, mẫu in theo cửa hàng, sổ phiếu đã in, in lại có đánh dấu | P1, đã làm, chờ người review ([PRN-1](specs/PRN-1-quan-ly-phieu-in.md)) |
-| PRN-2 | In thẳng ra máy in nhiệt, tự in phiếu bếp | P1, chờ máy thật (P0-12) |
+| PRN-1 | Các loại phiếu in, mẫu in theo cửa hàng, sổ phiếu đã in, in lại có đánh dấu | P1, đã làm, chờ người review ([PRN-1](specs/PRN-1-quan-ly-phieu-in.md)) |
+| PRN-2 | In thẳng ra máy in nhiệt | P1, chờ máy thật (P0-12) |
 | PRN-3 | Tùy chỉnh bố cục phiếu đưa khách, chèn biến, xem trước | P1, đã làm, chờ người review ([PRN-3](specs/PRN-3-tuy-chinh-mau-in.md)) |
 | **CRM: khách hàng** | | |
 | CRM-1 | Hồ sơ khách theo từng tenant, đồng ý xử lý dữ liệu, quyền xem/xóa | P2, đã có ([đặc tả](specs/PAY-5-khach-no.md)); câu chữ xin đồng ý chờ luật sư |
@@ -166,20 +151,22 @@ Các con số quy mô là **giả định để thiết kế**, cần thay bằn
 
 | Nhóm | Mục tiêu |
 |---|---|
-| Quy mô năm đầu | 1.000 cửa hàng, 300 đơn/cửa hàng/ngày. Dồn 30% vào 2 giờ trưa thì trung bình khoảng 12 đơn/giây; thiết kế và thử tải ở 100 đơn/giây |
-| Tốc độ | API bán hàng p95 < 300 ms; món từ QR tới bếp < 2 giây; quét mã vạch trên POS < 100 ms (đọc dữ liệu tại máy) |
+| Quy mô năm đầu | 1.000 cửa hàng, 300 đơn/cửa hàng/ngày. Dồn 30% vào 2 giờ đông nhất thì trung bình khoảng 12 đơn/giây; thiết kế và thử tải ở 100 đơn/giây |
+| Tốc độ | API bán hàng p95 < 300 ms; quét mã vạch trên POS < 100 ms (đọc dữ liệu tại máy) |
 | Sẵn sàng | 99,9%/tháng cho luồng bán hàng; mất mạng vẫn bán được tối thiểu 24 giờ |
 | Mất dữ liệu | RPO ≤ 5 phút, RTO ≤ 1 giờ; diễn tập khôi phục hằng tháng |
 | Đúng tiền | Số nguyên VND, không dùng số thực; lệch đối soát phải giải thích được 100% |
 | Cách ly | Không có truy vấn nào trả dữ liệu tenant khác, có kiểm thử tự động chặn merge |
-| Dễ dùng | Thu ngân mới tạo được đơn sau 15 phút hướng dẫn; khách quét QR không phải cài app hay đăng nhập |
+| Dễ dùng | Thu ngân mới tạo được đơn sau 15 phút hướng dẫn; khách đặt qua web không phải cài app hay đăng nhập |
 | Dữ liệu | Lưu tại Việt Nam; tenant xuất được toàn bộ dữ liệu của mình |
 
 ## 4. Luồng chính
 
 Trạng thái đơn, cách tính tiền, hủy/hoàn, ca, kho và phân quyền theo [08 Nghiệp vụ chuẩn](08-nghiep-vu-chuan.md).
 
-**Gọi món tại bàn.** Khách quét QR → hệ thống kiểm tra bàn đang mở → khách chọn món → lượt gọi đầu tiên chờ nhân viên xác nhận, các lượt sau vào thẳng bếp → bếp báo xong → khách xin thanh toán → QR động đúng số tiền → ngân hàng báo có → đóng bàn → phát hành hóa đơn.
+**Bán ở quầy.** Thu ngân quét mã → máy chủ tính giá, giảm giá → thu tiền vào ca → trừ kho, đóng đơn → in bill, phát hành hóa đơn.
+
+**Đơn web.** Khách đặt → hàng được giữ → cửa hàng nhận, soạn, trừ kho → tài xế hoặc hãng giao → thu tiền → đóng đơn.
 
 **Đơn sàn.** Sàn gửi webhook → lưu nguyên bản, trả lời ngay → worker gọi API sàn lấy chi tiết → tạo đơn nội bộ, giữ hàng → đẩy tồn mới sang các kênh còn lại → đóng gói → sàn báo giao xong → đối soát tiền.
 
@@ -188,7 +175,7 @@ Trạng thái đơn, cách tính tiền, hủy/hoàn, ca, kho và phân quyền 
 - Sàn/ứng dụng chung gom nhiều cửa hàng của nhiều chủ: kéo theo nghĩa vụ của nền tảng trung gian, xem [04](04-phap-ly-tuan-thu.md#2-omnistock-là-ai-theo-luật-thương-mại-điện-tử).
 - Giữ tiền hộ cửa hàng (ví, chia tiền): cần giấy phép trung gian thanh toán.
 - Kế toán đầy đủ, tính lương; chỉ xuất dữ liệu.
-- GrabFood, ShopeeFood, BeFood: chỉ làm khi có thỏa thuận API đối tác. Không cào dữ liệu hay giả lập ứng dụng.
+- Bàn, bếp, đặt bàn, lịch hẹn, ứng dụng giao đồ ăn: đã bỏ, xem [ADR-0015](adr/0015-chi-ban-le-da-kenh.md).
 
 ## 6. Câu hỏi cần bạn quyết
 

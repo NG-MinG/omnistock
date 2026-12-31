@@ -268,7 +268,7 @@ class PointBook {
             .toList());
     var today = entries.earnedOn(customerId, event.storeId(), today());
     if (today.bills() >= settings.at(event.storeId()).count(Setting.ALERT_POINTS_OFTEN_BILLS)) {
-      // Dòng nhật ký giữ khóa của cả quán, nên hai bill cùng lúc không tạo hai cảnh báo.
+      // Dòng nhật ký giữ khóa của cả cửa hàng, nên hai bill cùng lúc không tạo hai cảnh báo.
       audit.record(
           event.closedBy(),
           "POINTS_EARNED_OFTEN",

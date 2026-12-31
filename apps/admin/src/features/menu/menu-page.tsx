@@ -3,7 +3,6 @@ import { useId } from 'react'
 import { useListStores } from '@/api/generated/api'
 import { LoadError, LoadingPage, Message } from '@/components/page-states'
 import { PickOne } from '@/components/pick-one'
-import { say } from '@/lib/wording'
 import { InShell } from '@/session/shell-slot'
 import { editsMenu, useTenant } from '@/session/tenant'
 import { SharedMenu } from './shared-menu'
@@ -11,8 +10,7 @@ import { StoreMenuView } from './store-menu'
 
 export type MenuSearch = {
   store?: string
-  /** Vé buffet chỉ khai ở thực đơn chung. */
-  view?: 'options' | 'buffets'
+  view?: 'options'
   q?: string
   filter?: string
 }
@@ -23,7 +21,7 @@ export type MenuView = {
   onSearch: (change: (now: MenuSearch) => MenuSearch, replace?: boolean) => Promise<void>
 }
 
-/** Hai góc nhìn: thực đơn chung để sửa, và thực đơn đang bán ở từng cửa hàng. */
+/** Hai góc nhìn: hàng hóa chung để sửa, và hàng đang bán ở từng cửa hàng. */
 export function MenuPage(view: MenuView) {
   const mayEdit = editsMenu(useTenant())
   const stores = useListStores()
@@ -49,7 +47,7 @@ export function MenuPage(view: MenuView) {
           )
         }
         options={[
-          ...(mayEdit ? [{ value: '', label: say('Thực đơn chung'), icon: BookOpen }] : []),
+          ...(mayEdit ? [{ value: '', label: 'Hàng hóa chung', icon: BookOpen }] : []),
           ...stores.data.map((s) => ({ value: s.id, label: s.name, icon: Store })),
         ]}
       />
@@ -65,8 +63,8 @@ export function MenuPage(view: MenuView) {
         <StoreMenuView key={store.id} {...view} store={store} />
       ) : (
         <Message
-          title={say('Không có cửa hàng này')}
-          detail={say('Đường dẫn sai, hoặc bạn không được giao cửa hàng này.')}
+          title="Không có chi nhánh này"
+          detail="Đường dẫn sai, hoặc bạn không được giao chi nhánh này."
         />
       )}
     </>

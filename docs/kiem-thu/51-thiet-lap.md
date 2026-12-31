@@ -1,6 +1,6 @@
 # 51. Thiết lập theo quán, theo cửa hàng
 
-**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-9](../specs/TEN-9-cau-hinh.md), [DIN-1](../specs/DIN-1-ban-don-huy-mon.md) · **Cách dùng:** [hướng dẫn 23](../huong-dan/23-thiet-lap.md) · **Kết luận: đạt 12 tiêu chí, chờ người đọc từng dòng (mức Đỏ)**
+**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-9](../specs/TEN-9-cau-hinh.md), [ORD-2](../specs/ORD-2-huy-hang.md) · **Cách dùng:** [hướng dẫn 23](../huong-dan/23-thiet-lap.md) · **Kết luận: đạt 12 tiêu chí, chờ người đọc từng dòng (mức Đỏ)**
 
 ## Quy trình
 Chủ quán đặt mức chung → đặt riêng cho cửa hàng nếu khác → máy áp cho việc xảy ra từ lúc lưu → nhật ký ghi ai đổi, từ bao nhiêu thành bao nhiêu.

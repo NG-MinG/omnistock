@@ -50,8 +50,8 @@ class CommissionService {
   record PartnerPayoutView(UUID id, long amount, String reference, Instant createdAt) {}
 
   /**
-   * @param waiting chưa trả được: còn giữ, quán chưa bán, quán bị khóa
-   * @param clawBack đã trả nhưng quán được hoàn tiền, trừ vào lần trả tới
+   * @param waiting chưa trả được: còn giữ, cửa hàng chưa bán, cửa hàng bị khóa
+   * @param clawBack đã trả nhưng cửa hàng được hoàn tiền, trừ vào lần trả tới
    * @param payable số phải chuyển lúc này
    * @param paid tổng đã chuyển
    */

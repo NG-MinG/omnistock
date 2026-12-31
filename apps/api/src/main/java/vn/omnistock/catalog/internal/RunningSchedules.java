@@ -35,7 +35,7 @@ final class RunningSchedules {
             .toList();
   }
 
-  /** {@code online}: khách không mua tại quán. */
+  /** {@code online}: khách không mua tại cửa hàng. */
   Priced price(long usual, UUID categoryId, boolean online) {
     return running.stream()
         .filter(s -> !online || s.online())
@@ -56,7 +56,7 @@ final class RunningSchedules {
     return fixed == null ? moved(usual, schedule) : fixed;
   }
 
-  /** Đồng giá không làm món đang rẻ hơn đắt lên. */
+  /** Đồng giá không làm mặt hàng đang rẻ hơn đắt lên. */
   static long itemPrice(long usual, PriceScheduleView schedule) {
     var fixed = schedule.fixedPrice();
     return fixed == null ? moved(usual, schedule) : Math.min(usual, fixed);
@@ -69,7 +69,7 @@ final class RunningSchedules {
     }
     long amount = Objects.requireNonNull(schedule.amount());
     long price = usual + amount;
-    // Bớt quá 90% thì giữ giá thường, để món rẻ không thành cho không.
+    // Bớt quá 90% thì giữ giá thường, để mặt hàng rẻ không thành cho không.
     return usual == 0 || price * 10 < usual ? usual : Math.min(Menu.MAX_PRICE, price);
   }
 

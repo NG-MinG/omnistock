@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -51,11 +52,9 @@ class PlanIT extends ShopIT {
         List.of(
             "/api/v1/menu/items/" + item,
             "/api/v1/stores/" + UUID.randomUUID(),
-            inStore("/sessions/" + UUID.randomUUID()),
             inStore("/counter-sales/" + UUID.randomUUID()),
             inStore("/orders/" + UUID.randomUUID() + "/rounds/" + UUID.randomUUID()),
-            inStore("/stock-documents/" + UUID.randomUUID()),
-            inStore("/bookings/" + UUID.randomUUID()))) {
+            inStore("/stock-documents/" + UUID.randomUUID()))) {
       assertThat(refusal(put(path), shop.owner(), "{}")).as(path).isEqualTo("403 PLAN_EXPIRED");
     }
     assertThat(refusal(post("/api/v1/invitations"), shop.owner(), "{}"))
@@ -100,7 +99,7 @@ class PlanIT extends ShopIT {
             .map(p -> p.replaceAll("\\{\\w+}", "x"))
             .toList();
     var open = writes.stream().filter(p -> !PlanLock.blocksStaff(writing(p))).toList();
-    // Đổi số này là đổi điều quán làm được khi quá hạn: xem lại TEN-4 trước.
+    // Đổi số này là đổi điều cửa hàng làm được khi quá hạn: xem lại TEN-4 trước.
     assertThat(open).hasSizeGreaterThan(40);
     assertThat(PlanLock.allowedPaths())
         .allSatisfy(pattern -> assertThat(open).anyMatch(p -> p.matches(regex(pattern))));
@@ -109,13 +108,25 @@ class PlanIT extends ShopIT {
 
   @Test
   void guestsMayLookButNotOrder() throws Exception {
-    var code = UUID.randomUUID();
-    var table = tableCode(code);
+    var item = addItem("Áo", 50_000);
+    var code = shopCode();
     plan(LOCKED);
-    assertThat(guest(get("/api/v1/public/menu"), table).getStatus()).isEqualTo(200);
-    var sent = guest(put("/api/v1/public/rounds/" + UUID.randomUUID()), table);
+    assertThat(guest(get("/api/v1/public/shop"), code).getStatus()).isEqualTo(200);
+    var sent =
+        guest(
+            put("/api/v1/public/shop/orders/" + UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name": "Lan", "phone": "0901234567", "total": 50000,
+                     "lines": [{"itemId": "%s", "optionIds": [], "quantity": 1}]}\
+                    """
+                        .formatted(item)),
+            code);
+    assertThat(sent.getContentAsString(StandardCharsets.UTF_8))
+        .contains("SHOP_PAUSED")
+        .doesNotContain("hết hạn");
     assertThat(sent.getStatus()).isEqualTo(409);
-    assertThat(sent.getContentAsString()).contains("SHOP_PAUSED").doesNotContain("hết hạn");
   }
 
   @Test
@@ -279,23 +290,22 @@ class PlanIT extends ShopIT {
         .formatted(item);
   }
 
-  private String tableCode(UUID table) throws Exception {
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"name\": \"Bàn 1\", \"area\": \"A\", \"position\": 0, \"active\": true}");
-    var made = ok(put(inStore("/tables/" + table + "/qr-code")), shop.owner(), "{}");
+  private String shopCode() throws Exception {
+    var made =
+        ok(
+            put(inStore("/web-shop")),
+            shop.owner(),
+            """
+            {"accepting": true, "opensAt": 0, "closesAt": 1440, "pickup": true, "delivery": false,
+             "leadMinutes": 0, "minTotal": 0, "checkStock": false, "zones": [], "feeBy": "ZONE",
+             "distanceFees": []}\
+            """);
     return JsonPath.read(made, "$.code");
   }
 
   private MockHttpServletResponse guest(MockHttpServletRequestBuilder request, String code)
       throws Exception {
-    return mvc.perform(
-            request
-                .header("X-Table-Code", code)
-                .header("X-Guest-Key", "k".repeat(32))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{}"))
+    return mvc.perform(request.header("X-Shop-Code", code).header("X-Guest-Key", "k".repeat(32)))
         .andReturn()
         .getResponse();
   }

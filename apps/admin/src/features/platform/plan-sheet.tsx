@@ -43,7 +43,7 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 
-/** Ghi một lần quán đóng tiền thuê Omnistock, và xem các lần trước (docs/specs/TEN-4). */
+/** Ghi một lần cửa hàng đóng tiền thuê Omnistock, và xem các lần trước (docs/specs/TEN-4). */
 export function PlanSheet({ tenant, onClose }: { tenant: PlatformTenant; onClose: () => void }) {
   const terms = useListPlanTerms(tenant.id, { query: { refetchOnMount: 'always' } })
   // Chờ gói đang dùng rồi mới hiện phiếu, để điền sẵn đúng số.
@@ -196,7 +196,7 @@ function PlanForm({ tenant, terms, onClose }: FormProps) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(
               [
-                ['maxStores', 'Số cửa hàng', '3'],
+                ['maxStores', 'Số chi nhánh', '3'],
                 ['maxStaff', 'Số nhân viên', '20'],
               ] as const
             ).map(([name, label, example]) => (

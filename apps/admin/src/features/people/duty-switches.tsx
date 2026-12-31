@@ -1,30 +1,26 @@
 import { Collapsible } from '@base-ui/react/collapsible'
 import { ChevronDown } from 'lucide-react'
 import { useId } from 'react'
-import type { MyTenantRole, MyTenantTrade } from '@/api/generated/api'
+import type { MyTenantRole } from '@/api/generated/api'
 import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
 import { heldBackBy, type Right, withDependents } from '@/session/rights'
-import { AREA_NAMES, AREAS, type Area, type Duty, duties } from './rights'
+import { AREA_NAMES, AREAS, type Area, DUTIES, type Duty } from './rights'
 
 type Switchable = Duty & { right: Right }
 const DECIDES: Right[] = ['CANCEL_DECIDE', 'DISCOUNT_DECIDE', 'MONEY_DECIDE', 'STOCK_DECIDE']
 
-const inArea = (all: Record<Area, Duty[]>, area: Area, jobs: readonly MyTenantRole[]) =>
-  all[area].filter(
+const inArea = (area: Area, jobs: readonly MyTenantRole[]) =>
+  DUTIES[area].filter(
     (d): d is Switchable => d.right !== undefined && jobs.some((j) => d.levels[j] !== 'no'),
   )
 
 /** Mọi việc tắt được của các việc gốc này. */
-export function dutiesOf(trade: MyTenantTrade, jobs: readonly MyTenantRole[]) {
-  const all = duties(trade)
-  return AREAS.flatMap((a) => inArea(all, a, jobs))
-}
+export const dutiesOf = (jobs: readonly MyTenantRole[]) => AREAS.flatMap((a) => inArea(a, jobs))
 
 type Props = {
-  trade: MyTenantTrade
   jobs: readonly MyTenantRole[]
   denied: readonly Right[]
   onChange: (denied: Right[]) => void
@@ -32,11 +28,10 @@ type Props = {
 }
 
 /** Từng việc một công tắc, gom thành nhóm gập lại để phiếu không dài. */
-export function DutySwitches({ trade, jobs, denied, onChange, error }: Props) {
-  const all = duties(trade)
+export function DutySwitches({ jobs, denied, onChange, error }: Props) {
   const off = withDependents(denied)
   const labels = new Map(
-    Object.values(all)
+    Object.values(DUTIES)
       .flat()
       .map((d) => [d.right, d.label]),
   )
@@ -52,7 +47,7 @@ export function DutySwitches({ trade, jobs, denied, onChange, error }: Props) {
         </div>
       )}
       <div className="divide-y">
-        {AREAS.map((area) => ({ area, list: inArea(all, area, jobs) }))
+        {AREAS.map((area) => ({ area, list: inArea(area, jobs) }))
           .filter(({ list }) => list.length > 0)
           .map(({ area, list }) => {
             const on = list.filter((d) => !off.includes(d.right)).length
@@ -125,7 +120,7 @@ function DutySwitch(props: {
   const note = needs
     ? `Cần bật “${needs}” trước`
     : !on && DECIDES.includes(duty.right)
-      ? 'Chỉ còn chủ quán và quản lý khác duyệt'
+      ? 'Chỉ còn chủ cửa hàng và quản lý khác duyệt'
       : duty.note
   return (
     <Field orientation="horizontal" className="min-h-12 gap-4 py-2">

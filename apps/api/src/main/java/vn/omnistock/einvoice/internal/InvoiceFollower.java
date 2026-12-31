@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.omnistock.customer.CustomerErased;
 import vn.omnistock.ordering.OrderClosed;
-import vn.omnistock.ordering.OrderMerged;
 import vn.omnistock.ordering.Orders;
 
 /** Yêu cầu đi theo đơn của nó. Chạy trong transaction của đơn, đơn đang bị khóa. */
@@ -28,19 +27,6 @@ class InvoiceFollower {
             r.ready(total);
           } else {
             r.cancel(event.closedBy(), event.completed() ? "Đơn không thu tiền" : "Đơn đã hủy");
-          }
-        });
-  }
-
-  @EventListener
-  public void on(OrderMerged event) {
-    requests
-        .findCurrent(event.orderId())
-        .ifPresent(r -> {
-          if (requests.findCurrent(event.intoId()).isPresent()) {
-            r.cancel(event.by(), "Bill đã dồn sang bill có yêu cầu khác");
-          } else {
-            r.moveTo(event.intoId(), orders.lockSale(event.storeId(), event.intoId()).day());
           }
         });
   }

@@ -44,7 +44,7 @@ describe('nhập khách từ bảng', () => {
 
   it('quản lý không nhập được nợ cũ', () => {
     const plan = read('An\t0912000111\t50000\nBình\t0912000112\t', false)
-    expect(plan.wrong).toMatchObject([{ line: 1, why: 'Chỉ chủ quán ghi được nợ cũ' }])
+    expect(plan.wrong).toMatchObject([{ line: 1, why: 'Chỉ chủ cửa hàng ghi được nợ cũ' }])
     expect(plan.customers).toHaveLength(1)
   })
 

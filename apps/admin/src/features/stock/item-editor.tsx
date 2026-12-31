@@ -23,7 +23,6 @@ import { toast } from '@/components/ui/toast'
 import { UnitInput } from '@/components/unit-input'
 import { entryUnits, formatQuantity, parseQuantity } from '@/lib/quantity'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say } from '@/lib/wording'
 
 /** Đơn vị đếm hay gặp ở kho, chỉ để gợi ý. */
 const UNITS = ['cái', 'lon', 'chai', 'gói', 'hộp', 'quả', 'bó', 'túi']
@@ -129,8 +128,8 @@ export function StockItemEditor({ store, id, original, onClose, onAgain }: Props
   })
   return (
     <EditorSheet
-      title={original ? original.name : say('Thêm nguyên liệu')}
-      submitLabel={say('Lưu nguyên liệu')}
+      title={original ? original.name : 'Thêm vật tư'}
+      submitLabel="Lưu vật tư"
       dirty={isDirty || !!photo.picked}
       saving={isSubmitting}
       onSubmit={form.handleSubmit((values) => submit(values))}
@@ -141,7 +140,7 @@ export function StockItemEditor({ store, id, original, onClose, onAgain }: Props
       <FormSection>
         <LabeledField label="Tên" required error={errors.name?.message}>
           {(c) => (
-            <Input placeholder="Thịt bò" {...c} autoComplete="off" {...form.register('name')} />
+            <Input placeholder="Hạt điều" {...c} autoComplete="off" {...form.register('name')} />
           )}
         </LabeledField>
         {!original && (

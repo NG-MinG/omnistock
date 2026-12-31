@@ -19,7 +19,7 @@ class LogoService {
   private final TenantRepository tenants;
   private final AuditLog audit;
 
-  /** Ảnh của quán khác hay không có thật thì khóa ngoại ghép từ chối. */
+  /** Ảnh của cửa hàng khác hay không có thật thì khóa ngoại ghép từ chối. */
   @Transactional
   public void change(CurrentUser user, @Nullable UUID photoId) {
     user.require(Role.OWNER);

@@ -68,8 +68,8 @@ final class PurchasingViews {
       Instant createdAt) {}
 
   /**
-   * Lãi gộp ước tính. {@code profit} = bán được − hoàn tiền − tiền món chưa biết giá vốn − giá vốn
-   * + {@code returnedCost}, giá vốn của hàng khách trả mà bán lại được.
+   * Lãi gộp ước tính. {@code profit} = bán được − hoàn tiền − tiền mặt hàng chưa biết giá vốn − giá
+   * vốn + {@code returnedCost}, giá vốn của hàng khách trả mà bán lại được.
    */
   record MarginReport(
       long sales,
@@ -78,25 +78,18 @@ final class PurchasingViews {
       long cost,
       long returnedCost,
       long profit,
-      @Nullable TicketCost inTicket,
       List<MarginRow> items) {}
 
   /**
-   * Mọi món theo vé buffet trong kỳ, gộp một dòng (docs/specs/DIN-9). {@code cost} đã nằm trong giá
-   * vốn chung; {@code unknown}: số phần chưa biết giá vốn, chưa cộng vào đó.
-   */
-  record TicketCost(long quantity, long cost, long unknown) {}
-
-  /**
-   * Món đã bán trong kỳ, hoặc chưa bán nhưng đã có định lượng.
+   * Mặt hàng đã bán trong kỳ, hoặc chưa bán nhưng đã có định lượng.
    *
    * @param name tên lúc bán gần nhất; trống khi chưa bán
-   * @param amount tiền món trước giảm giá cả đơn, không gồm món tặng
+   * @param amount tiền mặt hàng trước giảm giá cả đơn, không gồm mặt hàng tặng
    * @param portionCost giá vốn bình quân mỗi phần của những phần đã bán trong kỳ
    * @param earlierCost cùng số đó ở kỳ liền trước
    * @param costNow giá vốn mỗi phần nếu bán lúc này
-   * @param measure món bán theo cân thì mọi giá vốn là cho một kg, mét, lít; {@code measured} là
-   *     tổng số cân đã bán và tặng
+   * @param measure mặt hàng bán theo cân thì mọi giá vốn là cho một kg, mét, lít; {@code measured}
+   *     là tổng số cân đã bán và tặng
    */
   record MarginRow(
       UUID itemId,

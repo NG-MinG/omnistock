@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  type BookingView,
   type DepositView,
   putDeposit,
   putDepositKept,
@@ -14,22 +13,21 @@ import { MoneyInput } from '@/components/money-input'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { formatVnd } from '@/lib/format'
-import { sayFor } from '@/lib/wording'
 import { NeedShift } from './need-shift'
 
 type Base = { store: StoreView; onClose: () => void }
 
-export function TakeDeposit({ store, booking, onClose }: Base & { booking?: BookingView }) {
+export function TakeDeposit({ store, onClose }: Base) {
   const shift = useGetMyShift(store.id)
   const [id] = useState(() => crypto.randomUUID())
-  const [guestName, setGuestName] = useState(booking?.guestName ?? '')
-  const [phone, setPhone] = useState(booking?.phone ?? '')
+  const [guestName, setGuestName] = useState('')
+  const [phone, setPhone] = useState('')
   const [amount, setAmount] = useState<number | null>(null)
   const [note, setNote] = useState('')
   if (shift.data && !shift.data.shift) return <NeedShift store={store} onClose={onClose} />
   return (
     <ActionDialog
-      title={booking ? `Nhận cọc của ${booking.guestName}` : 'Nhận cọc'}
+      title="Nhận cọc"
       description="Cho khách xem lại số tiền trước khi bấm. Tiền cọc chưa tính vào doanh thu."
       submitLabel={amount ? `Đã nhận ${formatVnd(amount)} tiền mặt` : 'Nhận cọc'}
       onClose={onClose}
@@ -41,46 +39,41 @@ export function TakeDeposit({ store, booking, onClose }: Base & { booking?: Book
           phone: phone || null,
           amount,
           note: note || null,
-          bookingId: booking?.id ?? null,
         })
         toast.add({ type: 'success', title: `Đã nhận cọc ${formatVnd(amount)}` })
         return undefined
       }}
     >
-      {!booking && (
-        <>
-          <LabeledField label="Tên khách" required>
-            {(c) => (
-              <Input
-                placeholder="Ví dụ: Chị Lan"
-                {...c}
-                value={guestName}
-                maxLength={60}
-                onChange={(e) => setGuestName(e.target.value)}
-              />
-            )}
-          </LabeledField>
-          <LabeledField label="Số điện thoại">
-            {(c) => (
-              <Input
-                placeholder="0901 234 567"
-                {...c}
-                type="tel"
-                value={phone}
-                maxLength={20}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            )}
-          </LabeledField>
-        </>
-      )}
+      <LabeledField label="Tên khách" required>
+        {(c) => (
+          <Input
+            placeholder="Ví dụ: Chị Lan"
+            {...c}
+            value={guestName}
+            maxLength={60}
+            onChange={(e) => setGuestName(e.target.value)}
+          />
+        )}
+      </LabeledField>
+      <LabeledField label="Số điện thoại">
+        {(c) => (
+          <Input
+            placeholder="0901 234 567"
+            {...c}
+            type="tel"
+            value={phone}
+            maxLength={20}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        )}
+      </LabeledField>
       <LabeledField label="Tiền cọc" required>
         {(c) => <MoneyInput {...c} value={amount} onChange={setAmount} />}
       </LabeledField>
       <LabeledField label="Cọc cho việc gì">
         {(c) => (
           <Input
-            placeholder={sayFor('Ví dụ: tiệc 20 người', 'Ví dụ: đặt bánh sinh nhật')}
+            placeholder="Ví dụ: đặt tủ lạnh, giao thứ Bảy"
             {...c}
             value={note}
             maxLength={200}

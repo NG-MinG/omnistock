@@ -6,7 +6,7 @@ MVN := ./mvnw -B -ntp
 JDK25 := $(firstword $(foreach d,$(JAVA_HOME) $(wildcard /opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home /opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home /usr/lib/jvm/*25* $(HOME)/.sdkman/candidates/java/25* $(HOME)/Library/Java/JavaVirtualMachines/*25*/Contents/Home),$(if $(shell grep -s 'JAVA_VERSION="25' $(d)/release),$(d))))
 export JAVA_HOME := $(or $(JDK25),$(JAVA_HOME))
 
-.PHONY: help up up-all down run test verify format smoke audit-check load token otp image scan web web-guest web-check web-api e2e preview guide demo db-fresh run-test e2e-aside guide-aside
+.PHONY: help up up-all down run start stop restart update status logs test verify format smoke audit-check load token otp image scan web web-guest web-check web-api e2e preview guide demo db-fresh run-test e2e-aside guide-aside
 
 help: ## Danh sách lệnh
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -26,9 +26,32 @@ LOCAL_ENV := $(CURDIR)/.env.local
 run: ## Chạy API ở localhost:8080 (tài liệu: /swagger-ui.html); khóa riêng đặt ở .env.local
 	cd apps/api && ../../infra/local/run-api.sh "$(LOCAL_ENV)" $(MVN) spring-boot:run
 
+start: ## Bật API chạy ngầm, đóng terminal vẫn sống; bật luôn PostgreSQL, Keycloak nếu chưa có
+	@$(MAKE) --no-print-directory up
+	@cd apps/api && ../../infra/local/api.sh start ../../infra/local/run-api.sh "$(LOCAL_ENV)" $(MVN) spring-boot:run
+
+stop: ## Tắt API; PostgreSQL, Keycloak vẫn chạy (tắt hết: make stop down)
+	@infra/local/api.sh stop
+
+restart: ## Tắt rồi bật lại API
+	@$(MAKE) --no-print-directory stop
+	@$(MAKE) --no-print-directory start
+
+# Mỗi bước một lượt make riêng để dùng ngay Makefile và kịch bản vừa tải về.
+update: ## Lấy code mới nhất của nhánh đang đứng rồi chạy lại API
+	git pull --ff-only
+	@$(MAKE) --no-print-directory restart
+
+status: ## API và các dịch vụ có đang chạy không
+	@infra/local/api.sh status
+	@$(COMPOSE) ps --format 'table {{.Service}}\t{{.Status}}'
+
+logs: ## Xem log của API chạy ngầm; Ctrl+C để thoát, API vẫn chạy
+	@infra/local/api.sh logs
+
 run-test: ## API thứ hai ở localhost:8090, database riêng cho test; chạy cạnh `make run` được
 	@infra/local/test-db.sh
-	cd apps/api && SERVER_PORT=8090 DB_URL=jdbc:postgresql://localhost:5433/omnistock_test $(FAKE_MAP) $(MVN) spring-boot:run
+	cd apps/api && SERVER_PORT=8090 DB_URL=jdbc:postgresql://localhost:5443/omnistock_test ORDER_ORIGIN=http://localhost:5174 $(FAKE_MAP) $(MVN) spring-boot:run
 
 # Bản đồ giả do test trình duyệt tự mở (apps/admin/e2e/fake-map.ts); không gọi TrackAsia thật.
 FAKE_MAP = MAPS_ENDPOINT=http://localhost:8097 MAPS_KEY=local-only MAPS_QUOTE_SECRET=local-only-local-only-local-only-local-only
@@ -52,7 +75,7 @@ format: ## Tự định dạng code
 smoke: ## Đi hết một luồng thật qua Keycloak; cần `make up` và `make run`
 	infra/local/smoke.sh
 
-demo: ## Mỗi lĩnh vực một quán mẫu có sẵn bảy ngày bán; cần `make up` và `make run`
+demo: ## Mỗi ngành một cửa hàng mẫu có sẵn bảy ngày bán; cần `make up` và `make run`
 	node infra/local/demo.ts
 
 db-fresh: ## Thay database máy dev bằng bản trống, bản cũ được đổi tên chứ không xóa; tắt API trước
@@ -73,7 +96,7 @@ otp: ## In mã hai lớp của tài khoản thử: make otp U=van.hanh
 web: ## Chạy web quản trị ở localhost:5173; cần `make up` và `make run`
 	pnpm install --frozen-lockfile && pnpm --filter @omnistock/admin dev
 
-web-guest: ## Chạy trang khách gọi món ở localhost:5174; mở bằng mã lấy ở mục Mã QR gọi món
+web-guest: ## Chạy trang khách đặt hàng ở localhost:5174; mở bằng đường dẫn lấy ở mục Đơn web
 	pnpm install --frozen-lockfile && pnpm --filter @omnistock/storefront dev
 
 web-check: ## Kiểm web như CI: định dạng, kiểu, test, build

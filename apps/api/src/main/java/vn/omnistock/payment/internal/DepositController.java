@@ -32,14 +32,12 @@ class DepositController {
       @NotBlank @Size(max = 60) String guestName,
       @Size(max = 20) @Nullable String phone,
       @Size(max = 200) @Nullable String note,
-      @Nullable UUID bookingId,
       @NotNull @Min(1) @Max(MOST) Long amount) {
     Deposit.Content content() {
       return new Deposit.Content(
           guestName.strip(),
           PhoneNumber.of(phone),
           note == null || note.isBlank() ? null : note.strip(),
-          bookingId,
           amount);
     }
   }
@@ -52,11 +50,6 @@ class DepositController {
   @GetMapping
   List<DepositView> listDeposits(CurrentUser user, @PathVariable UUID storeId) {
     return deposits.list(user, storeId);
-  }
-
-  @GetMapping("/bookings")
-  List<UUID> listBookingsWithDeposit(CurrentUser user, @PathVariable UUID storeId) {
-    return deposits.bookingsWithDeposit(user, storeId);
   }
 
   @PutMapping("/{id}")

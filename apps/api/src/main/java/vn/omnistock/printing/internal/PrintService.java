@@ -41,32 +41,23 @@ class PrintService {
   private final AuditLog audit;
 
   @Transactional
-  public PrintView print(
-      CurrentUser user,
-      UUID storeId,
-      UUID id,
-      PrintKind kind,
-      UUID documentId,
-      @Nullable String part) {
-    if (part != null && kind != PrintKind.KITCHEN) {
-      throw BusinessException.invalid("NO_PART", "Chỉ phiếu bếp mới chia theo khu");
-    }
+  public PrintView print(CurrentUser user, UUID storeId, UUID id, PrintKind kind, UUID documentId) {
     entries.lockDocument(documentId);
     var sent = entries.findById(id);
     if (sent.isPresent()) {
       stores.requireAccess(user, storeId);
-      if (!sent.get().sameAs(storeId, kind, documentId, part, user.userId())) {
+      if (!sent.get().sameAs(storeId, kind, documentId, user.userId())) {
         throw BusinessException.conflict("PRINT_REUSED", "Mã này đã dùng cho lần in khác");
       }
       return views(List.of(sent.get())).getFirst();
     }
-    var printed = source(kind).print(user, storeId, kind, documentId, part);
+    var printed = source(kind).print(user, storeId, kind, documentId);
     var counted = printed.number();
-    int number = counted == null ? entries.lastNumber(kind, documentId, part) + 1 : counted;
+    int number = counted == null ? entries.lastNumber(kind, documentId) + 1 : counted;
     var entry =
         entries.saveAndFlush(
             new PrintEntry(
-                id, storeId, kind, documentId, printed.orderId(), part, number, user.userId()));
+                id, storeId, kind, documentId, printed.orderId(), number, user.userId()));
     if (number > 1) {
       audit.record(
           user.userId(),
@@ -136,7 +127,6 @@ class PrintService {
               e.kind(),
               e.documentId(),
               e.orderId(),
-              e.part(),
               document.title(),
               document.day(),
               e.number(),

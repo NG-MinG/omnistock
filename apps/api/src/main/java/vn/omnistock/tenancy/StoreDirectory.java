@@ -11,7 +11,7 @@ public interface StoreDirectory {
 
   boolean canAccessAll(CurrentUser user);
 
-  /** Tên mọi cửa hàng của quán. */
+  /** Tên mọi cửa hàng của cửa hàng. */
   Map<UUID, String> names();
 
   /** Nơi gọi đã biết cửa hàng này có thật. */

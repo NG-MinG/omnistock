@@ -27,7 +27,6 @@ import vn.omnistock.ordering.internal.OrderDiscount.Terms;
 import vn.omnistock.ordering.internal.OrderDiscount.Why;
 import vn.omnistock.ordering.internal.OrderEvent.Kind;
 import vn.omnistock.ordering.internal.OrderPricing.Charges;
-import vn.omnistock.ordering.internal.OrderPricing.Group;
 import vn.omnistock.tenancy.ApprovalStatus;
 import vn.omnistock.tenancy.ConfigHistory;
 import vn.omnistock.tenancy.ConfigKey;
@@ -37,7 +36,7 @@ import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.StaffDirectory;
 import vn.omnistock.tenancy.StoreDirectory;
 
-/** Giảm giá, tặng món và duyệt. Quy tắc: docs/specs/ORD-7. */
+/** Giảm giá, tặng mặt hàng và duyệt. Quy tắc: docs/specs/ORD-7. */
 @Service
 @RequiredArgsConstructor
 class DiscountService implements OrderBenefits {
@@ -50,7 +49,6 @@ class DiscountService implements OrderBenefits {
   private final CancelRequestRepository cancelRequests;
   private final OrderEventRepository events;
   private final OrderPricing pricing;
-  private final BillService bills;
   private final StoreDirectory stores;
   private final StaffDirectory staff;
   private final ConfigHistory history;
@@ -144,13 +142,13 @@ class DiscountService implements OrderBenefits {
       throw BusinessException.conflict("LINE_CHANGED", line.name() + " đã được hủy");
     }
     if (line.giftId() != null) {
-      throw BusinessException.conflict("LINE_CHANGED", line.name() + " đã là món tặng");
+      throw BusinessException.conflict("LINE_CHANGED", line.name() + " đã là hàng tặng");
     }
     if (cancelRequests.existsByLineIdAndStatus(lineId, ApprovalStatus.PENDING)) {
-      throw BusinessException.conflict("CANCEL_PENDING", "Món này đang chờ duyệt hủy");
+      throw BusinessException.conflict("CANCEL_PENDING", "Mặt hàng này đang chờ duyệt hủy");
     }
     if (discounts.existsByLineIdAndStatus(lineId, DiscountStatus.PENDING)) {
-      throw BusinessException.conflict("DISCOUNT_PENDING", "Món này đang chờ duyệt tặng");
+      throw BusinessException.conflict("DISCOUNT_PENDING", "Mặt hàng này đang chờ duyệt tặng");
     }
     if (quantity > line.quantity()) {
       throw BusinessException.conflict(
@@ -183,8 +181,6 @@ class DiscountService implements OrderBenefits {
             .stream()
             .collect(Collectors.toMap(OrderLine::id, Function.identity()));
     var charges = pricing.chargesOf(orderIds);
-    var groups =
-        pricing.groups(orderById.values().stream().map(SalesOrder::groupId).distinct().toList());
     var wholes =
         discounts.findWholes(orderIds, DiscountStatus.APPROVED).stream()
             .collect(Collectors.groupingBy(OrderDiscount::orderId));
@@ -198,16 +194,11 @@ class DiscountService implements OrderBenefits {
           var charged = charges.getOrDefault(d.orderId(), Charges.NONE);
           long after = after(charged, wholes.getOrDefault(d.orderId(), List.of()), d, line);
           boolean needsOwner =
-              !d.benefit()
-                  && !within(
-                      limits.managerPercent(),
-                      order,
-                      after,
-                      groups.getOrDefault(order.groupId(), Group.EMPTY));
+              !d.benefit() && !within(limits.managerPercent(), charged.gross(), after);
           return new DiscountRequestView(
               d.id(),
               d.orderId(),
-              order.title(),
+              order.label(),
               d.kind(),
               line == null ? null : line.name(),
               line == null ? null : line.quantity(),
@@ -246,9 +237,9 @@ class DiscountService implements OrderBenefits {
       long after = after(charged, pricing.wholes(order.id()), discount, line);
       if (user.role() != Role.OWNER
           && !discount.benefit()
-          && !within(limits(storeId).managerPercent(), order, after, group(order))) {
+          && !within(limits(storeId).managerPercent(), charged.gross(), after)) {
         throw BusinessException.conflict(
-            "NEEDS_OWNER", "Tổng giảm vượt hạn mức của quản lý, cần chủ quán duyệt");
+            "NEEDS_OWNER", "Tổng giảm vượt hạn mức của quản lý, cần chủ cửa hàng duyệt");
       }
       requireNotBelowPaid(order, charged, after);
     }
@@ -316,7 +307,7 @@ class DiscountService implements OrderBenefits {
       CurrentUser user, SalesOrder order, OrderDiscount discount, @Nullable OrderLine line) {
     var charged = pricing.charges(order.id());
     if (charged.gross() == 0) {
-      throw BusinessException.conflict("NOTHING_TO_DISCOUNT", "Đơn chưa có món nào tính tiền");
+      throw BusinessException.conflict("NOTHING_TO_DISCOUNT", "Đơn chưa có mặt hàng nào tính tiền");
     }
     long after = after(charged, pricing.wholes(order.id()), discount, line);
     requireNotBelowPaid(order, charged, after);
@@ -325,8 +316,7 @@ class DiscountService implements OrderBenefits {
         user.role() == Role.OWNER
             || (order.billPrintedAt() == null
                 && (discount.benefit()
-                    || within(
-                        limits(order.storeId()).of(user.role()), order, after, group(order))));
+                    || within(limits(order.storeId()).of(user.role()), charged.gross(), after)));
     if (now) {
       apply(user, order, discount, line, true);
     } else {
@@ -351,17 +341,17 @@ class DiscountService implements OrderBenefits {
     }
     record(
         user, order, discount, approve ? Kind.DISCOUNT_APPROVED : Kind.DISCOUNT_REJECTED, before);
-    // Chủ quán đã biết khoản mình cho, không cần nhắc lại.
+    // Chủ cửa hàng đã biết khoản mình cho, không cần nhắc lại.
     if (approve && order.billPrintedAt() != null && user.role() != Role.OWNER) {
       publisher.publishEvent(
           new BillReducedAfterPrint(
               order.storeId(),
-              order.groupId(),
-              discounts.approvedAfterBill(order.groupId()).stream()
+              order.id(),
+              discounts.approvedAfterBill(order.id()).stream()
                   .flatMap(d -> Stream.of(d.requestedBy(), Objects.requireNonNull(d.decidedBy())))
                   .distinct()
                   .toList(),
-              events.reducedAfterBill(order.groupId())));
+              events.reducedAfterBill(order.id())));
     }
   }
 
@@ -396,21 +386,14 @@ class DiscountService implements OrderBenefits {
         : charged.gifting(line).discount(wholes);
   }
 
-  /** Hạn mức tính trên cả nhóm bill, để tách bill không nới được hạn mức. */
-  private static boolean within(int percent, SalesOrder order, long after, Group group) {
-    return Math.multiplyExact(group.discount() - order.discount() + after, 100L)
-        <= Math.multiplyExact(group.gross(), (long) percent);
+  private static boolean within(int percent, long gross, long after) {
+    return Math.multiplyExact(after, 100L) <= Math.multiplyExact(gross, (long) percent);
   }
 
-  private Group group(SalesOrder order) {
-    return pricing.groups(List.of(order.groupId())).getOrDefault(order.groupId(), Group.EMPTY);
-  }
-
-  /** Khoản tặng có thể vừa đi theo món sang bill khác. */
   private OrderDiscount find(UUID id, SalesOrder order) {
     var discount = discounts.findById(id).orElseThrow(BusinessException::notFound);
     if (!discount.orderId().equals(order.id())) {
-      throw BusinessException.conflict("LINE_CHANGED", "Món vừa chuyển bill, hãy bấm lại");
+      throw BusinessException.conflict("LINE_CHANGED", "Hàng vừa thay đổi, hãy bấm lại");
     }
     return discount;
   }
@@ -450,6 +433,9 @@ class DiscountService implements OrderBenefits {
   }
 
   private SalesOrder lock(Optional<UUID> orderId, UUID storeId) {
-    return bills.lockWithMain(orderId.orElseThrow(BusinessException::notFound), storeId);
+    return orderId
+        .flatMap(orders::lock)
+        .filter(o -> o.storeId().equals(storeId))
+        .orElseThrow(BusinessException::notFound);
   }
 }

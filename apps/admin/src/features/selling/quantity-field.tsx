@@ -3,7 +3,6 @@ import { LabeledField } from '@/components/labeled-field'
 import { Stepper } from '@/components/stepper'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { say, sayFor } from '@/lib/wording'
 
 type Props = {
   label: string
@@ -16,14 +15,14 @@ type Props = {
 export function QuantityField({ label, max, value, onChange }: Props) {
   const amount = Number(value)
   return (
-    <LabeledField label={label} hint={sayFor(`Bàn đang gọi ${max} phần`, `Đơn đang có ${max} cái`)}>
+    <LabeledField label={label} hint={`Đơn đang có ${max} cái`}>
       {(c) => (
         <div className="flex gap-2">
           <Button
             type="button"
             variant="secondary"
             size="icon-lg"
-            aria-label={say('Bớt một phần')}
+            aria-label="Bớt một cái"
             disabled={amount <= 1}
             onClick={() => onChange(String(amount - 1))}
           >
@@ -40,7 +39,7 @@ export function QuantityField({ label, max, value, onChange }: Props) {
             type="button"
             variant="secondary"
             size="icon-lg"
-            aria-label={say('Thêm một phần')}
+            aria-label="Thêm một cái"
             disabled={amount >= max}
             onClick={() => onChange(String((amount || 0) + 1))}
           >
@@ -59,16 +58,9 @@ type PortionsProps = {
   onChange: (value: number) => void
 }
 
-/** Bớt, thêm ngay tại dòng; dùng trong danh sách nhiều món. */
+/** Bớt, thêm ngay tại dòng; dùng trong danh sách nhiều mặt hàng. */
 export const Portions = ({ label, value, max, onChange }: PortionsProps) => (
   <fieldset aria-label={label} className="shrink-0">
-    <Stepper
-      name={say('một phần')}
-      label={say('Số phần')}
-      value={value}
-      max={max}
-      onChange={onChange}
-      showMax
-    />
+    <Stepper name="một cái" label="Số lượng" value={value} max={max} onChange={onChange} showMax />
   </fieldset>
 )

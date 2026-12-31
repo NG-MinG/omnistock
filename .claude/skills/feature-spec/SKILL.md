@@ -1,6 +1,6 @@
 ---
 name: feature-spec
-description: Viết hoặc rà đặc tả tính năng Omnistock trước khi code. Dùng khi người dùng nói "làm tính năng", "viết spec", "đặc tả", "phân tích yêu cầu", nêu mã yêu cầu như ORD-2, DIN-2, CHN-1, hoặc yêu cầu code một tính năng chưa có đặc tả được duyệt trong docs/specs.
+description: Viết hoặc rà đặc tả tính năng Omnistock trước khi code. Dùng khi người dùng nói "làm tính năng", "viết spec", "đặc tả", "phân tích yêu cầu", nêu mã yêu cầu như ORD-2, CAT-1, CHN-1, hoặc yêu cầu code một tính năng chưa có đặc tả được duyệt trong docs/specs.
 ---
 
 # Đặc tả tính năng

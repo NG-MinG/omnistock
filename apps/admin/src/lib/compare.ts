@@ -1,7 +1,7 @@
 import type { HourView } from '@/api/generated/api'
 import { dayCloses } from './format'
 
-/** Quán đóng sổ sau nửa đêm, nên 1 giờ sáng đứng sau 23 giờ. */
+/** Cửa hàng đóng sổ sau nửa đêm, nên 1 giờ sáng đứng sau 23 giờ. */
 export const placeOf = (hour: number) => (hour + 24 - dayCloses()) % 24
 
 /** Mấy giờ ở Việt Nam. */

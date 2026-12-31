@@ -20,7 +20,7 @@ test('chủ quán xem ai đổi giá, lọc theo nhóm, mở đơn; quản lý k
   await hireCashier(shop)
   type Item = { id: string; categoryId: string; name: string; version: number }
   const [item] = (await shop.api<{ items: Item[] }>('GET', '/menu')).items
-  if (!item) throw new Error('Quán mẫu chưa có món')
+  if (!item) throw new Error('Cửa hàng mẫu chưa có hàng')
   await shop.api('PUT', `/menu/items/${item.id}`, {
     categoryId: item.categoryId,
     name: item.name,
@@ -28,6 +28,7 @@ test('chủ quán xem ai đổi giá, lọc theo nhóm, mở đơn; quản lý k
     position: 0,
     active: true,
     optionGroupIds: [],
+    goods: { unit: 'cái', barcodes: [] },
     version: item.version,
   })
   const order = randomUUID()
@@ -41,7 +42,7 @@ test('chủ quán xem ai đổi giá, lọc theo nhóm, mở đơn; quản lý k
   })
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/audit`)
-  const changed = page.getByRole('button', { name: `Sửa món: ${item.name}` })
+  const changed = page.getByRole('button', { name: `Sửa hàng: ${item.name}` })
   await expect(changed).toBeVisible()
   await expect(page.getByText('→ 56.000').first()).toBeVisible()
   await expect(page.getByText('Chị Hoa')).toHaveCount(0)

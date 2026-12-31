@@ -34,7 +34,7 @@ import vn.omnistock.tenancy.TenantContext;
 @RequiredArgsConstructor
 class SettingService implements Settings {
   /**
-   * @param shop mức của cả quán, trống là dùng {@code standard}
+   * @param shop mức của cả cửa hàng, trống là dùng {@code standard}
    * @param stores mức riêng từng cửa hàng người này được vào
    */
   record SettingView(
@@ -186,7 +186,7 @@ class SettingService implements Settings {
     var setting = change.name();
     if (storeId != null && setting.shopWide()) {
       throw BusinessException.conflict(
-          "SETTING_SHOP_WIDE", "Mức này dùng chung cho mọi cửa hàng, không đặt riêng được");
+          "SETTING_SHOP_WIDE", "Mức này dùng chung cho mọi chi nhánh, không đặt riêng được");
     }
     if (change.value() != null && !setting.allows(change.value())) {
       throw BusinessException.conflict(

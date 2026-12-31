@@ -243,13 +243,10 @@ class CashApprovalService {
             sales.openOrders(),
             sales.sales(),
             sales.discounted(),
-            sales.serviceFees(),
             sales.surcharges(),
-            sales.timeCharges(),
             sales.refunded(),
             sales.cancelledItems(),
             sales.cancelledAmount(),
-            sales.wastedAmount(),
             sales.refusedCancels(),
             sales.hours().stream()
                 .map(h -> new DayView.HourView(h.hour(), h.orders(), h.sales()))

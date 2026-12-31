@@ -38,7 +38,7 @@ class PartnerController {
     return shops.list(user, q);
   }
 
-  /** {@code templateId} trống là quán trắng. Chỉ có tác dụng lúc quán được tạo. */
+  /** {@code templateId} trống là cửa hàng trắng. Chỉ có tác dụng lúc cửa hàng được tạo. */
   @PutMapping("/shops/{id}")
   ResponseEntity<InvitationService.Issued> openPartnerShop(
       CurrentUser user,

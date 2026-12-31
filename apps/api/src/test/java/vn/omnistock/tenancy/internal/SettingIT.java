@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
@@ -73,7 +73,7 @@ class SettingIT extends ShopIT {
   void oneBadChangeRefusesTheWholeForm() throws Exception {
     var body =
         """
-        {"changes": [{"name": "EXPIRY_SOON", "value": 14}, {"name": "KITCHEN_UNDO", "value": 16}]}\
+        {"changes": [{"name": "EXPIRY_SOON", "value": 14}, {"name": "SUPPLIER_DUE_SOON", "value": 31}]}\
         """;
     assertThat(refusal(put(PATH), shop.owner(), body)).isEqualTo("409 SETTING_OUT_OF_RANGE");
     assertThat(at(shop.store1(), Setting.EXPIRY_SOON)).isEqualTo(7);
@@ -113,49 +113,33 @@ class SettingIT extends ShopIT {
 
   @Test
   void staffReadOnlyWhatTheirScreensNeed() throws Exception {
-    var kitchen = member("KITCHEN", shop.store1());
-    ok(put(PATH), shop.owner(), set(shop.store1(), Setting.SHOW_BOOKINGS, 0));
-    var rules = read(inStore("/rules"), kitchen);
+    var keeper = member("WAREHOUSE", shop.store1());
+    ok(put(PATH), shop.owner(), set(shop.store1(), Setting.SHOW_STOCK, 0));
+    var rules = read(inStore("/rules"), keeper);
     assertThat(JsonPath.<List<String>>read(rules, "$.hidden"))
-        .containsExactly("SHOW_BOOKINGS", "SHOW_APPOINTMENTS", "SHOW_QUOTES", "SHOW_BUFFET");
+        .containsExactly("SHOW_QUOTES", "SHOW_STOCK");
     assertThat(rules).doesNotContain("ALERT");
-    assertThat(status(get("/api/v1/stores/" + shop.store2() + "/rules"), kitchen, null))
+    assertThat(status(get("/api/v1/stores/" + shop.store2() + "/rules"), keeper, null))
         .isEqualTo(404);
   }
 
   @Test
   void theDayClosesWhenTheShopSays() throws Exception {
-    var fiveInTheMorning =
-        LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
-            .plusDays(3)
-            .atTime(5, 0)
-            .atZone(ZoneId.of("Asia/Ho_Chi_Minh"));
-    book(fiveInTheMorning.toInstant().toString());
-    assertThat(booked(fiveInTheMorning.toLocalDate())).isEqualTo(1);
+    for (int hour : List.of(6, 6, 11)) {
+      ok(put("/api/v1/day-close"), shop.owner(), "{\"hour\": " + hour + "}");
+    }
+    assertThat(audited("DAY_CLOSE_CHANGED")).isEqualTo(2);
+    assertThat(number(read("/api/v1/me/tenants", shop.owner()), "$[0].dayClosesAt")).isEqualTo(11);
 
-    ok(put("/api/v1/day-close"), shop.owner(), "{\"hour\": 6}");
-    ok(put("/api/v1/day-close"), shop.owner(), "{\"hour\": 6}");
-    assertThat(audited("DAY_CLOSE_CHANGED")).isEqualTo(1);
-    assertThat(number(read("/api/v1/me/tenants", shop.owner()), "$[0].dayClosesAt")).isEqualTo(6);
-
-    book(fiveInTheMorning.toInstant().toString());
-    assertThat(booked(fiveInTheMorning.toLocalDate())).as("ngày cũ giữ nguyên").isEqualTo(1);
-    assertThat(booked(fiveInTheMorning.toLocalDate().minusDays(1))).isEqualTo(1);
+    var item = addItem("Bánh", 10_000);
+    var sold =
+        ok(
+            put(inStore("/takeaways/" + UUID.randomUUID())),
+            shop.owner(),
+            "{\"lines\": [{\"itemId\": \"%s\", \"quantity\": 1, \"optionIds\": []}]}"
+                .formatted(item));
+    var expected = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusHours(11).toLocalDate();
+    assertThat(JsonPath.<String>read(sold, "$.businessDate")).isEqualTo(expected.toString());
     assertThat(status(put("/api/v1/day-close"), shop.owner(), "{\"hour\": 12}")).isEqualTo(400);
-  }
-
-  private void book(String startsAt) throws Exception {
-    ok(
-        put(inStore("/bookings/" + UUID.randomUUID())),
-        shop.owner(),
-        """
-        {"guestName": "Chị Hoa", "phone": "0901234567", "guests": 2, "startsAt": "%s",
-         "minutes": 60}\
-        """
-            .formatted(startsAt));
-  }
-
-  private long booked(LocalDate day) throws Exception {
-    return number(read(inStore("/bookings?date=" + day), shop.owner()), "$.length()");
   }
 }

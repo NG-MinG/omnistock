@@ -21,17 +21,8 @@ import vn.omnistock.tenancy.CurrentUser;
 class OrderOpening {
   private final SalesOrderRepository orders;
   private final OrderEventRepository events;
-  private final ServiceChargeRepository serviceCharges;
 
-  public void atTable(CurrentUser user, UUID storeId, UUID id, String label, long surcharge) {
-    var order = new SalesOrder(id, storeId, label, user.userId());
-    order.chargeService(serviceCharges.percent(storeId));
-    order.addSurcharge(surcharge);
-    order.numbered(next(order));
-    save(user, order, null);
-  }
-
-  public SalesOrder withoutTable(
+  public SalesOrder open(
       CurrentUser user,
       UUID storeId,
       UUID id,
@@ -42,20 +33,8 @@ class OrderOpening {
     order.numbered(next(order));
     requireNewCode(order);
     order.callFor(guest);
-    return save(user, order, null);
-  }
-
-  /** Bill mới tách từ {@code source}. */
-  public SalesOrder split(CurrentUser user, UUID id, SalesOrder source, int billNo) {
-    var order = new SalesOrder(id, source, billNo, user.userId());
-    order.numbered(next(order));
-    return save(user, order, source.id());
-  }
-
-  private SalesOrder save(CurrentUser user, SalesOrder order, @Nullable UUID source) {
     var saved = orders.save(order);
-    events.save(
-        new OrderEvent(Kind.OPENED, user.userId(), order.id(), null, source, order.title()));
+    events.save(new OrderEvent(Kind.OPENED, user.userId(), order.id(), null, null, order.label()));
     return saved;
   }
 
@@ -66,10 +45,10 @@ class OrderOpening {
       return;
     }
     orders
-        .findWithCode(order.storeId(), order.channel(), code, order.businessDate())
+        .findWithCode(order.channel(), code)
         .ifPresent(o -> {
           throw BusinessException.conflict(
-              "CHANNEL_CODE_USED", "Mã " + code + " đã ghi ở đơn " + o.title());
+              "CHANNEL_CODE_USED", "Mã " + code + " đã ghi ở đơn " + o.label());
         });
   }
 

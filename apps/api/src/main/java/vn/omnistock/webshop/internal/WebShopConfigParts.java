@@ -31,7 +31,7 @@ class WebShopConfigParts implements ConfigParts {
     return List.of(new ShopPart(shops, service));
   }
 
-  /** Trả về hay chép đều không tự mở cửa nhận đơn, nhận đặt bàn (docs/specs/TEN-18, quy tắc 9). */
+  /** Trả về hay chép đều không tự mở cửa nhận đơn (docs/specs/TEN-18, quy tắc 9). */
   private record ShopPart(WebShopRepository shops, WebShopService service)
       implements ConfigPart<Settings> {
     @Override
@@ -62,7 +62,6 @@ class WebShopConfigParts implements ConfigParts {
               ConfigLine.of("FREE_SHIP_FROM", from.freeShipFrom(), to.freeShipFrom()),
               ConfigLine.of("FREE_SHIP_WITHIN", from.freeShipWithinKm(), to.freeShipWithinKm()),
               ConfigLine.of("CHECK_STOCK", from.checkStock(), to.checkStock()),
-              ConfigLine.of("BOOKING", from.booking(), to.booking()),
               ConfigLine.of("FEE_BY", from.feeBy(), to.feeBy()),
               ConfigLine.of("PLACE", label(from.place()), label(to.place())),
               each("ZONE", zones(from), zones(to)),
@@ -116,7 +115,6 @@ class WebShopConfigParts implements ConfigParts {
           wanted.minTotal(),
           wanted.freeShipFrom(),
           wanted.checkStock(),
-          doors.booking(),
           wanted.zones(),
           wanted.feeBy(),
           place,

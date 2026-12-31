@@ -30,7 +30,6 @@ import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { CourierCode, codeProblem } from '@/features/couriers/courier-fields'
 import { formatVnd } from '@/lib/format'
-import { sayFor } from '@/lib/wording'
 import { type Carried, guestOf } from './stage'
 
 type Base = { store: StoreView; order: WebOrderView; onClose: () => void }
@@ -73,7 +72,7 @@ const same = (label: string, icon: LucideIcon): Reason => ({ value: label, label
 
 export function RejectDialog({ store, order, onClose }: Base) {
   const { reason, fields } = useReason([
-    same(sayFor('Hết món', 'Hết hàng'), PackageX),
+    same('Hết hàng', PackageX),
     same('Quá đông, không kịp', TimerOff),
     same('Ngoài khu vực giao', MapPinOff),
     same('Không gọi được khách', PhoneOff),

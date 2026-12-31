@@ -32,8 +32,6 @@ class OrderEvent extends TenantEntity {
     DISCOUNT_APPROVED,
     DISCOUNT_REJECTED,
     DISCOUNT_REMOVED,
-    MOVED,
-    BILL_MOVED,
     BILL_PRINTED,
     PAID,
     REFUNDED,

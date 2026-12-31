@@ -39,7 +39,6 @@ class PriceSchedule extends VersionedEntity implements Editable<PriceScheduleVie
   private List<Integer> days;
 
   private boolean online;
-  private boolean tableTime;
   private boolean active;
 
   @Column(updatable = false)
@@ -74,7 +73,6 @@ class PriceSchedule extends VersionedEntity implements Editable<PriceScheduleVie
         toTime == null ? null : toTime.toString(),
         List.copyOf(days),
         online,
-        tableTime,
         active,
         version());
   }
@@ -94,7 +92,6 @@ class PriceSchedule extends VersionedEntity implements Editable<PriceScheduleVie
     toTime = to == null ? null : LocalTime.parse(to);
     days = wanted.days();
     online = wanted.online();
-    tableTime = Boolean.TRUE.equals(wanted.tableTime());
     active = wanted.active();
     categoryIds.retainAll(wanted.categoryIds());
     categoryIds.addAll(wanted.categoryIds());

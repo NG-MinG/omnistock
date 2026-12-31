@@ -1,10 +1,7 @@
 import {
   Banknote,
   CalendarCheck,
-  CalendarClock,
-  CalendarDays,
   ChartColumn,
-  ChefHat,
   CircleCheckBig,
   Contact,
   FileCheck,
@@ -12,7 +9,6 @@ import {
   Globe,
   HandCoins,
   House,
-  LayoutGrid,
   LayoutTemplate,
   type LucideIcon,
   MessageSquareWarning,
@@ -32,18 +28,16 @@ import {
   Truck,
   UserRound,
   Users,
-  UtensilsCrossed,
   Wallet,
   Warehouse,
 } from 'lucide-react'
 import type { MyTenant, MyTenantRole } from '@/api/generated/api'
-import { say } from '@/lib/wording'
 import { can, type Right } from './rights'
 
 const MANAGERS: MyTenantRole[] = ['OWNER', 'MANAGER']
-const DESK: MyTenantRole[] = [...MANAGERS, 'CASHIER', 'WAITER']
+const DESK: MyTenantRole[] = [...MANAGERS, 'CASHIER', 'SELLER']
 /** Tài xế không nằm trong này: chỉ có đơn mình giao và kênh báo tin. */
-const EVERYONE: MyTenantRole[] = [...DESK, 'KITCHEN', 'WAREHOUSE']
+const EVERYONE: MyTenantRole[] = [...DESK, 'WAREHOUSE']
 
 /**
  * Mục theo việc, đúng thứ tự hay dùng. Chỉ để gọn màn hình; API tự kiểm quyền.
@@ -56,14 +50,6 @@ const PAGES = [
     label: 'Trong ngày',
     icon: CalendarCheck,
     roles: MANAGERS,
-  },
-  {
-    to: '/shops/$tenantId/tables',
-    feature: 'SHOW_TABLES',
-    group: 'Bán hàng',
-    label: 'Bàn',
-    icon: LayoutGrid,
-    roles: DESK,
   },
   {
     to: '/shops/$tenantId/orders',
@@ -95,14 +81,6 @@ const PAGES = [
     roles: [...MANAGERS, 'CASHIER'] as MyTenantRole[],
   },
   {
-    to: '/shops/$tenantId/appointments',
-    feature: 'SHOW_APPOINTMENTS',
-    group: 'Bán hàng',
-    label: 'Lịch hẹn',
-    icon: CalendarDays,
-    roles: [...MANAGERS, 'CASHIER'] as MyTenantRole[],
-  },
-  {
     to: '/shops/$tenantId/quotes',
     feature: 'SHOW_QUOTES',
     group: 'Bán hàng',
@@ -111,28 +89,12 @@ const PAGES = [
     roles: [...MANAGERS, 'CASHIER'] as MyTenantRole[],
   },
   {
-    to: '/shops/$tenantId/bookings',
-    feature: 'SHOW_BOOKINGS',
-    group: 'Bán hàng',
-    label: 'Đặt bàn',
-    icon: CalendarClock,
-    roles: DESK,
-  },
-  {
     to: '/shops/$tenantId/channels',
     feature: 'SHOW_CHANNELS',
     group: 'Đa kênh',
     label: 'Kênh bán',
     icon: Share2,
     roles: MANAGERS,
-  },
-  {
-    to: '/shops/$tenantId/kitchen',
-    feature: 'SHOW_KITCHEN',
-    group: 'Bán hàng',
-    label: 'Bếp',
-    icon: ChefHat,
-    roles: [...MANAGERS, 'KITCHEN'] as MyTenantRole[],
   },
   {
     to: '/shops/$tenantId/alerts',
@@ -162,7 +124,7 @@ const PAGES = [
     group: 'Hàng hóa',
     label: 'Kho',
     icon: Warehouse,
-    roles: [...MANAGERS, 'KITCHEN', 'WAREHOUSE'] as MyTenantRole[],
+    roles: [...MANAGERS, 'WAREHOUSE'] as MyTenantRole[],
   },
   {
     to: '/shops/$tenantId/purchasing',
@@ -191,10 +153,8 @@ const PAGES = [
   {
     to: '/shops/$tenantId/menu',
     group: 'Hàng hóa',
-    get label() {
-      return say('Thực đơn')
-    },
-    icon: UtensilsCrossed,
+    label: 'Hàng hóa',
+    icon: Tags,
     roles: EVERYONE,
   },
   {
@@ -215,9 +175,7 @@ const PAGES = [
   {
     to: '/shops/$tenantId/stores',
     group: 'Quản lý',
-    get label() {
-      return say('Cửa hàng')
-    },
+    label: 'Chi nhánh',
     icon: Store,
     roles: EVERYONE,
   },
@@ -262,7 +220,7 @@ const PARTNER_PAGES = [
   {
     to: '/shops/$tenantId/shop-templates',
     group: 'Đại lý',
-    label: 'Mẫu quán',
+    label: 'Mẫu cửa hàng',
     icon: LayoutTemplate,
   },
   {
@@ -277,10 +235,10 @@ const PARTNER_PAGES = [
 export type Page = (typeof PAGES)[number] | (typeof PARTNER_PAGES)[number]
 
 /** Các khu trên thanh bên, đúng thứ tự hay dùng. Khu nào người đó không có trang nào thì không hiện. */
-export const AREAS: { name: Page['group']; icon: LucideIcon; counts?: Page['to'] }[] = [
-  { name: 'Hôm nay', icon: House, counts: '/shops/$tenantId/approvals' },
-  { name: 'Bán hàng', icon: ShoppingBag, counts: '/shops/$tenantId/bookings' },
-  { name: 'Đa kênh', icon: Share2, counts: '/shops/$tenantId/web-orders' },
+export const AREAS: { name: Page['group']; icon: LucideIcon; counts?: Page['to'][] }[] = [
+  { name: 'Hôm nay', icon: House, counts: ['/shops/$tenantId/approvals'] },
+  { name: 'Bán hàng', icon: ShoppingBag },
+  { name: 'Đa kênh', icon: Share2, counts: ['/shops/$tenantId/web-orders'] },
   { name: 'Hàng hóa', icon: Package },
   { name: 'Khách', icon: Contact },
   { name: 'Tiền', icon: Wallet },
@@ -296,14 +254,14 @@ export const inAreas = (pages: Page[]) =>
       .sort((a, b) => Number(b.to === MENU) - Number(a.to === MENU))
     if (own.length === 0) return []
     // Trang đang tắt thì số việc của nó cũng không kéo người ta vào khu.
-    const counts = own.some((p) => p.to === area.counts) ? area.counts : undefined
+    const counts = area.counts?.filter((to) => own.some((p) => p.to === to))
     return [{ ...area, counts, pages: own }]
   })
 
 /** Nhân viên chỉ có vài mục: bày thẳng ra thanh bên, chia khu chỉ thêm một lần bấm. */
 export const isLong = (pages: Page[]) => pages.length > 12
 
-type Who = Pick<MyTenant, 'kind' | 'roles' | 'denied' | 'trade' | 'supportUntil'>
+type Who = Pick<MyTenant, 'kind' | 'roles' | 'denied' | 'supportUntil'>
 
 /** Việc làm được ở từng trang. Tắt hết thì trang ẩn đi (docs/specs/TEN-11, quy tắc 12). */
 const NEEDS: Partial<Record<Page['to'], Right[]>> = {
@@ -315,34 +273,12 @@ const NEEDS: Partial<Record<Page['to'], Right[]>> = {
     'STOCK_DECIDE',
   ],
   '/shops/$tenantId/alerts': ['ALERTS'],
-  '/shops/$tenantId/tables': [
-    'TABLE',
-    'ORDER',
-    'BILL',
-    'SERVED',
-    'GUEST_ROUND',
-    'CANCEL_ASK',
-    'SHIFT',
-    'DISCOUNT',
-    'TABLE_SETUP',
-  ],
-  '/shops/$tenantId/orders': [
-    'ORDER',
-    'BILL',
-    'SERVED',
-    'CANCEL_ASK',
-    'SHIFT',
-    'DISCOUNT',
-    'RETURN',
-  ],
+  '/shops/$tenantId/orders': ['ORDER', 'BILL', 'CANCEL_ASK', 'SHIFT', 'DISCOUNT', 'RETURN'],
   '/shops/$tenantId/counter': ['COUNTER'],
   '/shops/$tenantId/shifts': ['SHIFT', 'DEPOSIT_KEEP', 'DRAWER'],
-  '/shops/$tenantId/appointments': ['APPOINTMENT'],
   '/shops/$tenantId/quotes': ['QUOTE'],
-  '/shops/$tenantId/bookings': ['SEAT', 'BOOKING'],
   '/shops/$tenantId/channels': ['PAYOUT', 'WEB_SHOP', 'MENU', 'STORE_PRICE', 'CHANNEL_IMPORT'],
-  '/shops/$tenantId/kitchen': ['COOK', 'CANCEL_DECIDE'],
-  '/shops/$tenantId/reports': ['REPORTS', 'DAY', 'WORKER_PAY'],
+  '/shops/$tenantId/reports': ['REPORTS', 'DAY'],
   '/shops/$tenantId/invoices': ['INVOICE'],
   '/shops/$tenantId/stock': ['STOCK_IN', 'STOCK_OUT', 'STOCK_VIEW', 'RECIPE'],
   '/shops/$tenantId/purchasing': ['PURCHASE'],
@@ -358,38 +294,21 @@ export const SHIFTS = '/shops/$tenantId/shifts'
 /** Đại lý vào xem để hỗ trợ chỉ có hai mục này (docs/specs/PAR-2). */
 const SUPPORT_PAGES: string[] = ['/shops/$tenantId/menu', '/shops/$tenantId/stores']
 
-/** Bán lẻ không có bàn, bếp. */
-const RETAIL_HIDDEN: string[] = [
-  '/shops/$tenantId/tables',
-  '/shops/$tenantId/bookings',
-  '/shops/$tenantId/kitchen',
-]
-/** Việc hằng giờ của người bán lẻ, đa kênh; điện thoại chỉ có chỗ cho bốn mục đầu. */
-const RETAIL_FIRST: string[] = ['today', 'counter', 'orders', 'channels'].map(
+/** Việc hằng giờ của người bán; điện thoại chỉ có chỗ cho bốn mục đầu. */
+const FIRST: string[] = ['today', 'counter', 'orders', 'channels'].map(
   (key) => `/shops/$tenantId/${key}`,
 )
-const place = (p: Page) => RETAIL_FIRST.indexOf(p.to) + 1 || RETAIL_FIRST.length + 1
-const retailFirst = (pages: Page[]) =>
-  pages
-    .filter((p) => !RETAIL_HIDDEN.includes(p.to))
-    .map(
-      (p) =>
-        (p.to === '/shops/$tenantId/menu'
-          ? Object.assign(Object.create(null), p, { label: p.label, icon: Tags })
-          : p) as Page,
-    )
-    .sort((a, b) => place(a) - place(b))
+const place = (p: Page) => FIRST.indexOf(p.to) + 1 || FIRST.length + 1
 
 export const pagesOf = (who: Who, holdsShift = false): Page[] => {
-  const { kind, roles, trade, supportUntil } = who
+  const { kind, roles, supportUntil } = who
   if (kind === 'PARTNER') return [...PARTNER_PAGES]
-  const mine = PAGES.filter(
+  return PAGES.filter(
     (p) =>
       p.roles.some((r) => roles.includes(r)) &&
       (can(who, ...(NEEDS[p.to] ?? [])) || !(p.to in NEEDS) || (holdsShift && p.to === SHIFTS)) &&
       (!supportUntil || SUPPORT_PAGES.includes(p.to)),
-  )
-  return trade === 'RETAIL' ? retailFirst(mine) : mine
+  ).sort((a, b) => place(a) - place(b))
 }
 /** Gõ thẳng địa chỉ của mục không còn việc nào thì nói không có quyền, không để API trả 403. */
 export function canOpen(who: Who, pathname: string) {

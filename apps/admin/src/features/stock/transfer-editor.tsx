@@ -17,7 +17,6 @@ import { toast } from '@/components/ui/toast'
 import { formatDateTime } from '@/lib/format'
 import { formatQuantity } from '@/lib/quantity'
 import { useSaving } from '@/lib/use-saving'
-import { say } from '@/lib/wording'
 import { named } from './batches'
 import { useExpiries } from './expiry-input'
 import { QuantityList, useQuantityList } from './quantity-list'
@@ -32,16 +31,16 @@ export function TransferEditor(props: {
 }) {
   const { store, destinations, onClose } = props
   const [id] = useState(() => crypto.randomUUID())
-  // Quán hai cửa hàng thì chỉ có một nơi để chuyển.
+  // Cửa hàng hai cửa hàng thì chỉ có một nơi để chuyển.
   const only = destinations.length === 1 ? (destinations[0]?.id ?? '') : ''
   const [to, setTo] = useState(only)
   const [note, setNote] = useState('')
   const list = useQuantityList({ items: props.items.filter((i) => i.active) })
   const { saving, problem, submit } = useSaving(async () => {
     const { lines, wrong } = list.read()
-    if (!to) return say('Chọn cửa hàng nhận')
+    if (!to) return 'Chọn chi nhánh nhận'
     if (wrong.length > 0) return `Xem lại số lượng: ${wrong.join(', ')}`
-    if (lines.length === 0) return say('Nhập số lượng ít nhất một nguyên liệu')
+    if (lines.length === 0) return 'Nhập số lượng ít nhất một vật tư'
     await putStockTransfer(store.id, id, { toStoreId: to, note: note.trim() || null, lines })
     toast.add({ type: 'success', title: 'Đã trừ kho, chờ nơi nhận xác nhận' })
     onClose()
@@ -50,7 +49,7 @@ export function TransferEditor(props: {
   return (
     <EditorSheet
       title="Chuyển kho"
-      description={say('Lập lúc hàng rời cửa hàng. Kho trừ ngay.')}
+      description="Lập lúc hàng rời chi nhánh. Kho trừ ngay."
       submitLabel="Chuyển đi"
       dirty={list.dirty || to !== only || !!note}
       saving={saving}
@@ -66,7 +65,7 @@ export function TransferEditor(props: {
                 {...c}
                 value={to}
                 onChange={setTo}
-                placeholder={say('Chọn cửa hàng')}
+                placeholder="Chọn chi nhánh"
                 options={destinations.map((d) => ({ value: d.id, label: d.name }))}
               />
             )}

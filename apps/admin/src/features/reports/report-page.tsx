@@ -5,7 +5,6 @@ import { PageHeader } from '@/components/page-header'
 import { LoadError, LoadingPage } from '@/components/page-states'
 import { TabsBar } from '@/components/tabs-bar'
 import { dayCloses, formatHour } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { can, type Right } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 import { ItemsReport } from './items-report'
@@ -13,7 +12,6 @@ import { MarginReport } from './margin-report'
 import { Overview } from './overview'
 import type { Period } from './period'
 import { PeriodPicker } from './period-picker'
-import { WorkersToPay } from './service-work'
 import { ShiftsReport } from './shifts-report'
 import { StaffReport } from './staff-report'
 
@@ -30,9 +28,9 @@ type Props = {
 
 const TABS: { key: Part; label: string; needs: Right[] }[] = [
   { key: 'overview', label: 'Tổng quan', needs: ['REPORTS'] },
-  { key: 'items', label: 'Món', needs: ['REPORTS'] },
+  { key: 'items', label: 'Hàng', needs: ['REPORTS'] },
   { key: 'margin', label: 'Lãi gộp', needs: ['REPORTS'] },
-  { key: 'staff', label: 'Nhân viên', needs: ['REPORTS', 'WORKER_PAY'] },
+  { key: 'staff', label: 'Nhân viên', needs: ['REPORTS'] },
   { key: 'shifts', label: 'Ca', needs: ['DAY'] },
 ]
 
@@ -48,23 +46,19 @@ export function ReportPage({ store, period, part: asked, onPeriod, onPart }: Pro
     <>
       <PageHeader
         title="Báo cáo"
-        hint={say(
-          `Chỉ tính đơn đã xong, theo ngày kinh doanh chốt lúc ${formatHour(dayCloses())}. Bán được là tiền món sau giảm giá; hoàn tiền ghi riêng. Kỳ trước là khoảng liền trước, cùng số ngày.`,
-        )}
+        hint={`Chỉ tính đơn đã xong, theo ngày kinh doanh chốt lúc ${formatHour(dayCloses())}. Bán được là tiền hàng sau giảm giá; hoàn tiền ghi riêng. Kỳ trước là khoảng liền trước, cùng số ngày.`}
         action={<PeriodPicker period={period} onPeriod={onPeriod} />}
       />
       <TabsBar
         label="Phần của báo cáo"
         current={part}
-        tabs={tabs.map(({ key, label }) => ({ key, label: say(label) }))}
+        tabs={tabs.map(({ key, label }) => ({ key, label: label }))}
         onChange={onPart}
       />
       {part === 'margin' ? (
         <MarginReport store={store} period={period} />
       ) : part === 'shifts' ? (
         <ShiftsReport store={store} period={period} />
-      ) : !reads ? (
-        <WorkersToPay store={store} period={period} />
       ) : report.isPending ? (
         <LoadingPage shape="rows" />
       ) : !report.data ? (
@@ -94,6 +88,6 @@ function Sold(props: Props & { report: SalesReport }) {
       />
     )
   }
-  if (part === 'staff') return <StaffReport store={store} period={period} report={report} />
+  if (part === 'staff') return <StaffReport report={report} />
   return <Overview {...props} />
 }

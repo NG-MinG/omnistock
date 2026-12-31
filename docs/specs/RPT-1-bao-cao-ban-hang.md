@@ -17,9 +17,8 @@ Không làm: gộp nhiều cửa hàng, doanh thu theo kênh online (chưa có k
 4. **Theo món:** số phần và tiền theo giá lúc bán, **trước khi giảm giá cả đơn**, vì khoản đó không thuộc món nào. Món tặng đếm riêng, không tính là tiền. Tên là tên lúc bán gần nhất. Tổng tiền món + tiền món tặng = doanh số gộp.
 5. **Theo nhân viên:** tính cho người **mở đơn**. Đây là khối lượng việc, không phải thước đo giỏi kém; giao diện ghi rõ.
 6. **Theo ca:** chỉ ca đã đóng. Ca đang mở không hiện con số nào (đếm mù).
-7. **Dịch vụ và hàng:** tách bán được thành tiền dịch vụ và tiền hàng khách thực trả, sau giảm giá, chưa trừ hoàn. Phí dịch vụ, phụ thu, phí giao ghi riêng.
+7. **Dịch vụ và hàng:** tách bán được thành tiền dịch vụ và tiền hàng khách thực trả, sau giảm giá, chưa trừ hoàn. Phí giao ghi riêng.
 8. Chỉ chủ quán và quản lý được giao cửa hàng đó.
-9. **Số khách, tiền mỗi khách:** chỉ từ bàn đã ghi số khách, luôn nêu ghi được bao nhiêu trên tổng số bàn ([DIN-7](DIN-7-so-khach-moi-ban.md)).
 
 ## Tiêu chí chấp nhận
 - AC1. Báo cáo một ngày bằng số ở "Trong ngày": bán được, giảm giá, hoàn, hủy, số đơn.

@@ -115,24 +115,8 @@ interface PriceGroupRepository extends JpaRepository<PriceGroup, UUID> {
   long countByActiveTrueAndIdNot(UUID id);
 }
 
-interface BuffetPlanRepository extends JpaRepository<BuffetPlan, UUID> {
-  List<BuffetPlan> findAllByActiveTrueOrderByNameAscIdAsc();
-
-  long countByActiveTrueAndIdNot(UUID id);
-
-  boolean existsByIdIn(Collection<UUID> ids);
-}
-
-interface BuffetTicketRepository extends JpaRepository<BuffetTicket, UUID> {
-  List<BuffetTicket> findAllByPlanId(UUID planId);
-
-  boolean existsByItemIdIn(Collection<UUID> itemIds);
-}
-
 interface PriceScheduleRepository extends JpaRepository<PriceSchedule, UUID> {
-  List<PriceSchedule> findAllByActiveTrueAndTableTimeFalseOrderByCreatedAtDescIdDesc();
-
-  List<PriceSchedule> findAllByActiveTrueAndTableTimeTrueOrderByCreatedAtDescIdDesc();
+  List<PriceSchedule> findAllByActiveTrueOrderByCreatedAtDescIdDesc();
 
   long countByActiveTrueAndIdNot(UUID id);
 }

@@ -32,6 +32,5 @@ Kết quả: `RunningSchedulesTest` 10/10, `PriceScheduleIT` 7/7, một ca mới
 
 ## Chưa làm
 - Giá cố định khác nhau cho từng món trong một lịch (đồng giá theo nhóm món thì được), mua 2 tặng 1, báo cáo riêng số tiền đã giảm theo lịch.
-- Giá giờ của phòng, bàn: đã làm ở [phần 55](55-gia-phong-theo-khung-gio.md).
 - Đẩy giá lên Shopee, GrabFood: phải sửa trên ứng dụng của sàn.
 - ⚖️ Mức giảm tối đa, thông báo khuyến mại, niêm yết phụ thu ngày lễ: **chưa xác minh**, hỏi luật sư trước khi hướng dẫn quán.

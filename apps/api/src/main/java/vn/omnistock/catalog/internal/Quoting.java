@@ -14,13 +14,10 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.catalog.MarketItems.Offer;
 import vn.omnistock.catalog.Measure;
-import vn.omnistock.catalog.MenuQuotes.Buffet;
 import vn.omnistock.catalog.MenuQuotes.Choice;
 import vn.omnistock.catalog.MenuQuotes.GroupPrice;
-import vn.omnistock.catalog.MenuQuotes.InTicket;
 import vn.omnistock.catalog.MenuQuotes.Quote;
 import vn.omnistock.catalog.MenuQuotes.QuotedOption;
-import vn.omnistock.catalog.MenuQuotes.Tickets;
 import vn.omnistock.catalog.MenuQuotes.Weighed;
 import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.error.BusinessException;
@@ -33,8 +30,7 @@ final class Quoting {
       SalesChannel channel,
       List<Choice> choices,
       boolean guest,
-      @Nullable PriceGroupView group,
-      @Nullable Buffet buffet) {
+      @Nullable PriceGroupView group) {
     Map<UUID, StoreMenu.Item> items =
         menu.categories().stream()
             .flatMap(c -> c.items().stream())
@@ -43,8 +39,6 @@ final class Quoting {
         menu.optionGroups().stream()
             .collect(Collectors.toMap(StoreMenu.OptionGroup::id, Function.identity()));
 
-    var placeOf = new HashMap<UUID, StoreMenu.Category>();
-    menu.categories().forEach(c -> c.items().forEach(i -> placeOf.put(i.id(), c)));
     var closed = new HashMap<UUID, String>();
     if (guest) {
       for (var category : menu.categories()) {
@@ -68,9 +62,7 @@ final class Quoting {
     for (var choice : choices) {
       var item = items.get(choice.itemId());
       if (item == null) {
-        problems.add("có món đã ngừng bán");
-      } else if (outsideTicket(placeOf.get(item.id()), buffet) instanceof String why) {
-        problems.add(item.name() + why);
+        problems.add("có hàng đã ngừng bán");
       } else if (!item.soldOn(channel)) {
         problems.add(item.name() + notSold(channel, guest));
       } else if (item.soldOut() || (guest && item.shortOfStock())) {
@@ -91,9 +83,11 @@ final class Quoting {
         } else if (options == null) {
           problems.add(item.name() + " chọn tùy chọn chưa đúng hoặc tùy chọn đã hết");
         } else {
-          long usual = unitPrice(item, channel, bought.getOrDefault(sharedWith(item), 1));
-          boolean inTicket = covers(buffet, placeOf.get(item.id()));
-          long rate = inTicket ? usual : Math.min(usual, groupPrice(item, channel, group));
+          // Khách tự đặt thì theo giá đã thấy, kể cả qua đường dẫn Facebook, Zalo
+          // (docs/specs/CHN-9).
+          int together = guest ? 1 : bought.getOrDefault(sharedWith(item), 1);
+          long usual = unitPrice(item, channel, together);
+          long rate = Math.min(usual, groupPrice(item, channel, group));
           var weighed = weigh(item, choice, rate);
           long own = amount(rate, weighed);
           long saved = amount(usual, weighed) - own;
@@ -102,18 +96,13 @@ final class Quoting {
               new Quote(
                   item.id(),
                   item.name(),
-                  inTicket ? extras : own + extras,
-                  !item.needsKitchen(),
+                  own + extras,
                   item.service(),
                   options,
                   item.parts(),
-                  item.station(),
                   goods == null ? null : goods.warrantyMonths(),
-                  inTicket && weighed != null
-                      ? new Weighed(weighed.measured(), weighed.measure(), 0)
-                      : weighed,
-                  group == null || saved == 0 ? null : new GroupPrice(group.name(), saved),
-                  inTicket && buffet != null ? new InTicket(buffet.planId(), own) : null));
+                  weighed,
+                  group == null || saved == 0 ? null : new GroupPrice(group.name(), saved)));
         }
       }
     }
@@ -124,17 +113,10 @@ final class Quoting {
     return quotes;
   }
 
-  /** Hàng đã bán trên sàn. Hết hàng, thiếu tồn không chặn: quán vẫn phải giao. */
+  /** Hàng đã bán trên sàn. Hết hàng, thiếu tồn không chặn: cửa hàng vẫn phải giao. */
   static Map<UUID, Offer> offers(StoreMenu menu, SalesChannel channel, Map<UUID, String> names) {
     var items = new HashMap<UUID, StoreMenu.Item>();
-    var placeOf = new HashMap<UUID, StoreMenu.Category>();
-    menu.categories()
-        .forEach(c ->
-            c.items()
-                .forEach(i -> {
-                  items.put(i.id(), i);
-                  placeOf.put(i.id(), c);
-                }));
+    menu.categories().forEach(c -> c.items().forEach(i -> items.put(i.id(), i)));
     var asking =
         menu.optionGroups().stream()
             .filter(g -> g.minSelect() > 0)
@@ -143,8 +125,7 @@ final class Quoting {
     var offers = new HashMap<UUID, Offer>();
     names.forEach((id, name) -> {
       var item = items.get(id);
-      var problem =
-          item == null ? " đã ngừng bán" : notImportable(item, placeOf.get(id), channel, asking);
+      var problem = item == null ? " đã ngừng bán" : notImportable(item, channel, asking);
       offers.put(
           id,
           item == null || problem != null
@@ -155,14 +136,7 @@ final class Quoting {
   }
 
   private static @Nullable String notImportable(
-      StoreMenu.Item item,
-      StoreMenu.@Nullable Category place,
-      SalesChannel channel,
-      Set<UUID> asking) {
-    var outside = outsideTicket(place, null);
-    if (outside != null) {
-      return outside;
-    }
+      StoreMenu.Item item, SalesChannel channel, Set<UUID> asking) {
     if (item.measure() != null) {
       return " bán theo cân, chưa ghi từ file được";
     }
@@ -172,7 +146,7 @@ final class Quoting {
     if (!item.soldOn(channel)) {
       return notSold(channel, false);
     }
-    return item.needsKitchen() ? " phải qua bếp, chưa ghi từ file được" : null;
+    return null;
   }
 
   private static Quote plain(StoreMenu.Item item, long price) {
@@ -181,67 +155,12 @@ final class Quoting {
         item.id(),
         item.name(),
         price,
-        !item.needsKitchen(),
         item.service(),
         List.of(),
         item.parts(),
-        item.station(),
         goods == null ? null : goods.warrantyMonths(),
         null,
-        null,
         null);
-  }
-
-  private static boolean covers(@Nullable Buffet buffet, StoreMenu.@Nullable Category place) {
-    return buffet != null && place != null && buffet.categoryIds().contains(place.id());
-  }
-
-  /** Vì sao món này không gọi được ở bàn có hay không có vé; null là gọi được. */
-  private static @Nullable String outsideTicket(
-      StoreMenu.@Nullable Category place, @Nullable Buffet buffet) {
-    if (place != null && place.tickets()) {
-      return " là vé, hãy dùng Bán vé";
-    }
-    if (buffet != null && covers(buffet, place)) {
-      return buffet.taking() ? null : " đã hết giờ nhận món theo vé";
-    }
-    return place != null && place.ticketOnly() ? " chỉ bán kèm vé" : null;
-  }
-
-  static Tickets tickets(StoreMenu menu, UUID planId, List<UUID> itemIds) {
-    var plan =
-        menu.buffets().stream()
-            .filter(b -> b.id().equals(planId))
-            .findFirst()
-            .orElseThrow(BusinessException::notFound);
-    Map<UUID, StoreMenu.Item> onSale =
-        menu.ticketsOf(plan)
-            .filter(i -> i.soldOn(SalesChannel.DIRECT) && !i.soldOut())
-            .collect(Collectors.toMap(StoreMenu.Item::id, Function.identity()));
-    var quotes =
-        itemIds.stream()
-            .map(onSale::get)
-            .map(i -> {
-              if (i == null) {
-                throw BusinessException.conflict(
-                    "ITEMS_UNAVAILABLE", "Có vé đã ngừng bán, hãy chọn lại");
-              }
-              return new Quote(
-                  i.id(), i.name(), i.price(), true, false, List.of(), List.of(), null, null, null,
-                  null, null);
-            })
-            .toList();
-    return new Tickets(
-        plan.name(),
-        plan.minutes(),
-        plan.lastOrderMinutes(),
-        Set.copyOf(plan.categoryIds()),
-        onSale.values().stream()
-            .mapToLong(StoreMenu.Item::price)
-            .filter(p -> p > 0)
-            .min()
-            .orElse(0),
-        quotes);
   }
 
   private static long amount(long rate, @Nullable Weighed weighed) {
@@ -269,7 +188,7 @@ final class Quoting {
       return " đã ngừng bán";
     }
     return channel == SalesChannel.DIRECT
-        ? " không bán tại cửa hàng này"
+        ? " không bán tại chi nhánh này"
         : " chưa bật bán trên " + channel.title();
   }
 
@@ -306,7 +225,9 @@ final class Quoting {
         .toList();
   }
 
-  /** Null nếu chọn trùng, chọn thứ đã hết hoặc không thuộc món, hay sai số lượng của một nhóm. */
+  /**
+   * Null nếu chọn trùng, chọn thứ đã hết hoặc không thuộc mặt hàng, hay sai số lượng của một nhóm.
+   */
   private static @Nullable List<QuotedOption> pick(
       StoreMenu.Item item,
       Map<UUID, StoreMenu.OptionGroup> groups,

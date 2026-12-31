@@ -25,8 +25,9 @@ import vn.omnistock.tenancy.TrainingDirectory;
 import vn.omnistock.tenancy.TrainingSetup;
 
 /**
- * Quán tập huấn: một tenant riêng chép thiết lập từ quán thật (docs/specs/TEN-5-tap-huan). Phạm vi
- * chỉ đổi được khi chưa có transaction, nên không method nào ở đây có {@code @Transactional}.
+ * Cửa hàng tập huấn: một tenant riêng chép thiết lập từ cửa hàng thật (docs/specs/TEN-5-tap-huan).
+ * Phạm vi chỉ đổi được khi chưa có transaction, nên không method nào ở đây có
+ * {@code @Transactional}.
  */
 @Service
 @RequiredArgsConstructor
@@ -35,7 +36,7 @@ class TrainingService implements TrainingDirectory {
   static final int MAX_PER_DAY = 5;
   private static final int NAME_LENGTH = 200;
 
-  /** Đã có quán tập huấn khác đang chạy, hoặc mã đã là của quán khác. */
+  /** Đã có cửa hàng tập huấn khác đang chạy, hoặc mã đã là của cửa hàng khác. */
   private static final Set<String> TAKEN = Set.of("tenant_training_running", "tenant_pkey");
 
   record TrainingShop(UUID id, String name, Instant endsAt) {
@@ -47,7 +48,7 @@ class TrainingService implements TrainingDirectory {
 
   record Training(@Nullable TrainingShop running) {}
 
-  /** Những gì đọc được ở quán thật, trước khi sang phạm vi của quán mới. */
+  /** Những gì đọc được ở cửa hàng thật, trước khi sang phạm vi của cửa hàng mới. */
   private record Source(
       Tenant shop, @Nullable Tenant existing, List<UUID> toStop, Map<String, String> rows) {}
 
@@ -73,7 +74,7 @@ class TrainingService implements TrainingDirectory {
             .orElse(null));
   }
 
-  /** Gửi lại cùng mã trả đúng quán đã tạo. Đang có quán tập huấn khác thì đóng nó trước. */
+  /** Gửi lại cùng mã trả đúng cửa hàng đã tạo. Đang có cửa hàng tập huấn khác thì đóng nó trước. */
   TrainingShop start(CurrentUser user, UUID id) {
     user.require(Role.OWNER);
     var source = read(user.tenantId(), id);
@@ -86,7 +87,8 @@ class TrainingService implements TrainingDirectory {
       inShop(
           id,
           () -> {
-            // Khóa chính chặn việc ghi đè một quán đang có, kể cả quán người này không thấy.
+            // Khóa chính chặn việc ghi đè một cửa hàng đang có, kể cả cửa hàng người này không
+            // thấy.
             var opened = tenants.saveAndFlush(training);
             setups.stream()
                 .flatMap(s -> s.tables().stream())
@@ -104,7 +106,7 @@ class TrainingService implements TrainingDirectory {
         throw e;
       }
       throw BusinessException.conflict(
-          "TRAINING_CONFLICT", "Người khác vừa tạo quán tập huấn, hãy tải lại");
+          "TRAINING_CONFLICT", "Người khác vừa tạo cửa hàng tập huấn, hãy tải lại");
     }
     inShop(
         user.tenantId(),
@@ -145,7 +147,7 @@ class TrainingService implements TrainingDirectory {
   }
 
   private Source read(UUID shopId, UUID id) {
-    // Mọi bảng phải cùng một thời điểm, nếu không món chép được mà nhóm của nó thì chưa có.
+    // Mọi bảng phải cùng một thời điểm, nếu không mặt hàng chép được mà nhóm của nó thì chưa có.
     var snapshot = new TransactionTemplate(transactions);
     snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
     snapshot.setReadOnly(true);
@@ -154,7 +156,7 @@ class TrainingService implements TrainingDirectory {
           var shop = tenants.findById(shopId).orElseThrow(BusinessException::notFound);
           if (shop.trainingOf() != null) {
             throw BusinessException.conflict(
-                "TRAINING_SHOP", "Đây đã là quán tập huấn. Làm việc này ở quán thật");
+                "TRAINING_SHOP", "Đây đã là cửa hàng tập huấn. Làm việc này ở cửa hàng thật");
           }
           var before = tenants.findTrainingShops(shopId);
           var existing = before.stream().filter(t -> t.id().equals(id)).findFirst().orElse(null);
@@ -185,7 +187,7 @@ class TrainingService implements TrainingDirectory {
   private static TrainingShop shown(Tenant training) {
     var shop = TrainingShop.of(training);
     if (shop == null || training.suspended()) {
-      throw BusinessException.conflict("TRAINING_CLOSED", "Quán tập huấn này đã đóng");
+      throw BusinessException.conflict("TRAINING_CLOSED", "Cửa hàng tập huấn này đã đóng");
     }
     return shop;
   }

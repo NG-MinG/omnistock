@@ -5,6 +5,6 @@ export const Route = createFileRoute('/shops/$tenantId')({ component: TenantPage
 
 function TenantPage() {
   const { tenantId } = Route.useParams()
-  // key: đổi quán là dựng lại toàn bộ, không giữ gì của quán trước.
+  // key: đổi cửa hàng là dựng lại toàn bộ, không giữ gì của cửa hàng trước.
   return <TenantShell key={tenantId} tenantId={tenantId} />
 }

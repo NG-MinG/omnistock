@@ -13,9 +13,8 @@ import { StatusPill } from '@/components/status-pill'
 import { Tip } from '@/components/tip'
 import { Button } from '@/components/ui/button'
 import { downloadCsv } from '@/lib/csv'
-import { formatDigits, formatVnd, searchKey } from '@/lib/format'
+import { formatVnd, searchKey } from '@/lib/format'
 import { MEASURES, perUnit, soldText } from '@/lib/measure'
-import { say } from '@/lib/wording'
 import type { Period } from './period'
 import { useMenuItems } from './use-menu-items'
 
@@ -27,14 +26,14 @@ type Row = {
   name: string
   photoId?: string | null | undefined
   portions: number
-  /** Món cân: tổng số cân đã bán; giá vốn là cho một kg, mét, lít. */
+  /** Mặt hàng cân: tổng số cân đã bán; giá vốn là cho một kg, mét, lít. */
   measured: number
   measure: ItemMeasure
   amount: number
   /** Giá vốn mỗi phần: của phần đã bán, chưa bán thì theo giá hiện tại. */
   portionCost: number | null
   profit: number | null
-  /** Lãi trên tiền món, phần trăm. Chưa bán thì theo giá bán hiện tại. */
+  /** Lãi trên tiền mặt hàng, phần trăm. Chưa bán thì theo giá bán hiện tại. */
   rate: number | null
   /** Giá vốn tăng bao nhiêu phần trăm so với kỳ trước. */
   rise: number
@@ -91,8 +90,8 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
     return (
       <EmptyState
         icon={Coins}
-        title={say('Chưa có món nào để tính lãi.')}
-        detail={say('Khai định lượng cho món ở Kho, rồi ghi giá phiếu nhập.')}
+        title="Chưa có mặt hàng nào để tính lãi."
+        detail="Khai định lượng cho hàng ở Kho, rồi ghi giá phiếu nhập."
       />
     )
   }
@@ -102,7 +101,7 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
   const columns: Column<Row>[] = [
     {
       key: 'name',
-      label: say('Món'),
+      label: 'Hàng',
       sort: (r) => r.name,
       cell: (r) => (
         <span className="flex min-w-0 max-w-80 items-center gap-3">
@@ -120,7 +119,7 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
     },
     {
       key: 'amount',
-      label: say('Tiền món'),
+      label: 'Tiền hàng',
       number: true,
       extra: true,
       sort: (r) => r.amount,
@@ -128,7 +127,7 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
     },
     {
       key: 'cost',
-      label: say('Giá vốn một phần'),
+      label: 'Giá vốn một cái',
       number: true,
       sort: (r) => r.portionCost ?? -1,
       cell: (r) => (
@@ -164,7 +163,7 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
       {rising[0] && (
         <Notice>
           Giá vốn {rising[0].name} tăng {rising[0].rise}% so với kỳ trước
-          {rising.length > 1 && say(`, và ${rising.length - 1} món khác cũng tăng`)}.
+          {rising.length > 1 && `, và ${rising.length - 1} mặt hàng khác cũng tăng`}.
         </Notice>
       )}
       <Figures>
@@ -175,27 +174,9 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
         <Figure label="Giá vốn">{formatVnd(data.cost - data.returnedCost)}</Figure>
         <Figure label="Chưa tính được">{formatVnd(data.unknownSales)}</Figure>
       </Figures>
-      {data.inTicket && data.inTicket.quantity > 0 && (
-        <p className="flex flex-wrap justify-between gap-x-3 border-b py-3 tabular-nums">
-          <span>
-            {say('Món theo vé buffet')}{' '}
-            <span className="text-muted-foreground">
-              {formatDigits(data.inTicket.quantity)} phần
-            </span>
-          </span>
-          <span>
-            giá vốn {formatVnd(data.inTicket.cost)}
-            {data.inTicket.unknown > 0 && (
-              <span className="text-muted-foreground">
-                , {formatDigits(data.inTicket.unknown)} phần chưa có giá vốn
-              </span>
-            )}
-          </span>
-        </p>
-      )}
       <ListToolbar
         total={rows.length}
-        search={{ label: say('Tìm món'), value: find, onChange: setFind }}
+        search={{ label: 'Tìm hàng', value: find, onChange: setFind }}
         filters={(
           [
             ['ALL', 'Tất cả'],
@@ -214,10 +195,10 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
               onClick={() =>
                 downloadCsv(`lai-gop_${period.from}_${period.to}.csv`, [
                   [
-                    say('Món'),
-                    say('Số phần'),
-                    say('Tiền món'),
-                    say('Giá vốn một phần (ước tính)'),
+                    'Hàng',
+                    'Số lượng',
+                    'Tiền hàng',
+                    'Giá vốn một cái (ước tính)',
                     'Lãi gộp (ước tính)',
                     'Đơn vị',
                   ],
@@ -247,9 +228,9 @@ export function MarginReport({ store, period }: { store: StoreView; period: Peri
       ) : (
         <DataTable
           filter={`${show}|${find}`}
-          label={say('Lãi gộp theo món')}
+          label="Lãi gộp theo hàng"
           columns={columns}
-          groups={[{ key: 'all', title: say('Lãi gộp theo món'), rows: shown }]}
+          groups={[{ key: 'all', title: 'Lãi gộp theo hàng', rows: shown }]}
           phone={(r) => (
             <div className="flex items-center gap-3">
               <FoodTile name={r.name} photoId={r.photoId} quiet={r.portions === 0} />
@@ -291,7 +272,7 @@ const Rise = ({ by }: { by: number }) =>
     </StatusPill>
   )
 
-/** Trong 100 đồng khách trả thì giữ lại bao nhiêu sau tiền nguyên liệu. */
+/** Trong 100 đồng khách trả thì giữ lại bao nhiêu sau tiền vật tư. */
 function Rate({ of }: { of: number | null }) {
   if (of === null) return null
   return (

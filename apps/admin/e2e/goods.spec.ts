@@ -87,7 +87,6 @@ test('quét ở quầy, thối tiền, quét tiếp là khách mới', async ({ 
   await shop.openShift()
   await signIn(page, 'chu.quan', `/shops/${shop.id}/counter`)
   await expect(page.getByRole('button', { name: /^Bia lon/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Phở bò/ })).toHaveCount(0)
   await scan(page, CASE)
   await scan(page, CAN)
   await page.getByLabel('Tìm hàng, mã vạch').focus()
@@ -168,7 +167,7 @@ test('kiểm kê bằng máy quét: thùng cộng 24, không thấy số sổ', 
 
 test('phục vụ không có màn Quầy', async ({ page }) => {
   const shop = await openRetail('Quán Phân Quyền')
-  await hire(shop, 'WAITER')
+  await hire(shop, 'SELLER')
   await signIn(page, 'thu.ngan', `/shops/${shop.id}/counter`)
   await expect(page.getByText(/không có quyền/i)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Quầy' })).toHaveCount(0)

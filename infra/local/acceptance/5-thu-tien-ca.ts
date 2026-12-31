@@ -1,34 +1,33 @@
 // Phần 5: ca, thu tiền mặt, thu chi khác, hoàn tiền, đếm mù, đóng ca (PAY-1, PAY-3, PAY-6).
-import { call, check, finish, id, line, must, outcome, readyToSell, sql } from './lib.ts'
+import { call, check, finish, id, line, must, newOrder, outcome, readyToSell, sql } from './lib.ts'
 
-const shop = await readyToSell('Quán Thu Tiền')
-const { as, ids, tables, hire, owner, tenant } = shop
-const [managerP, cashierP, cashier2P, waiterP] = await Promise.all([
+const shop = await readyToSell('Cửa hàng Thu Tiền')
+const { as, ids, hire, owner, tenant } = shop
+const [managerP, cashierP, cashier2P, sellerP] = await Promise.all([
   hire('MANAGER', 'quan-ly'),
   hire('CASHIER', 'thu-ngan-1'),
   hire('CASHIER', 'thu-ngan-2'),
-  hire('WAITER', 'phuc-vu'),
+  hire('SELLER', 'ban-hang'),
 ])
-const [boss, manager, cashier, cashier2, waiter] = [
+const [boss, manager, cashier, cashier2, seller] = [
   as(owner),
   as(managerP),
   as(cashierP),
   as(cashier2P),
-  as(waiterP),
+  as(sellerP),
 ]
 const drawer2 = id()
 await must(boss('PUT', `/drawers/${drawer2}`, { name: 'Quầy 2', active: true }))
 
-const seat = async (table: string, lines: unknown[]) => {
-  const s = await must(waiter('PUT', `/sessions/${id()}`, { tableId: table }))
-  await must(waiter('PUT', `/orders/${s.orderId}/rounds/${id()}`, { lines }))
-  return { session: s.id as string, order: s.orderId as string }
+const seat = async (lines: unknown[]) => {
+  const { orderId } = await newOrder(seller, lines)
+  return { order: orderId }
 }
 const pay = (who: typeof boss, order: string, amount: number, tendered = amount, payment = id()) =>
   who('PUT', `/orders/${order}/payments/${payment}`, { amount, tendered })
 const view = (order: string) => must(cashier('GET', `/orders/${order}`))
 
-const a = await seat(tables[0], [line(ids.pho, 3), line(ids.beer, 2)]) // 240.000
+const a = await seat([line(ids.soap, 3), line(ids.oil, 2)]) // 240.000
 check('Thu tiền khi chưa mở ca', 409, (await pay(cashier, a.order, 240_000)).status)
 const shift = id()
 const open = (who: typeof boss, drawer: string, amount: number, s = id()) =>
@@ -39,8 +38,8 @@ check(
   outcome(await open(cashier, shop.drawer, 500_000, shift)),
 )
 check('Thu ngân 2 mở ca chung ngăn tiền đó', 409, (await open(cashier2, shop.drawer, 0)).status)
-check('Phục vụ mở ca', '403', outcome(await open(waiter, drawer2, 0)))
-check('Phục vụ thu tiền', '403', outcome(await pay(waiter, a.order, 240_000)))
+check('Nhân viên bán hàng mở ca', '403', outcome(await open(seller, drawer2, 0)))
+check('Nhân viên bán hàng thu tiền', '403', outcome(await pay(seller, a.order, 240_000)))
 
 const p1 = id()
 const paid = await pay(cashier, a.order, 100_000, 200_000, p1)
@@ -65,27 +64,29 @@ check('Hai thu ngân cùng thu 140.000 một lúc', [200, 409], race.map((r) => 
 check('Đơn A: đã thu / còn thiếu', [240_000, 0], await view(a.order).then((o) => [o.paid, o.due]))
 const cashier1Got = race[0]?.status === 200
 
-const b = await seat(tables[1], [line(ids.pho, 1), line(ids.tea, 1, [ids.large])]) // 105.000
+const b = await seat([line(ids.soap, 1), line(ids.bag, 1)]) // 95.000
 const pb = id()
-await must(pay(cashier, b.order, 105_000, 500_000, pb))
-const phoLine = (await view(b.order)).lines.find((l: { name: string }) => l.name === 'Phở bò')
+await must(pay(cashier, b.order, 95_000, 500_000, pb))
+const soapLine = (await view(b.order)).lines.find(
+  (l: { name: string }) => l.name === 'Nước rửa chén',
+)
 const cancel = id()
 await must(
-  waiter('PUT', `/order-lines/${phoLine.id}/cancel-requests/${cancel}`, {
+  seller('PUT', `/order-lines/${soapLine.id}/cancel-requests/${cancel}`, {
     quantity: 1,
     reason: 'QUALITY',
   }),
 )
 const decideCancel = () => manager('PUT', `/cancel-requests/${cancel}/decision`, { approve: true })
 check(
-  'Phở của đơn B hỏng, đơn đã trả đủ: hủy món trước khi hoàn tiền',
+  'Chai nước rửa chén của đơn B hỏng, đơn đã trả đủ: hủy hàng trước khi hoàn tiền',
   409,
   (await decideCancel()).status,
 )
 const refund = id()
 const askRefund = (payment: string, amount: number, r = id()) =>
-  cashier('PUT', `/payments/${payment}/refunds/${r}`, { amount, reason: 'Phở nguội' })
-check('Xin hoàn 200.000 trên lần thu 105.000', 409, (await askRefund(pb, 200_000)).status)
+  cashier('PUT', `/payments/${payment}/refunds/${r}`, { amount, reason: 'Chai bị rò' })
+check('Xin hoàn 200.000 trên lần thu 95.000', 409, (await askRefund(pb, 200_000)).status)
 check('Thu ngân xin hoàn 60.000', '204', outcome(await askRefund(pb, 60_000, refund)))
 const decideRefund = (who: typeof boss, r: string, approve = true) =>
   who('PUT', `/refunds/${r}/decision`, { approve })
@@ -93,20 +94,20 @@ check('Thu ngân tự duyệt', '403', outcome(await decideRefund(cashier, refun
 check('Quản lý duyệt', '204', outcome(await decideRefund(manager, refund)))
 await must(decideCancel())
 check(
-  'Hủy phở được rồi. Đơn B: tổng / đã thu / đã hoàn / còn thiếu',
-  [45_000, 105_000, 60_000, 0],
+  'Hủy chai nước rửa chén được rồi. Đơn B: tổng / đã thu / đã hoàn / còn thiếu',
+  [35_000, 95_000, 60_000, 0],
   await view(b.order).then((o) => [o.total, o.paid, o.refunded, o.due]),
 )
 const [r1, r2] = [id(), id()]
-const asked = [await askRefund(pb, 40_000, r1), await askRefund(pb, 40_000, r2)]
+const asked = [await askRefund(pb, 30_000, r1), await askRefund(pb, 30_000, r2)]
 await Promise.all([decideRefund(manager, r1), decideRefund(boss, r2)])
 const refunded = (await view(b.order)).refunded
 check(
-  'Xin hoàn 40.000 hai lần khi chỉ còn hoàn được 45.000: lần hai bị từ chối ngay',
+  'Xin hoàn 30.000 hai lần khi chỉ còn hoàn được 35.000: lần hai bị từ chối ngay',
   ['204', '409 REFUND_TOO_LARGE'],
   asked.map(outcome),
 )
-check('Tổng đã hoàn của đơn B: 60.000 + 40.000', 100_000, refunded)
+check('Tổng đã hoàn của đơn B: 60.000 + 30.000', 90_000, refunded)
 
 const move = (who: typeof boss, s: string, kind: string, amount: number, m = id()) =>
   who('PUT', `/shifts/${s}/movements/${m}`, { kind, amount, reason: 'Thử' })
@@ -139,7 +140,7 @@ check(
   day.shifts.some((s: { result?: unknown }) => !!s.result),
 )
 
-const cashSales = 100_000 + (cashier1Got ? 140_000 : 0) + 105_000
+const cashSales = 100_000 + (cashier1Got ? 140_000 : 0) + 95_000
 const expected = 500_000 + cashSales + 50_000 - 80_000 - refunded - 300_000
 const count = (who: typeof boss, s: string, countedCash: number) =>
   who('PUT', `/shifts/${s}/count`, { countedCash })
@@ -178,26 +179,27 @@ await must(open(manager, shop.drawer, 100_000, mShift))
 const own = id()
 await must(move(manager, mShift, 'PAY_OUT', 10_000, own))
 check('Quản lý tự duyệt phiếu chi của mình', 409, (await decideMove(manager, own)).status)
-check('Chủ quán duyệt giúp', '204', outcome(await decideMove(boss, own)))
+check('Chủ cửa hàng duyệt giúp', '204', outcome(await decideMove(boss, own)))
 
-const alone = await readyToSell('Quán Một Chủ')
+const alone = await readyToSell('Cửa hàng Một Chủ')
 const solo = alone.as(alone.owner)
 const soloShift = id()
 await must(solo('PUT', `/shifts/${soloShift}`, { drawerId: alone.drawer, openingCash: 100_000 }))
 const soloOut = id()
 await must(move(solo, soloShift, 'PAY_OUT', 10_000, soloOut))
-check('Quán chỉ có một chủ: tự duyệt được', '204', outcome(await decideMove(solo, soloOut)))
-check('Quán khác thu tiền vào đơn này', '404 NOT_FOUND', outcome(await pay(solo, a.order, 1_000)))
+check('Cửa hàng chỉ có một chủ: tự duyệt được', '204', outcome(await decideMove(solo, soloOut)))
+check(
+  'Cửa hàng khác thu tiền vào đơn này',
+  '404 NOT_FOUND',
+  outcome(await pay(solo, a.order, 1_000)),
+)
 
 for (const [i, s] of [a, b].entries()) {
-  for (const l of (await view(s.order)).lines)
-    if (l.status === 'SENT')
-      await must(waiter('PUT', `/order-lines/${l.id}/status`, { status: 'SERVED' }))
   const o = await view(s.order)
   check(
-    `Đóng bàn ${i ? 'B' : 'A'}: còn thiếu ${o.due}đ`,
+    `Giao khách đơn ${i ? 'B' : 'A'}: còn thiếu ${o.due}đ`,
     o.due === 0 ? 200 : 409,
-    (await waiter('PUT', `/sessions/${s.session}/closed`)).status,
+    (await seller('PUT', `/takeaways/${s.order}/handed-over`)).status,
   )
 }
 const app = (query: string) =>
@@ -217,7 +219,7 @@ for (const [what, query] of [
   check(`${what} thẳng trong database bằng tài khoản ứng dụng: bị chặn`, true, refusedByDb)
 }
 check(
-  'Quán khác xem ngày bán',
+  'Cửa hàng khác xem ngày bán',
   '404 NOT_FOUND',
   outcome(await call(alone.owner, alone.tenant, 'GET', `${shop.at}/days/${today}`)),
 )

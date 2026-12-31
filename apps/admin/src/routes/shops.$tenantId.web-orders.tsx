@@ -5,15 +5,18 @@ import { WebOrdersPage } from '@/features/web-orders/web-orders-page'
 import { does, useTenant } from '@/session/tenant'
 
 export const Route = createFileRoute('/shops/$tenantId/web-orders')({
-  validateSearch: (search: Record<string, unknown>): StoreSearch & { setup?: true } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): StoreSearch & { setup?: true; order?: string } => ({
     ...readStoreSearch(search),
     ...(search.setup === true && { setup: true as const }),
+    ...(typeof search.order === 'string' && { order: search.order }),
   }),
   component: () => {
-    const { store: storeId, setup } = Route.useSearch()
+    const { store: storeId, setup, order } = Route.useSearch()
     const navigate = Route.useNavigate()
     const tenant = useTenant()
-    const desk = does(tenant, 'OWNER', 'MANAGER', 'CASHIER', 'WAITER')
+    const desk = does(tenant, 'OWNER', 'MANAGER', 'CASHIER', 'SELLER')
     return (
       <StoreScope
         storeId={storeId}
@@ -25,8 +28,9 @@ export const Route = createFileRoute('/shops/$tenantId/web-orders')({
               key={store.id}
               store={store}
               setup={!!setup}
-              onSetupClosed={() =>
-                navigate({ search: ({ setup: _, ...rest }) => rest, replace: true })
+              order={order}
+              onSheetClosed={() =>
+                navigate({ search: ({ setup: _, order: __, ...rest }) => rest, replace: true })
               }
             />
           ) : (

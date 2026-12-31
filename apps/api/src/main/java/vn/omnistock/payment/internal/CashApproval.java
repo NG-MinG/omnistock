@@ -8,7 +8,7 @@ import vn.omnistock.catalog.SalesChannel;
 /**
  * Một khoản tiền đang chờ duyệt. {@code orderLabel} chỉ có với hoàn tiền và trả hàng; {@code
  * returned} chỉ có với trả hàng; {@code toDebt}: phần trừ vào nợ của khách, hoặc vào tiền sàn
- * {@code channel} hay đơn vị giao hàng {@code courier} còn nợ quán, ngoài tiền mặt; {@code
+ * {@code channel} hay đơn vị giao hàng {@code courier} còn nợ cửa hàng, ngoài tiền mặt; {@code
  * depositor}: trả cọc cho ai; {@code canDecide} sai khi người xem chính là người xin.
  */
 record CashApproval(

@@ -72,7 +72,7 @@ class StockController {
       @NotNull @Size(max = 50) List<@NotNull @Valid RecipeLineRequest> lines,
       @Min(0) @Max(MAX_OTHER_COST) @Nullable Long otherCost,
       @Nullable Integer version) {
-    @AssertTrue(message = "mỗi nguyên liệu chỉ ghi một dòng")
+    @AssertTrue(message = "mỗi vật tư chỉ ghi một dòng")
     boolean isEachItemOnce() {
       return lines == null || distinct(lines.stream().map(l -> l == null ? null : l.stockItemId()));
     }

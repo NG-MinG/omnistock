@@ -18,7 +18,7 @@ import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.ShopStarted;
 import vn.omnistock.tenancy.internal.ShopTemplate.TemplateView;
 
-/** Mẫu quán của đại lý. Quy tắc: docs/specs/PAR-4. */
+/** Mẫu cửa hàng của đại lý. Quy tắc: docs/specs/PAR-4. */
 @Service
 @RequiredArgsConstructor
 class ShopTemplates {
@@ -35,7 +35,7 @@ class ShopTemplates {
     return templates.findAllByOrderByNameAscIdAsc().stream().map(ShopTemplate::view).toList();
   }
 
-  /** Đọc trong phạm vi của đại lý, trước khi sang phạm vi của quán mới. */
+  /** Đọc trong phạm vi của đại lý, trước khi sang phạm vi của cửa hàng mới. */
   @Transactional(readOnly = true)
   public TemplateView usable(CurrentUser user, UUID id) {
     user.require(Role.OWNER);
@@ -81,7 +81,7 @@ class ShopTemplates {
     return after;
   }
 
-  /** Chỉ gọi trong transaction tạo quán. */
+  /** Chỉ gọi trong transaction tạo cửa hàng. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void fill(UUID actorId, UUID shopId, UUID storeId, TemplateView template) {
     var setter = new CurrentUser(actorId, shopId, Role.OWNER, Set.of(storeId));
@@ -96,17 +96,13 @@ class ShopTemplates {
         new ShopStarted(
             setter,
             storeId,
-            template.line() == BusinessLine.SERVICES,
             content.groups().stream()
                 .map(g ->
                     new ShopStarted.Group(
                         g.name(),
-                        g.dishes().stream()
-                            .map(d -> new ShopStarted.Dish(d.name(), d.price(), d.unit()))
+                        g.items().stream()
+                            .map(d -> new ShopStarted.Product(d.name(), d.price(), d.unit()))
                             .toList()))
-                .toList(),
-            content.areas().stream()
-                .map(a -> new ShopStarted.Area(a.name(), a.called(), a.count()))
                 .toList()));
   }
 }

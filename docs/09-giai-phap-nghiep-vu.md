@@ -1,5 +1,7 @@
 # 09. Đề xuất giải pháp nghiệp vụ
 
+> **31/12/2026:** tài liệu này viết khi phần mềm còn nhắm tới quán ăn. Phần bàn, bếp, gọi món và định lượng món ở dưới chỉ còn giá trị lịch sử; phạm vi hiện tại là bán lẻ và bán đa kênh ([ADR-0015](adr/0015-chi-ban-le-da-kenh.md)). Ba mũi nhọn cần chọn và kiểm chứng lại với chủ cửa hàng bán lẻ.
+
 > **Trạng thái: đã quyết** ngày 22/12/2026, theo ủy quyền của chủ dự án; kết quả ở mục 7. Quy tắc áp dụng nằm ở [01](01-yeu-cau.md), [06](06-lo-trinh.md), [08](08-nghiep-vu-chuan.md); file này giải thích lý do.
 >
 > Thông tin thị trường lấy từ **tóm tắt kết quả tìm kiếm**, chưa mở từng trang gốc và chưa dùng thử sản phẩm nào. Độ tin cậy: 🟢 nghiên cứu có bình duyệt · 🟡 báo chí, hoặc hãng tự mô tả sản phẩm của mình · 🔴 bên bán quảng cáo, blog, nguồn mâu thuẫn.

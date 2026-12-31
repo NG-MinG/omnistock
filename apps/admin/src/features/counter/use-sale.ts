@@ -6,7 +6,6 @@ import {
   MOST_GOODS,
   replaceLine,
   toRound,
-  workedBy,
 } from '@omnistock/shared/cart'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
@@ -90,8 +89,6 @@ export function useSale(store: StoreView, menu: StoreMenu | undefined) {
   const [buyer, setBuyer] = useState<CustomerMatch | null>(null)
   /** Đang giao một chuyến của báo giá này. */
   const [quote, setQuote] = useState<QuoteView | null>(null)
-  /** Tính tiền cho lịch hẹn này; máy chủ chỉ nhận một đơn cho mỗi lịch. */
-  const [appointment, setAppointment] = useState<string>()
   const groups = useListActivePriceGroups()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string>()
@@ -122,7 +119,6 @@ export function useSale(store: StoreView, menu: StoreMenu | undefined) {
     setFinished(null)
     setBuyer(null)
     setQuote(null)
-    setAppointment(undefined)
     // Ghi một loạt đơn sàn thì giữ sàn đó: mã đơn bắt buộc nên không nhầm sang khách tại quầy.
     setSource((now) =>
       isMarketplace(now.channel) ? { ...AT_SHOP, channel: now.channel } : AT_SHOP,
@@ -130,7 +126,7 @@ export function useSale(store: StoreView, menu: StoreMenu | undefined) {
   }
 
   /** Trả về lý do nếu không thêm được. */
-  function add(item: Item, measured?: number, workerId?: string): string | undefined {
+  function add(item: Item, measured?: number): string | undefined {
     if (locked && !finished) return 'Đơn này đang thu dở. Thu xong, hoặc để sau, rồi quét tiếp.'
     if (finished) reset()
     else if (roomFor(picked, quote, item.id) < 1) return `Đã đủ ${item.name} của báo giá`
@@ -141,7 +137,6 @@ export function useSale(store: StoreView, menu: StoreMenu | undefined) {
       quantity: 1,
       note: '',
       ...(measured && { measured }),
-      ...(workerId && item.service && { workerId }),
     }
     setCart((now) => addToCart(now, line, MOST_GOODS))
     return undefined
@@ -171,7 +166,6 @@ export function useSale(store: StoreView, menu: StoreMenu | undefined) {
         ...sourceBody(source),
         customerId: market ? null : (buyer?.id ?? null),
         quoteId: quote?.id ?? null,
-        appointmentId: appointment ?? null,
       })
       setLocked(true)
       return order
@@ -245,7 +239,6 @@ export function useSale(store: StoreView, menu: StoreMenu | undefined) {
       setBuyer(buyerOf(from))
       setCart(lines.reduce<CartLine[]>((all, l) => addToCart(all, l, MOST_GOODS), []))
     },
-    serve: setAppointment,
     market,
     cart,
     total,
@@ -263,8 +256,6 @@ export function useSale(store: StoreView, menu: StoreMenu | undefined) {
         const most = line.quantity + roomFor(now, quote, line.item.id)
         return changeQuantity(now, key, Math.min(quantity, most) - line.quantity, MOST_GOODS)
       }),
-    setWorker: (key: string, workerId: string) =>
-      setCart((now) => workedBy(now, key, workerId, MOST_GOODS)),
     /** Cân lại một dòng đã có trong giỏ. */
     reweigh: (key: string, line: Omit<CartLine, 'key'>) =>
       setCart((now) => replaceLine(now, key, line)),

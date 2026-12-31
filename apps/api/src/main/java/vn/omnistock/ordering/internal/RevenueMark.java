@@ -10,7 +10,9 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Mức doanh thu của một năm mà chủ quán muốn được nhắc, và số đã bán trước khi dùng Omnistock. */
+/**
+ * Mức doanh thu của một năm mà chủ cửa hàng muốn được nhắc, và số đã bán trước khi dùng Omnistock.
+ */
 @Entity
 @Getter(AccessLevel.PACKAGE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

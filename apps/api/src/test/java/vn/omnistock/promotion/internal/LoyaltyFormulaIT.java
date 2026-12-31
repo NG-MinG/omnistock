@@ -33,7 +33,7 @@ class LoyaltyFormulaIT extends PromotionCase {
     version = Math.toIntExact(number(read(PROGRAM, manager), "$.version"));
   }
 
-  /** AC3, AC4: mức riêng của món, của nhóm, và món thêm vào nhóm sau. */
+  /** AC3, AC4: mức riêng của mặt hàng, của nhóm, và mặt hàng thêm vào nhóm sau. */
   @Test
   void ownRatesReachTheBill() throws Exception {
     change("[" + itemRate(shirt, 0) + "]", "[]", NO_LIMITS);
@@ -287,7 +287,7 @@ class LoyaltyFormulaIT extends PromotionCase {
     }
   }
 
-  /** AC9, AC18: voucher chỉ giảm một món cộng dùng điểm, trả hết từng cái thì về 0. */
+  /** AC9, AC18: voucher chỉ giảm một mặt hàng cộng dùng điểm, trả hết từng cái thì về 0. */
   @Test
   void aBillReturnedPieceByPieceEndsAtZero() throws Exception {
     var hat = goods("Mũ", 33_333);

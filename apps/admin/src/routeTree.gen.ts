@@ -18,23 +18,20 @@ import { Route as PlatformPilotRequestsRouteImport } from './routes/platform_.pi
 import { Route as ShopsTenantIdRouteImport } from './routes/shops.$tenantId'
 import { Route as ShopsTenantIdIndexRouteImport } from './routes/shops.$tenantId.index'
 import { Route as ShopsTenantIdAlertsRouteImport } from './routes/shops.$tenantId.alerts'
-import { Route as ShopsTenantIdAppointmentsRouteImport } from './routes/shops.$tenantId.appointments'
 import { Route as ShopsTenantIdApprovalsRouteImport } from './routes/shops.$tenantId.approvals'
 import { Route as ShopsTenantIdAuditRouteImport } from './routes/shops.$tenantId.audit'
-import { Route as ShopsTenantIdBookingsRouteImport } from './routes/shops.$tenantId.bookings'
 import { Route as ShopsTenantIdChannelsRouteImport } from './routes/shops.$tenantId.channels'
+import { Route as ShopsTenantIdChatOrderRouteImport } from './routes/shops.$tenantId.chat-order'
 import { Route as ShopsTenantIdCommissionsRouteImport } from './routes/shops.$tenantId.commissions'
 import { Route as ShopsTenantIdCounterRouteImport } from './routes/shops.$tenantId.counter'
 import { Route as ShopsTenantIdCustomersRouteImport } from './routes/shops.$tenantId.customers'
 import { Route as ShopsTenantIdInvoicesRouteImport } from './routes/shops.$tenantId.invoices'
-import { Route as ShopsTenantIdKitchenRouteImport } from './routes/shops.$tenantId.kitchen'
 import { Route as ShopsTenantIdManagedShopsRouteImport } from './routes/shops.$tenantId.managed-shops'
 import { Route as ShopsTenantIdMenuRouteImport } from './routes/shops.$tenantId.menu'
 import { Route as ShopsTenantIdOffersRouteImport } from './routes/shops.$tenantId.offers'
 import { Route as ShopsTenantIdOrdersRouteImport } from './routes/shops.$tenantId.orders'
 import { Route as ShopsTenantIdPrintsRouteImport } from './routes/shops.$tenantId.prints'
 import { Route as ShopsTenantIdPurchasingRouteImport } from './routes/shops.$tenantId.purchasing'
-import { Route as ShopsTenantIdQrCodesRouteImport } from './routes/shops.$tenantId.qr-codes'
 import { Route as ShopsTenantIdQuotesRouteImport } from './routes/shops.$tenantId.quotes'
 import { Route as ShopsTenantIdReportsRouteImport } from './routes/shops.$tenantId.reports'
 import { Route as ShopsTenantIdSettingsRouteImport } from './routes/shops.$tenantId.settings'
@@ -43,7 +40,6 @@ import { Route as ShopsTenantIdShopTemplatesRouteImport } from './routes/shops.$
 import { Route as ShopsTenantIdStaffRouteImport } from './routes/shops.$tenantId.staff'
 import { Route as ShopsTenantIdStockRouteImport } from './routes/shops.$tenantId.stock'
 import { Route as ShopsTenantIdStoresRouteImport } from './routes/shops.$tenantId.stores'
-import { Route as ShopsTenantIdTablesRouteImport } from './routes/shops.$tenantId.tables'
 import { Route as ShopsTenantIdTakeawayRouteImport } from './routes/shops.$tenantId.takeaway'
 import { Route as ShopsTenantIdTipsRouteImport } from './routes/shops.$tenantId.tips'
 import { Route as ShopsTenantIdTodayRouteImport } from './routes/shops.$tenantId.today'
@@ -51,7 +47,6 @@ import { Route as ShopsTenantIdWebOrdersRouteImport } from './routes/shops.$tena
 import { Route as ShopsTenantIdOrdersOrderIdRouteImport } from './routes/shops.$tenantId.orders_.$orderId'
 import { Route as ShopsTenantIdQuotesQuoteIdRouteImport } from './routes/shops.$tenantId.quotes_.$quoteId'
 import { Route as ShopsTenantIdReportsYearRouteImport } from './routes/shops.$tenantId.reports_.year'
-import { Route as ShopsTenantIdTablesSessionIdRouteImport } from './routes/shops.$tenantId.tables_.$sessionId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -98,12 +93,6 @@ const ShopsTenantIdAlertsRoute = ShopsTenantIdAlertsRouteImport.update({
   path: '/alerts',
   getParentRoute: () => ShopsTenantIdRoute,
 } as any)
-const ShopsTenantIdAppointmentsRoute =
-  ShopsTenantIdAppointmentsRouteImport.update({
-    id: '/appointments',
-    path: '/appointments',
-    getParentRoute: () => ShopsTenantIdRoute,
-  } as any)
 const ShopsTenantIdApprovalsRoute = ShopsTenantIdApprovalsRouteImport.update({
   id: '/approvals',
   path: '/approvals',
@@ -114,14 +103,14 @@ const ShopsTenantIdAuditRoute = ShopsTenantIdAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => ShopsTenantIdRoute,
 } as any)
-const ShopsTenantIdBookingsRoute = ShopsTenantIdBookingsRouteImport.update({
-  id: '/bookings',
-  path: '/bookings',
-  getParentRoute: () => ShopsTenantIdRoute,
-} as any)
 const ShopsTenantIdChannelsRoute = ShopsTenantIdChannelsRouteImport.update({
   id: '/channels',
   path: '/channels',
+  getParentRoute: () => ShopsTenantIdRoute,
+} as any)
+const ShopsTenantIdChatOrderRoute = ShopsTenantIdChatOrderRouteImport.update({
+  id: '/chat-order',
+  path: '/chat-order',
   getParentRoute: () => ShopsTenantIdRoute,
 } as any)
 const ShopsTenantIdCommissionsRoute =
@@ -143,11 +132,6 @@ const ShopsTenantIdCustomersRoute = ShopsTenantIdCustomersRouteImport.update({
 const ShopsTenantIdInvoicesRoute = ShopsTenantIdInvoicesRouteImport.update({
   id: '/invoices',
   path: '/invoices',
-  getParentRoute: () => ShopsTenantIdRoute,
-} as any)
-const ShopsTenantIdKitchenRoute = ShopsTenantIdKitchenRouteImport.update({
-  id: '/kitchen',
-  path: '/kitchen',
   getParentRoute: () => ShopsTenantIdRoute,
 } as any)
 const ShopsTenantIdManagedShopsRoute =
@@ -179,11 +163,6 @@ const ShopsTenantIdPrintsRoute = ShopsTenantIdPrintsRouteImport.update({
 const ShopsTenantIdPurchasingRoute = ShopsTenantIdPurchasingRouteImport.update({
   id: '/purchasing',
   path: '/purchasing',
-  getParentRoute: () => ShopsTenantIdRoute,
-} as any)
-const ShopsTenantIdQrCodesRoute = ShopsTenantIdQrCodesRouteImport.update({
-  id: '/qr-codes',
-  path: '/qr-codes',
   getParentRoute: () => ShopsTenantIdRoute,
 } as any)
 const ShopsTenantIdQuotesRoute = ShopsTenantIdQuotesRouteImport.update({
@@ -227,11 +206,6 @@ const ShopsTenantIdStoresRoute = ShopsTenantIdStoresRouteImport.update({
   path: '/stores',
   getParentRoute: () => ShopsTenantIdRoute,
 } as any)
-const ShopsTenantIdTablesRoute = ShopsTenantIdTablesRouteImport.update({
-  id: '/tables',
-  path: '/tables',
-  getParentRoute: () => ShopsTenantIdRoute,
-} as any)
 const ShopsTenantIdTakeawayRoute = ShopsTenantIdTakeawayRouteImport.update({
   id: '/takeaway',
   path: '/takeaway',
@@ -270,12 +244,6 @@ const ShopsTenantIdReportsYearRoute =
     path: '/reports/year',
     getParentRoute: () => ShopsTenantIdRoute,
   } as any)
-const ShopsTenantIdTablesSessionIdRoute =
-  ShopsTenantIdTablesSessionIdRouteImport.update({
-    id: '/tables_/$sessionId',
-    path: '/tables/$sessionId',
-    getParentRoute: () => ShopsTenantIdRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -286,23 +254,20 @@ export interface FileRoutesByFullPath {
   '/platform/pilot-requests': typeof PlatformPilotRequestsRoute
   '/shops/$tenantId': typeof ShopsTenantIdRouteWithChildren
   '/shops/$tenantId/alerts': typeof ShopsTenantIdAlertsRoute
-  '/shops/$tenantId/appointments': typeof ShopsTenantIdAppointmentsRoute
   '/shops/$tenantId/approvals': typeof ShopsTenantIdApprovalsRoute
   '/shops/$tenantId/audit': typeof ShopsTenantIdAuditRoute
-  '/shops/$tenantId/bookings': typeof ShopsTenantIdBookingsRoute
   '/shops/$tenantId/channels': typeof ShopsTenantIdChannelsRoute
+  '/shops/$tenantId/chat-order': typeof ShopsTenantIdChatOrderRoute
   '/shops/$tenantId/commissions': typeof ShopsTenantIdCommissionsRoute
   '/shops/$tenantId/counter': typeof ShopsTenantIdCounterRoute
   '/shops/$tenantId/customers': typeof ShopsTenantIdCustomersRoute
   '/shops/$tenantId/invoices': typeof ShopsTenantIdInvoicesRoute
-  '/shops/$tenantId/kitchen': typeof ShopsTenantIdKitchenRoute
   '/shops/$tenantId/managed-shops': typeof ShopsTenantIdManagedShopsRoute
   '/shops/$tenantId/menu': typeof ShopsTenantIdMenuRoute
   '/shops/$tenantId/offers': typeof ShopsTenantIdOffersRoute
   '/shops/$tenantId/orders': typeof ShopsTenantIdOrdersRoute
   '/shops/$tenantId/prints': typeof ShopsTenantIdPrintsRoute
   '/shops/$tenantId/purchasing': typeof ShopsTenantIdPurchasingRoute
-  '/shops/$tenantId/qr-codes': typeof ShopsTenantIdQrCodesRoute
   '/shops/$tenantId/quotes': typeof ShopsTenantIdQuotesRoute
   '/shops/$tenantId/reports': typeof ShopsTenantIdReportsRoute
   '/shops/$tenantId/settings': typeof ShopsTenantIdSettingsRoute
@@ -311,7 +276,6 @@ export interface FileRoutesByFullPath {
   '/shops/$tenantId/staff': typeof ShopsTenantIdStaffRoute
   '/shops/$tenantId/stock': typeof ShopsTenantIdStockRoute
   '/shops/$tenantId/stores': typeof ShopsTenantIdStoresRoute
-  '/shops/$tenantId/tables': typeof ShopsTenantIdTablesRoute
   '/shops/$tenantId/takeaway': typeof ShopsTenantIdTakeawayRoute
   '/shops/$tenantId/tips': typeof ShopsTenantIdTipsRoute
   '/shops/$tenantId/today': typeof ShopsTenantIdTodayRoute
@@ -320,7 +284,6 @@ export interface FileRoutesByFullPath {
   '/shops/$tenantId/orders/$orderId': typeof ShopsTenantIdOrdersOrderIdRoute
   '/shops/$tenantId/quotes/$quoteId': typeof ShopsTenantIdQuotesQuoteIdRoute
   '/shops/$tenantId/reports/year': typeof ShopsTenantIdReportsYearRoute
-  '/shops/$tenantId/tables/$sessionId': typeof ShopsTenantIdTablesSessionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -330,23 +293,20 @@ export interface FileRoutesByTo {
   '/platform/new-shop': typeof PlatformNewShopRoute
   '/platform/pilot-requests': typeof PlatformPilotRequestsRoute
   '/shops/$tenantId/alerts': typeof ShopsTenantIdAlertsRoute
-  '/shops/$tenantId/appointments': typeof ShopsTenantIdAppointmentsRoute
   '/shops/$tenantId/approvals': typeof ShopsTenantIdApprovalsRoute
   '/shops/$tenantId/audit': typeof ShopsTenantIdAuditRoute
-  '/shops/$tenantId/bookings': typeof ShopsTenantIdBookingsRoute
   '/shops/$tenantId/channels': typeof ShopsTenantIdChannelsRoute
+  '/shops/$tenantId/chat-order': typeof ShopsTenantIdChatOrderRoute
   '/shops/$tenantId/commissions': typeof ShopsTenantIdCommissionsRoute
   '/shops/$tenantId/counter': typeof ShopsTenantIdCounterRoute
   '/shops/$tenantId/customers': typeof ShopsTenantIdCustomersRoute
   '/shops/$tenantId/invoices': typeof ShopsTenantIdInvoicesRoute
-  '/shops/$tenantId/kitchen': typeof ShopsTenantIdKitchenRoute
   '/shops/$tenantId/managed-shops': typeof ShopsTenantIdManagedShopsRoute
   '/shops/$tenantId/menu': typeof ShopsTenantIdMenuRoute
   '/shops/$tenantId/offers': typeof ShopsTenantIdOffersRoute
   '/shops/$tenantId/orders': typeof ShopsTenantIdOrdersRoute
   '/shops/$tenantId/prints': typeof ShopsTenantIdPrintsRoute
   '/shops/$tenantId/purchasing': typeof ShopsTenantIdPurchasingRoute
-  '/shops/$tenantId/qr-codes': typeof ShopsTenantIdQrCodesRoute
   '/shops/$tenantId/quotes': typeof ShopsTenantIdQuotesRoute
   '/shops/$tenantId/reports': typeof ShopsTenantIdReportsRoute
   '/shops/$tenantId/settings': typeof ShopsTenantIdSettingsRoute
@@ -355,7 +315,6 @@ export interface FileRoutesByTo {
   '/shops/$tenantId/staff': typeof ShopsTenantIdStaffRoute
   '/shops/$tenantId/stock': typeof ShopsTenantIdStockRoute
   '/shops/$tenantId/stores': typeof ShopsTenantIdStoresRoute
-  '/shops/$tenantId/tables': typeof ShopsTenantIdTablesRoute
   '/shops/$tenantId/takeaway': typeof ShopsTenantIdTakeawayRoute
   '/shops/$tenantId/tips': typeof ShopsTenantIdTipsRoute
   '/shops/$tenantId/today': typeof ShopsTenantIdTodayRoute
@@ -364,7 +323,6 @@ export interface FileRoutesByTo {
   '/shops/$tenantId/orders/$orderId': typeof ShopsTenantIdOrdersOrderIdRoute
   '/shops/$tenantId/quotes/$quoteId': typeof ShopsTenantIdQuotesQuoteIdRoute
   '/shops/$tenantId/reports/year': typeof ShopsTenantIdReportsYearRoute
-  '/shops/$tenantId/tables/$sessionId': typeof ShopsTenantIdTablesSessionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -376,23 +334,20 @@ export interface FileRoutesById {
   '/platform_/pilot-requests': typeof PlatformPilotRequestsRoute
   '/shops/$tenantId': typeof ShopsTenantIdRouteWithChildren
   '/shops/$tenantId/alerts': typeof ShopsTenantIdAlertsRoute
-  '/shops/$tenantId/appointments': typeof ShopsTenantIdAppointmentsRoute
   '/shops/$tenantId/approvals': typeof ShopsTenantIdApprovalsRoute
   '/shops/$tenantId/audit': typeof ShopsTenantIdAuditRoute
-  '/shops/$tenantId/bookings': typeof ShopsTenantIdBookingsRoute
   '/shops/$tenantId/channels': typeof ShopsTenantIdChannelsRoute
+  '/shops/$tenantId/chat-order': typeof ShopsTenantIdChatOrderRoute
   '/shops/$tenantId/commissions': typeof ShopsTenantIdCommissionsRoute
   '/shops/$tenantId/counter': typeof ShopsTenantIdCounterRoute
   '/shops/$tenantId/customers': typeof ShopsTenantIdCustomersRoute
   '/shops/$tenantId/invoices': typeof ShopsTenantIdInvoicesRoute
-  '/shops/$tenantId/kitchen': typeof ShopsTenantIdKitchenRoute
   '/shops/$tenantId/managed-shops': typeof ShopsTenantIdManagedShopsRoute
   '/shops/$tenantId/menu': typeof ShopsTenantIdMenuRoute
   '/shops/$tenantId/offers': typeof ShopsTenantIdOffersRoute
   '/shops/$tenantId/orders': typeof ShopsTenantIdOrdersRoute
   '/shops/$tenantId/prints': typeof ShopsTenantIdPrintsRoute
   '/shops/$tenantId/purchasing': typeof ShopsTenantIdPurchasingRoute
-  '/shops/$tenantId/qr-codes': typeof ShopsTenantIdQrCodesRoute
   '/shops/$tenantId/quotes': typeof ShopsTenantIdQuotesRoute
   '/shops/$tenantId/reports': typeof ShopsTenantIdReportsRoute
   '/shops/$tenantId/settings': typeof ShopsTenantIdSettingsRoute
@@ -401,7 +356,6 @@ export interface FileRoutesById {
   '/shops/$tenantId/staff': typeof ShopsTenantIdStaffRoute
   '/shops/$tenantId/stock': typeof ShopsTenantIdStockRoute
   '/shops/$tenantId/stores': typeof ShopsTenantIdStoresRoute
-  '/shops/$tenantId/tables': typeof ShopsTenantIdTablesRoute
   '/shops/$tenantId/takeaway': typeof ShopsTenantIdTakeawayRoute
   '/shops/$tenantId/tips': typeof ShopsTenantIdTipsRoute
   '/shops/$tenantId/today': typeof ShopsTenantIdTodayRoute
@@ -410,7 +364,6 @@ export interface FileRoutesById {
   '/shops/$tenantId/orders_/$orderId': typeof ShopsTenantIdOrdersOrderIdRoute
   '/shops/$tenantId/quotes_/$quoteId': typeof ShopsTenantIdQuotesQuoteIdRoute
   '/shops/$tenantId/reports_/year': typeof ShopsTenantIdReportsYearRoute
-  '/shops/$tenantId/tables_/$sessionId': typeof ShopsTenantIdTablesSessionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -423,23 +376,20 @@ export interface FileRouteTypes {
     | '/platform/pilot-requests'
     | '/shops/$tenantId'
     | '/shops/$tenantId/alerts'
-    | '/shops/$tenantId/appointments'
     | '/shops/$tenantId/approvals'
     | '/shops/$tenantId/audit'
-    | '/shops/$tenantId/bookings'
     | '/shops/$tenantId/channels'
+    | '/shops/$tenantId/chat-order'
     | '/shops/$tenantId/commissions'
     | '/shops/$tenantId/counter'
     | '/shops/$tenantId/customers'
     | '/shops/$tenantId/invoices'
-    | '/shops/$tenantId/kitchen'
     | '/shops/$tenantId/managed-shops'
     | '/shops/$tenantId/menu'
     | '/shops/$tenantId/offers'
     | '/shops/$tenantId/orders'
     | '/shops/$tenantId/prints'
     | '/shops/$tenantId/purchasing'
-    | '/shops/$tenantId/qr-codes'
     | '/shops/$tenantId/quotes'
     | '/shops/$tenantId/reports'
     | '/shops/$tenantId/settings'
@@ -448,7 +398,6 @@ export interface FileRouteTypes {
     | '/shops/$tenantId/staff'
     | '/shops/$tenantId/stock'
     | '/shops/$tenantId/stores'
-    | '/shops/$tenantId/tables'
     | '/shops/$tenantId/takeaway'
     | '/shops/$tenantId/tips'
     | '/shops/$tenantId/today'
@@ -457,7 +406,6 @@ export interface FileRouteTypes {
     | '/shops/$tenantId/orders/$orderId'
     | '/shops/$tenantId/quotes/$quoteId'
     | '/shops/$tenantId/reports/year'
-    | '/shops/$tenantId/tables/$sessionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -467,23 +415,20 @@ export interface FileRouteTypes {
     | '/platform/new-shop'
     | '/platform/pilot-requests'
     | '/shops/$tenantId/alerts'
-    | '/shops/$tenantId/appointments'
     | '/shops/$tenantId/approvals'
     | '/shops/$tenantId/audit'
-    | '/shops/$tenantId/bookings'
     | '/shops/$tenantId/channels'
+    | '/shops/$tenantId/chat-order'
     | '/shops/$tenantId/commissions'
     | '/shops/$tenantId/counter'
     | '/shops/$tenantId/customers'
     | '/shops/$tenantId/invoices'
-    | '/shops/$tenantId/kitchen'
     | '/shops/$tenantId/managed-shops'
     | '/shops/$tenantId/menu'
     | '/shops/$tenantId/offers'
     | '/shops/$tenantId/orders'
     | '/shops/$tenantId/prints'
     | '/shops/$tenantId/purchasing'
-    | '/shops/$tenantId/qr-codes'
     | '/shops/$tenantId/quotes'
     | '/shops/$tenantId/reports'
     | '/shops/$tenantId/settings'
@@ -492,7 +437,6 @@ export interface FileRouteTypes {
     | '/shops/$tenantId/staff'
     | '/shops/$tenantId/stock'
     | '/shops/$tenantId/stores'
-    | '/shops/$tenantId/tables'
     | '/shops/$tenantId/takeaway'
     | '/shops/$tenantId/tips'
     | '/shops/$tenantId/today'
@@ -501,7 +445,6 @@ export interface FileRouteTypes {
     | '/shops/$tenantId/orders/$orderId'
     | '/shops/$tenantId/quotes/$quoteId'
     | '/shops/$tenantId/reports/year'
-    | '/shops/$tenantId/tables/$sessionId'
   id:
     | '__root__'
     | '/'
@@ -512,23 +455,20 @@ export interface FileRouteTypes {
     | '/platform_/pilot-requests'
     | '/shops/$tenantId'
     | '/shops/$tenantId/alerts'
-    | '/shops/$tenantId/appointments'
     | '/shops/$tenantId/approvals'
     | '/shops/$tenantId/audit'
-    | '/shops/$tenantId/bookings'
     | '/shops/$tenantId/channels'
+    | '/shops/$tenantId/chat-order'
     | '/shops/$tenantId/commissions'
     | '/shops/$tenantId/counter'
     | '/shops/$tenantId/customers'
     | '/shops/$tenantId/invoices'
-    | '/shops/$tenantId/kitchen'
     | '/shops/$tenantId/managed-shops'
     | '/shops/$tenantId/menu'
     | '/shops/$tenantId/offers'
     | '/shops/$tenantId/orders'
     | '/shops/$tenantId/prints'
     | '/shops/$tenantId/purchasing'
-    | '/shops/$tenantId/qr-codes'
     | '/shops/$tenantId/quotes'
     | '/shops/$tenantId/reports'
     | '/shops/$tenantId/settings'
@@ -537,7 +477,6 @@ export interface FileRouteTypes {
     | '/shops/$tenantId/staff'
     | '/shops/$tenantId/stock'
     | '/shops/$tenantId/stores'
-    | '/shops/$tenantId/tables'
     | '/shops/$tenantId/takeaway'
     | '/shops/$tenantId/tips'
     | '/shops/$tenantId/today'
@@ -546,7 +485,6 @@ export interface FileRouteTypes {
     | '/shops/$tenantId/orders_/$orderId'
     | '/shops/$tenantId/quotes_/$quoteId'
     | '/shops/$tenantId/reports_/year'
-    | '/shops/$tenantId/tables_/$sessionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -624,13 +562,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopsTenantIdAlertsRouteImport
       parentRoute: typeof ShopsTenantIdRoute
     }
-    '/shops/$tenantId/appointments': {
-      id: '/shops/$tenantId/appointments'
-      path: '/appointments'
-      fullPath: '/shops/$tenantId/appointments'
-      preLoaderRoute: typeof ShopsTenantIdAppointmentsRouteImport
-      parentRoute: typeof ShopsTenantIdRoute
-    }
     '/shops/$tenantId/approvals': {
       id: '/shops/$tenantId/approvals'
       path: '/approvals'
@@ -645,18 +576,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopsTenantIdAuditRouteImport
       parentRoute: typeof ShopsTenantIdRoute
     }
-    '/shops/$tenantId/bookings': {
-      id: '/shops/$tenantId/bookings'
-      path: '/bookings'
-      fullPath: '/shops/$tenantId/bookings'
-      preLoaderRoute: typeof ShopsTenantIdBookingsRouteImport
-      parentRoute: typeof ShopsTenantIdRoute
-    }
     '/shops/$tenantId/channels': {
       id: '/shops/$tenantId/channels'
       path: '/channels'
       fullPath: '/shops/$tenantId/channels'
       preLoaderRoute: typeof ShopsTenantIdChannelsRouteImport
+      parentRoute: typeof ShopsTenantIdRoute
+    }
+    '/shops/$tenantId/chat-order': {
+      id: '/shops/$tenantId/chat-order'
+      path: '/chat-order'
+      fullPath: '/shops/$tenantId/chat-order'
+      preLoaderRoute: typeof ShopsTenantIdChatOrderRouteImport
       parentRoute: typeof ShopsTenantIdRoute
     }
     '/shops/$tenantId/commissions': {
@@ -685,13 +616,6 @@ declare module '@tanstack/react-router' {
       path: '/invoices'
       fullPath: '/shops/$tenantId/invoices'
       preLoaderRoute: typeof ShopsTenantIdInvoicesRouteImport
-      parentRoute: typeof ShopsTenantIdRoute
-    }
-    '/shops/$tenantId/kitchen': {
-      id: '/shops/$tenantId/kitchen'
-      path: '/kitchen'
-      fullPath: '/shops/$tenantId/kitchen'
-      preLoaderRoute: typeof ShopsTenantIdKitchenRouteImport
       parentRoute: typeof ShopsTenantIdRoute
     }
     '/shops/$tenantId/managed-shops': {
@@ -734,13 +658,6 @@ declare module '@tanstack/react-router' {
       path: '/purchasing'
       fullPath: '/shops/$tenantId/purchasing'
       preLoaderRoute: typeof ShopsTenantIdPurchasingRouteImport
-      parentRoute: typeof ShopsTenantIdRoute
-    }
-    '/shops/$tenantId/qr-codes': {
-      id: '/shops/$tenantId/qr-codes'
-      path: '/qr-codes'
-      fullPath: '/shops/$tenantId/qr-codes'
-      preLoaderRoute: typeof ShopsTenantIdQrCodesRouteImport
       parentRoute: typeof ShopsTenantIdRoute
     }
     '/shops/$tenantId/quotes': {
@@ -799,13 +716,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopsTenantIdStoresRouteImport
       parentRoute: typeof ShopsTenantIdRoute
     }
-    '/shops/$tenantId/tables': {
-      id: '/shops/$tenantId/tables'
-      path: '/tables'
-      fullPath: '/shops/$tenantId/tables'
-      preLoaderRoute: typeof ShopsTenantIdTablesRouteImport
-      parentRoute: typeof ShopsTenantIdRoute
-    }
     '/shops/$tenantId/takeaway': {
       id: '/shops/$tenantId/takeaway'
       path: '/takeaway'
@@ -855,35 +765,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopsTenantIdReportsYearRouteImport
       parentRoute: typeof ShopsTenantIdRoute
     }
-    '/shops/$tenantId/tables_/$sessionId': {
-      id: '/shops/$tenantId/tables_/$sessionId'
-      path: '/tables/$sessionId'
-      fullPath: '/shops/$tenantId/tables/$sessionId'
-      preLoaderRoute: typeof ShopsTenantIdTablesSessionIdRouteImport
-      parentRoute: typeof ShopsTenantIdRoute
-    }
   }
 }
 
 interface ShopsTenantIdRouteChildren {
   ShopsTenantIdAlertsRoute: typeof ShopsTenantIdAlertsRoute
-  ShopsTenantIdAppointmentsRoute: typeof ShopsTenantIdAppointmentsRoute
   ShopsTenantIdApprovalsRoute: typeof ShopsTenantIdApprovalsRoute
   ShopsTenantIdAuditRoute: typeof ShopsTenantIdAuditRoute
-  ShopsTenantIdBookingsRoute: typeof ShopsTenantIdBookingsRoute
   ShopsTenantIdChannelsRoute: typeof ShopsTenantIdChannelsRoute
+  ShopsTenantIdChatOrderRoute: typeof ShopsTenantIdChatOrderRoute
   ShopsTenantIdCommissionsRoute: typeof ShopsTenantIdCommissionsRoute
   ShopsTenantIdCounterRoute: typeof ShopsTenantIdCounterRoute
   ShopsTenantIdCustomersRoute: typeof ShopsTenantIdCustomersRoute
   ShopsTenantIdInvoicesRoute: typeof ShopsTenantIdInvoicesRoute
-  ShopsTenantIdKitchenRoute: typeof ShopsTenantIdKitchenRoute
   ShopsTenantIdManagedShopsRoute: typeof ShopsTenantIdManagedShopsRoute
   ShopsTenantIdMenuRoute: typeof ShopsTenantIdMenuRoute
   ShopsTenantIdOffersRoute: typeof ShopsTenantIdOffersRoute
   ShopsTenantIdOrdersRoute: typeof ShopsTenantIdOrdersRoute
   ShopsTenantIdPrintsRoute: typeof ShopsTenantIdPrintsRoute
   ShopsTenantIdPurchasingRoute: typeof ShopsTenantIdPurchasingRoute
-  ShopsTenantIdQrCodesRoute: typeof ShopsTenantIdQrCodesRoute
   ShopsTenantIdQuotesRoute: typeof ShopsTenantIdQuotesRoute
   ShopsTenantIdReportsRoute: typeof ShopsTenantIdReportsRoute
   ShopsTenantIdSettingsRoute: typeof ShopsTenantIdSettingsRoute
@@ -892,7 +792,6 @@ interface ShopsTenantIdRouteChildren {
   ShopsTenantIdStaffRoute: typeof ShopsTenantIdStaffRoute
   ShopsTenantIdStockRoute: typeof ShopsTenantIdStockRoute
   ShopsTenantIdStoresRoute: typeof ShopsTenantIdStoresRoute
-  ShopsTenantIdTablesRoute: typeof ShopsTenantIdTablesRoute
   ShopsTenantIdTakeawayRoute: typeof ShopsTenantIdTakeawayRoute
   ShopsTenantIdTipsRoute: typeof ShopsTenantIdTipsRoute
   ShopsTenantIdTodayRoute: typeof ShopsTenantIdTodayRoute
@@ -901,28 +800,24 @@ interface ShopsTenantIdRouteChildren {
   ShopsTenantIdOrdersOrderIdRoute: typeof ShopsTenantIdOrdersOrderIdRoute
   ShopsTenantIdQuotesQuoteIdRoute: typeof ShopsTenantIdQuotesQuoteIdRoute
   ShopsTenantIdReportsYearRoute: typeof ShopsTenantIdReportsYearRoute
-  ShopsTenantIdTablesSessionIdRoute: typeof ShopsTenantIdTablesSessionIdRoute
 }
 
 const ShopsTenantIdRouteChildren: ShopsTenantIdRouteChildren = {
   ShopsTenantIdAlertsRoute: ShopsTenantIdAlertsRoute,
-  ShopsTenantIdAppointmentsRoute: ShopsTenantIdAppointmentsRoute,
   ShopsTenantIdApprovalsRoute: ShopsTenantIdApprovalsRoute,
   ShopsTenantIdAuditRoute: ShopsTenantIdAuditRoute,
-  ShopsTenantIdBookingsRoute: ShopsTenantIdBookingsRoute,
   ShopsTenantIdChannelsRoute: ShopsTenantIdChannelsRoute,
+  ShopsTenantIdChatOrderRoute: ShopsTenantIdChatOrderRoute,
   ShopsTenantIdCommissionsRoute: ShopsTenantIdCommissionsRoute,
   ShopsTenantIdCounterRoute: ShopsTenantIdCounterRoute,
   ShopsTenantIdCustomersRoute: ShopsTenantIdCustomersRoute,
   ShopsTenantIdInvoicesRoute: ShopsTenantIdInvoicesRoute,
-  ShopsTenantIdKitchenRoute: ShopsTenantIdKitchenRoute,
   ShopsTenantIdManagedShopsRoute: ShopsTenantIdManagedShopsRoute,
   ShopsTenantIdMenuRoute: ShopsTenantIdMenuRoute,
   ShopsTenantIdOffersRoute: ShopsTenantIdOffersRoute,
   ShopsTenantIdOrdersRoute: ShopsTenantIdOrdersRoute,
   ShopsTenantIdPrintsRoute: ShopsTenantIdPrintsRoute,
   ShopsTenantIdPurchasingRoute: ShopsTenantIdPurchasingRoute,
-  ShopsTenantIdQrCodesRoute: ShopsTenantIdQrCodesRoute,
   ShopsTenantIdQuotesRoute: ShopsTenantIdQuotesRoute,
   ShopsTenantIdReportsRoute: ShopsTenantIdReportsRoute,
   ShopsTenantIdSettingsRoute: ShopsTenantIdSettingsRoute,
@@ -931,7 +826,6 @@ const ShopsTenantIdRouteChildren: ShopsTenantIdRouteChildren = {
   ShopsTenantIdStaffRoute: ShopsTenantIdStaffRoute,
   ShopsTenantIdStockRoute: ShopsTenantIdStockRoute,
   ShopsTenantIdStoresRoute: ShopsTenantIdStoresRoute,
-  ShopsTenantIdTablesRoute: ShopsTenantIdTablesRoute,
   ShopsTenantIdTakeawayRoute: ShopsTenantIdTakeawayRoute,
   ShopsTenantIdTipsRoute: ShopsTenantIdTipsRoute,
   ShopsTenantIdTodayRoute: ShopsTenantIdTodayRoute,
@@ -940,7 +834,6 @@ const ShopsTenantIdRouteChildren: ShopsTenantIdRouteChildren = {
   ShopsTenantIdOrdersOrderIdRoute: ShopsTenantIdOrdersOrderIdRoute,
   ShopsTenantIdQuotesQuoteIdRoute: ShopsTenantIdQuotesQuoteIdRoute,
   ShopsTenantIdReportsYearRoute: ShopsTenantIdReportsYearRoute,
-  ShopsTenantIdTablesSessionIdRoute: ShopsTenantIdTablesSessionIdRoute,
 }
 
 const ShopsTenantIdRouteWithChildren = ShopsTenantIdRoute._addFileChildren(

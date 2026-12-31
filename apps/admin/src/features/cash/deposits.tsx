@@ -35,7 +35,7 @@ const STEPS: Record<DepositLineKind, { label: string; icon: LucideIcon; tone: To
   USED: { label: 'Trừ vào bill', icon: ReceiptText, tone: 'busy' },
   RETURNED: { label: 'Trả khách', icon: ArrowUpFromLine, tone: 'plain' },
   RESTORED: { label: 'Không duyệt trả', icon: Undo2, tone: 'plain' },
-  KEPT: { label: 'Quán giữ', icon: Landmark, tone: 'gone' },
+  KEPT: { label: 'Cửa hàng giữ', icon: Landmark, tone: 'gone' },
 }
 
 type Show = 'ALL' | 'HELD' | 'WAITING' | 'DONE'
@@ -50,7 +50,7 @@ const FILTERS: { key: Show; label: string; test: (d: DepositView) => boolean }[]
 
 type Open = { what: 'new' } | { what: 'see' | 'return' | 'keep'; deposit: DepositView }
 
-/** Tiền khách đang gửi quán. Khoản đã xong còn hiện 30 ngày rồi bị xóa tên. */
+/** Tiền khách đang gửi cửa hàng. Khoản đã xong còn hiện 30 ngày rồi bị xóa tên. */
 export function Deposits({ store }: { store: StoreView }) {
   const tenant = useTenant()
   const deposits = useListDeposits(store.id, { query: { refetchInterval: 30_000 } })

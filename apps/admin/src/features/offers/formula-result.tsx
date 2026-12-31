@@ -2,11 +2,11 @@ import type { FormulaResult } from '@/api/generated/api'
 import { formatDigits, formatVnd } from '@/lib/format'
 import { reasonText } from './formula'
 
-/** Từng món được bao nhiêu điểm và vì sao. Dùng cho thử công thức và sổ điểm. */
+/** Từng mặt hàng được bao nhiêu điểm và vì sao. Dùng cho thử công thức và sổ điểm. */
 export function FormulaLines({ result: r, tier }: { result: FormulaResult; tier?: string }) {
   return (
     <div className="grid gap-2">
-      <ul aria-label="Điểm từng món" className="divide-y">
+      <ul aria-label="Điểm từng mặt hàng" className="divide-y">
         {r.lines.map((l) => (
           <li key={l.itemId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-2">
             <span className="line-clamp-2 break-words" title={l.name}>

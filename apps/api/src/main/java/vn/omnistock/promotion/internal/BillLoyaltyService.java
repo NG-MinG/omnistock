@@ -118,7 +118,7 @@ class BillLoyaltyService {
     }
     if (wanted > bill.net()) {
       throw BusinessException.conflict(
-          "POINTS_TOO_MANY", "Tiền món của bill chỉ còn %,d đồng".formatted(bill.net()));
+          "POINTS_TOO_MANY", "Tiền hàng của bill chỉ còn %,d đồng".formatted(bill.net()));
     }
     var limits = rulebook.rules().limits();
     if (wanted < limits.minUse()) {
@@ -128,7 +128,7 @@ class BillLoyaltyService {
     if (wanted > mostUse(bill, limits)) {
       throw BusinessException.conflict(
           "POINTS_TOO_MANY",
-          "Điểm chỉ trả được %d%% tiền món, bill này nhiều nhất %,d điểm"
+          "Điểm chỉ trả được %d%% tiền hàng, bill này nhiều nhất %,d điểm"
               .formatted(limits.maxUsePercent(), mostUse(bill, limits)));
     }
     points.requireEnough(member.id(), wanted);

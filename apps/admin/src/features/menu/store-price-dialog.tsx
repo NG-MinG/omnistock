@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/dialog'
 import { errorText } from '@/lib/form'
 import { formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 
 type Props = { store: StoreView; item: Item; onClose: () => void }
 
@@ -55,7 +54,7 @@ export function StorePriceDialog({ store, item, onClose }: Props) {
             </DialogDescription>
           </DialogHeader>
           <LabeledField
-            label={say('Giá ở cửa hàng này')}
+            label="Giá ở chi nhánh này"
             hint={
               item.schedule
                 ? `Đang bán ${formatVnd(item.price)} vì lịch ${item.schedule}`

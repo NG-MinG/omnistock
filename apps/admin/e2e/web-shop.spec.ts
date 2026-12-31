@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto'
 import type { Browser, Page } from '@playwright/test'
 import {
   changeRole,
+  choose,
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
   hire,
   openForSale,
+  openWebShop,
   rowOf,
   signIn,
   test,
@@ -14,29 +16,9 @@ import {
 
 const ORDERING = 'http://localhost:5174'
 
-/** Quán nhận đơn cả ngày, giao 15.000, đủ 200.000 thì miễn phí. */
-async function openWebShop(name: string) {
+async function openShopOnline(name: string) {
   const shop = await openForSale(name)
-  const { code } = await shop.api<{ code: string }>('PUT', `${shop.at}/web-shop`, {
-    accepting: true,
-    opensAt: 0,
-    closesAt: 1440,
-    pickup: true,
-    delivery: true,
-    leadMinutes: 30,
-    minTotal: 0,
-    freeShipFrom: 200_000,
-    checkStock: false,
-    booking: false,
-    zones: [
-      { id: randomUUID(), name: 'Dưới 3 km', fee: 15_000 },
-      { id: randomUUID(), name: 'Từ 3 tới 6 km', fee: 25_000 },
-    ],
-    feeBy: 'ZONE',
-    distanceFees: [],
-    version: null,
-  })
-  return { ...shop, code }
+  return { ...shop, ...(await openWebShop(shop)) }
 }
 
 /** Điện thoại của khách. Hỏng nếu trang vi phạm CSP hoặc có lỗi JavaScript. */
@@ -53,12 +35,12 @@ async function phone(browser: Browser, link: string) {
   return page
 }
 
-/** Tới phiếu đặt hàng với hai phở trong giỏ. */
+/** Tới phiếu đặt hàng với hai hàng trong giỏ. */
 async function toCheckout(guest: Page) {
-  await guest.getByRole('button', { name: 'Thêm Phở bò' }).click()
-  await guest.getByLabel('Số lượng Phở bò').fill('2')
-  await guest.getByLabel('Số lượng Phở bò').press('Enter')
-  await guest.getByRole('button', { name: /Xem 2 món đã chọn, 100\.000/ }).click()
+  await guest.getByRole('button', { name: 'Thêm Nước rửa chén' }).click()
+  await guest.getByLabel('Số lượng Nước rửa chén').fill('2')
+  await guest.getByLabel('Số lượng Nước rửa chén').press('Enter')
+  await guest.getByRole('button', { name: /Xem 2 hàng đã chọn, 100\.000/ }).click()
   await guest.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
   return guest.getByRole('dialog', { name: 'Đặt hàng' })
 }
@@ -66,7 +48,7 @@ async function toCheckout(guest: Page) {
 test('giao tận nơi: khách đặt, quán nhận, tài xế giao và nộp tiền', async ({ page, browser }) => {
   // Hai lần chờ trang tự tải lại, mỗi lần tới 15 giây.
   test.setTimeout(60_000)
-  const shop = await openWebShop('Quán Giao Nhanh')
+  const shop = await openShopOnline('Quán Giao Nhanh')
   await hire(shop, 'DRIVER')
   await shop.api('PUT', `${shop.at}/shifts/${randomUUID()}`, {
     drawerId: shop.drawer,
@@ -104,15 +86,6 @@ test('giao tận nơi: khách đặt, quán nhận, tài xế giao và nộp ti�
   })
 
   const [cooking] = await shop.api<{ id: string }[]>('GET', `${shop.at}/web-orders`)
-  const sale = await shop.api<{ lines: { id: string }[] }>(
-    'GET',
-    `${shop.at}/orders/${cooking?.id}`,
-  )
-  for (const line of sale.lines) {
-    for (const status of ['PREPARING', 'READY']) {
-      await shop.api('PUT', `${shop.at}/order-lines/${line.id}/status`, { status })
-    }
-  }
   await order.getByRole('button', { name: /^Giao đi/ }).click({ timeout: 15_000 })
   const dispatch = page.getByRole('dialog')
   await dispatch.getByRole('radio', { name: 'thu.ngan' }).check()
@@ -188,7 +161,7 @@ test('mở trang từ màn hình, khách hẹn giờ đến lấy rồi tự h�
   await guest.getByRole('button', { name: 'Hủy đơn này' }).click()
   await expect(guest.getByRole('heading', { name: 'Đã hủy' })).toBeVisible()
 
-  await guest.getByRole('button', { name: 'Thực đơn' }).click()
+  await guest.getByRole('button', { name: 'Hàng hóa' }).click()
   form = await toCheckout(guest)
   await fill()
   await form.getByRole('button', { name: /^Gửi đơn/ }).click()
@@ -197,10 +170,10 @@ test('mở trang từ màn hình, khách hẹn giờ đến lấy rồi tự h�
   const order = rowOf(page, 'Anh Nam')
   await order.getByRole('button', { name: /^Xem, nhận/ }).click({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Từ chối' }).click()
-  await page.getByRole('radio', { name: 'Hết món' }).check()
+  await page.getByRole('radio', { name: 'Hết hàng' }).check()
   await page.getByRole('button', { name: 'Từ chối đơn' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(guest.getByText('Hết món')).toBeVisible({ timeout: 15_000 })
+  await expect(guest.getByText('Hết hàng')).toBeVisible({ timeout: 15_000 })
 
   // Đổi đường dẫn thì trang cũ chết ngay.
   await page.getByRole('button', { name: 'Trang đặt hàng' }).click()
@@ -222,7 +195,7 @@ test('phí theo km: quán đặt bậc phí, khách chọn địa chỉ, đơn g
   browser,
 }) => {
   test.setTimeout(60_000)
-  const shop = await openWebShop('Quán Theo Cây Số')
+  const shop = await openShopOnline('Quán Theo Cây Số')
   const { mapProvider } = await shop.api<{ mapProvider?: string }>('GET', `${shop.at}/web-shop`)
   test.skip(!mapProvider, 'API chạy không nối bản đồ: dùng `make run-test`')
 
@@ -283,7 +256,7 @@ test('phí theo km: quán đặt bậc phí, khách chọn địa chỉ, đơn g
 test('bản đồ hỏng thì khách vẫn đặt được bằng khu vực, chữ đã gõ còn nguyên', async ({
   browser,
 }) => {
-  const shop = await openWebShop('Quán Mất Bản Đồ')
+  const shop = await openShopOnline('Quán Mất Bản Đồ')
   type Shop = { mapProvider?: string; version: number; settings: Record<string, unknown> }
   const now = await shop.api<Shop>('GET', `${shop.at}/web-shop`)
   test.skip(!now.mapProvider, 'API chạy không nối bản đồ: dùng `make run-test`')
@@ -314,65 +287,116 @@ test('bản đồ hỏng thì khách vẫn đặt được bằng khu vực, ch�
   expect(order?.zone).toBe('Dưới 3 km, chưa đo được quãng đường')
 })
 
-test('phục vụ xem được đơn web nhưng không thu tiền, không cài trang', async ({ page }) => {
-  const shop = await openWebShop('Quán Phục Vụ')
+test('nhân viên bán hàng xem được đơn web nhưng không thu tiền, không cài trang', async ({
+  page,
+}) => {
+  const shop = await openShopOnline('Quán Phục Vụ')
   await hire(shop, 'CASHIER')
-  await changeRole(shop, 'WAITER')
+  await changeRole(shop, 'SELLER')
   await signIn(page, 'thu.ngan', `/shops/${shop.id}/web-orders`)
   await expect(page.getByText('Chưa có đơn web nào.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Trang đặt hàng' })).toHaveCount(0)
 })
 
-test('khách tự đặt bàn, quán trả lời, khách trả lại chỗ', async ({ page, browser }) => {
-  const shop = await openForSale('Quán Giữ Chỗ')
-  const { code } = await shop.api<{ code: string }>('PUT', `${shop.at}/web-shop`, {
-    accepting: false,
-    opensAt: 0,
-    closesAt: 1440,
-    pickup: true,
-    delivery: false,
-    leadMinutes: 30,
-    minTotal: 0,
-    freeShipFrom: null,
-    checkStock: false,
-    booking: true,
-    zones: [],
-    feeBy: 'ZONE',
-    distanceFees: [],
-    version: null,
-  })
-  const guest = await phone(browser, `${ORDERING}/#shop=${code}`)
-  await guest.getByRole('button', { name: 'Đặt bàn', exact: true }).click()
-  await guest.getByLabel('Số lượng khách').fill('6')
-  await guest.getByRole('button', { name: 'Gửi yêu cầu' }).click()
-  await expect(guest.getByText('Chọn giờ tới')).toBeVisible()
-  await expectAccessible(guest)
-  await expectNoSidewaysScroll(guest)
-  await guest.getByRole('button', { name: 'Ngày mai' }).click()
-  await guest.getByRole('button', { name: '18:30' }).click()
-  await guest.getByLabel('Tên của bạn').fill('Chị Hoa')
-  await guest.getByLabel('Số điện thoại').fill('0912 345 678')
-  await guest.getByRole('button', { name: 'Gửi yêu cầu' }).dblclick()
-  await expect(guest.getByRole('heading', { name: 'Chờ cửa hàng xác nhận' })).toHaveCount(1)
-  await expectAccessible(guest)
+test('đường dẫn đăng Facebook: mở đúng hàng, giá Facebook, đơn mang kênh Facebook', async ({
+  page,
+  browser,
+}) => {
+  const shop = await openShopOnline('Quán Bán Facebook')
+  const menu = await shop.api<{ categories: { items: { id: string; name: string }[] }[] }>(
+    'GET',
+    `${shop.at}/menu`,
+  )
+  const soap =
+    menu.categories.flatMap((c) => c.items).find((i) => i.name === 'Nước rửa chén')?.id ?? ''
+  await shop.api('PUT', `/menu/items/${soap}/channel-prices/FACEBOOK`, { price: 60_000 })
 
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/bookings`)
-  await rowOf(page, 'Chị Hoa')
-    .getByRole('button', { name: /^Trả lời/ })
-    .click()
-  const sheet = page.getByRole('dialog', { name: 'Khách tự đặt bàn' })
-  await expect(sheet.getByLabel('Số khách')).toHaveValue('6')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await signIn(page, 'chu.quan', `/shops/${shop.id}/web-orders`)
+  await page.getByRole('button', { name: 'Trang đặt hàng' }).click()
+  const setup = page.getByRole('dialog', { name: 'Trang đặt hàng' })
+  await setup.getByRole('radio', { name: 'Facebook' }).check()
+  await choose(setup.getByLabel('Mở sẵn'), 'Nước rửa chén')
   await expectAccessible(page)
-  await sheet.getByRole('button', { name: 'Giữ chỗ' }).click()
-  await expect(sheet).toHaveCount(0)
-  await expect(rowOf(page, 'Chị Hoa')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Ngày sau' }).click()
-  await expect(rowOf(page, 'Chị Hoa')).toHaveCount(1)
+  await setup.getByRole('button', { name: 'Chép' }).click()
+  await expect(page.getByText('Đã chép đường dẫn')).toBeVisible()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  expect(link).toBe(`${ORDERING}/s/${shop.code}?from=facebook&item=${soap}`)
 
-  await expect(guest.getByRole('heading', { name: 'Đã giữ bàn' })).toBeVisible({ timeout: 20_000 })
-  await guest.getByRole('button', { name: 'Hủy đặt bàn' }).click()
-  await guest.getByRole('button', { name: 'Hủy lần đặt này' }).click()
-  await expect(guest.getByText('Đã hủy')).toBeVisible()
-  await page.reload()
-  await expect(rowOf(page, 'Chị Hoa')).toContainText('Đã hủy')
+  // Máy của Facebook đọc trang này mà không chạy script.
+  const card = await (await page.request.get(link)).text()
+  expect(card).toContain('property="og:title" content="Nước rửa chén')
+  expect(card).toContain('60.000')
+  expect(card).not.toContain('<script')
+
+  // Facebook tự gắn thêm tham số vào đường dẫn khi người dùng bấm.
+  const guest = await phone(browser, `${link}&fbclid=la`)
+  const dish = guest.getByRole('dialog', { name: 'Nước rửa chén' })
+  await expect(dish).toContainText('60.000')
+  await expectAccessible(guest)
+  await dish.getByRole('button', { name: /^Thêm/ }).last().click()
+  await guest.getByRole('button', { name: /^Xem 1 hàng đã chọn, 60\.000/ }).click()
+  await guest.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
+  const form = guest.getByRole('dialog', { name: 'Đặt hàng' })
+  await form.getByText('Đến lấy').click()
+  await form.getByLabel('Tên của bạn').fill('Chị Hoa')
+  await form.getByLabel('Số điện thoại').fill('0912 345 678')
+  await form.getByRole('button', { name: /^Gửi đơn 60\.000/ }).click()
+  await expect(guest.getByRole('heading', { name: 'Chờ cửa hàng nhận' })).toBeVisible()
+  const [order] = await shop.api<{ channel: string; typed: boolean; total: number }[]>(
+    'GET',
+    `${shop.at}/web-orders`,
+  )
+  expect(order).toMatchObject({ channel: 'FACEBOOK', typed: false, total: 60_000 })
+
+  // Món trong bài đăng cũ đã hết: khách vẫn vào được trang và biết vì sao.
+  await shop.api('PUT', `${shop.at}/menu/items/${soap}/sold-out`, { soldOut: true })
+  const late = await phone(browser, link)
+  await expect(late.getByText('Nước rửa chén vừa hết, mời bạn xem thứ khác.')).toBeVisible()
+  await expectAccessible(late)
+})
+
+test('nhân viên nhập đơn khách chốt trong Zalo, chép tin nhắn trả lời khách', async ({ page }) => {
+  const shop = await openShopOnline('Quán Chốt Zalo')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await signIn(page, 'chu.quan', `/shops/${shop.id}/web-orders`)
+  await page.getByRole('button', { name: 'Nhập đơn', exact: true }).click()
+  await page.getByRole('button', { name: /^Nước rửa chén/ }).click()
+  await page.getByRole('button', { name: /^Nước rửa chén/ }).click()
+  const bar = page.getByRole('button', { name: /^Hàng đã chọn/ })
+  if (await bar.isVisible()) await bar.click()
+  await page.getByRole('radio', { name: 'Zalo' }).check()
+  await expectAccessible(page)
+  await expectNoSidewaysScroll(page)
+  const save = page.getByRole('button', { name: /^Lưu đơn/ })
+  await save.click()
+  const box = page.getByRole('dialog', { name: 'Người nhận' })
+  await box.getByRole('button', { name: 'Xong' }).click()
+  await expect(box.getByText('Nhập tên khách')).toBeVisible()
+  await expect(box.getByText('Nhập địa chỉ giao')).toBeVisible()
+  await expectAccessible(page)
+  await box.getByLabel('Tên khách').fill('Cô Sáu')
+  await box.getByLabel('Số điện thoại').fill('0912 345 678')
+  await box.getByLabel('Địa chỉ').fill('12 Nguyễn Trãi, Quận 1')
+  await box.getByLabel('Phí giao').fill('20000')
+  await box.getByRole('button', { name: 'Xong' }).click()
+  await expect(box).toHaveCount(0)
+  await save.dblclick()
+
+  const sheet = page.getByRole('dialog', { name: 'Cô Sáu' })
+  await expect(sheet.getByText('Zalo, nhân viên nhập')).toBeVisible()
+  await expectAccessible(page)
+  await sheet.getByRole('button', { name: 'Chép tin nhắn' }).click()
+  await expect(page.getByText(/^Đã chép tin nhắn/)).toBeVisible()
+  const message = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll(
+    '\u00a0',
+    ' ',
+  )
+  expect(message).toContain('2 × Nước rửa chén: 100.000 ₫')
+  expect(message).toContain('Phí giao: 20.000 ₫')
+  expect(message).toContain('Tổng cộng: 120.000 ₫')
+  expect(message).toContain('Giao tới: 12 Nguyễn Trãi, Quận 1')
+  const orders = await shop.api<object[]>('GET', `${shop.at}/web-orders`)
+  expect(orders).toHaveLength(1)
+  expect(orders[0]).toMatchObject({ channel: 'ZALO', typed: true, total: 120_000 })
 })

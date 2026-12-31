@@ -19,7 +19,6 @@ import { UnitInput } from '@/components/unit-input'
 import { formatVnd } from '@/lib/format'
 import { perUnit } from '@/lib/measure'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say } from '@/lib/wording'
 
 const MOST_PERCENT = 50
 const MOST_ITEMS = 500
@@ -66,7 +65,7 @@ export function PriceGroupEditor({ id, original, menu, onClose }: Props) {
         version,
         name: v.name,
         percent: Number(v.percent),
-        // Dòng chọn món mà chưa ghi giá thì coi như theo mức chung.
+        // Dòng chọn mặt hàng mà chưa ghi giá thì coi như theo mức chung.
         prices: v.prices.flatMap(({ itemId, price }) =>
           price === null ? [] : [{ itemId, price }],
         ),
@@ -135,7 +134,7 @@ export function PriceGroupEditor({ id, original, menu, onClose }: Props) {
           </LabeledField>
         </div>
       </FormSection>
-      <FormSection title={say('Món có giá riêng')}>
+      <FormSection title="Hàng có giá riêng">
         {prices.length > 0 && (
           <ul className="divide-y">
             {prices.map(({ itemId, price }) => {
@@ -189,12 +188,12 @@ export function PriceGroupEditor({ id, original, menu, onClose }: Props) {
           </ul>
         )}
         {prices.length < MOST_ITEMS && (
-          <LabeledField label={say('Thêm món')}>
+          <LabeledField label="Thêm hàng">
             {(c) => (
               <PickOne
                 {...c}
                 value=""
-                placeholder={say('Chọn món')}
+                placeholder="Chọn hàng"
                 onChange={(itemId) => change([...prices, { itemId, price: null }])}
                 options={menu.categories.flatMap((g) =>
                   menu.items

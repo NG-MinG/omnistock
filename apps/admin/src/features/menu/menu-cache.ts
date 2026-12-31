@@ -11,7 +11,7 @@ export function useMenuCache() {
         queryFn: () => getMenu(),
         staleTime: 0,
       }),
-    /** Đổi thực đơn chung có thể đổi cả thực đơn từng cửa hàng và lịch sử giá. */
+    /** Đổi danh sách hàng chung có thể đổi cả danh sách hàng từng cửa hàng và lịch sử giá. */
     changed: () => queries.invalidateQueries(),
   }
 }

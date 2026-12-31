@@ -6,7 +6,10 @@ import { pagesOf } from './pages'
 import { TenantContext } from './tenant'
 
 /** Trang con không có mục riêng ở thanh bên thì nằm dưới mục này. */
-const PARENTS: Record<string, string> = { takeaway: 'orders', 'qr-codes': 'tables' }
+const PARENTS: Record<string, string> = {
+  takeaway: 'orders',
+  'chat-order': 'web-orders',
+}
 
 export type Crumb = { label: string; onClick: () => void }
 type Props = { title: string; between?: Crumb[] | undefined }

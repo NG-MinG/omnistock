@@ -1,11 +1,10 @@
 import type { Menu } from '@/api/generated/api'
 import type { Choice } from '@/components/pick-one'
 import { formatDigits, formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 
 const GROUP = 'group:'
 
-/** Món đang bán, chia theo nhóm; `groups` thì chọn được cả nhóm. `used` là mã đã chọn rồi. */
+/** Mặt hàng đang bán, chia theo nhóm; `groups` thì chọn được cả nhóm. `used` là mã đã chọn rồi. */
 export function menuChoices(menu: Menu, used: ReadonlySet<string>, groups: boolean) {
   return menu.categories.flatMap((g): Choice<string>[] => {
     const items = menu.items.filter((i) => i.active && i.categoryId === g.id)
@@ -13,7 +12,7 @@ export function menuChoices(menu: Menu, used: ReadonlySet<string>, groups: boole
       !used.has(g.id) && {
         value: GROUP + g.id,
         label: `Cả nhóm ${g.name}`,
-        detail: `${formatDigits(items.length)} ${say('món')}`,
+        detail: `${formatDigits(items.length)} hàng`,
         group: g.name,
       }
     return [

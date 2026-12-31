@@ -27,7 +27,7 @@ async function newAgency(tag: string) {
 }
 const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name })
 
-test('đại lý soạn mẫu, mở quán bằng mẫu, chủ quán nhận quán có sẵn món và bàn', async ({
+test('đại lý soạn mẫu, mở cửa hàng bằng mẫu, chủ quán nhận cửa hàng có sẵn hàng', async ({
   page,
   browser,
 }) => {
@@ -38,7 +38,7 @@ test('đại lý soạn mẫu, mở quán bằng mẫu, chủ quán nhận quán
   await page.getByRole('button', { name: 'Lưu mẫu' }).click()
   await expect(page.getByText('Nhập tên mẫu')).toBeVisible()
   await page.getByRole('textbox', { name: 'Tên mẫu' }).fill('Cà phê vỉa hè')
-  await choose(page.getByRole('combobox', { name: 'Ngành hàng' }), 'Cà phê, trà sữa')
+  await choose(page.getByRole('combobox', { name: 'Ngành hàng' }), 'Tạp hóa, siêu thị nhỏ')
   await page.getByRole('button', { name: 'Dán bảng' }).click()
   await page
     .getByRole('textbox', { name: 'Dán bảng' })
@@ -47,24 +47,20 @@ test('đại lý soạn mẫu, mở quán bằng mẫu, chủ quán nhận quán
     )
   await page.getByRole('button', { name: 'Xem trước' }).click()
   await page.getByRole('button', { name: 'Đưa 3 dòng vào mẫu' }).click()
-  await expect(page.getByRole('heading', { name: '3 món' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '3 mặt hàng' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Thêm món' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Thêm món' })
+  await page.getByRole('button', { name: 'Thêm mặt hàng' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Thêm mặt hàng' })
   await dialog.getByRole('combobox', { name: 'Nhóm' }).fill('Cà phê')
   await page.keyboard.press('Tab')
-  await dialog.getByRole('textbox', { name: 'Tên món' }).fill('đen ĐÁ')
+  await dialog.getByRole('textbox', { name: 'Tên mặt hàng' }).fill('đen ĐÁ')
   await dialog.getByLabel('Giá gợi ý').fill('30000')
-  await dialog.getByRole('button', { name: 'Thêm món', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Thêm mặt hàng', exact: true }).click()
   await expect(dialog.getByText('Mẫu đã có đen ĐÁ')).toBeVisible()
-  await dialog.getByRole('textbox', { name: 'Tên món' }).fill('Bạc xỉu')
-  await dialog.getByRole('button', { name: 'Thêm món', exact: true }).click()
+  await dialog.getByRole('textbox', { name: 'Tên mặt hàng' }).fill('Bạc xỉu')
+  await dialog.getByRole('button', { name: 'Thêm mặt hàng', exact: true }).click()
   await page.getByLabel('Giá của Đen đá').fill('18000')
 
-  await page.getByRole('button', { name: 'Thêm khu' }).click()
-  await page.getByRole('textbox', { name: 'Khu', exact: true }).fill('Trệt')
-  await page.getByRole('textbox', { name: 'Số bàn khu Trệt' }).fill('4')
-  await expect(page.getByText('Bàn 1–4')).toBeVisible()
   await page.getByRole('radio', { name: 'Gọn, 1–3 người' }).check()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Lưu mẫu' }).click()
@@ -72,7 +68,7 @@ test('đại lý soạn mẫu, mở quán bằng mẫu, chủ quán nhận quán
 
   await page.goto(`/shops/${agency}/managed-shops`)
   await page.getByRole('button', { name: 'Mở cửa hàng' }).click()
-  await page.getByRole('combobox', { name: 'Mẫu quán' }).click()
+  await page.getByRole('combobox', { name: 'Mẫu cửa hàng' }).click()
   await page.getByRole('option', { name: /Cà phê vỉa hè/ }).click()
   const shop = `Quán ${tag}`
   await page.getByLabel('Tên cửa hàng').fill(shop)
@@ -93,10 +89,6 @@ test('đại lý soạn mẫu, mở quán bằng mẫu, chủ quán nhận quán
     await expect(owner.getByText(name).first()).toBeVisible()
   }
   await expect(owner.getByText('18.000').first()).toBeVisible()
-  const kitchen = owner.getByRole('link', { name: 'Bếp', exact: true })
-  await expect(kitchen).toHaveCount(0)
-  await owner.goto(`/shops/${shopId}/tables`)
-  await expect(owner.getByText('Bàn 4').first()).toBeVisible()
   await owner.context().close()
 })
 
@@ -120,7 +112,7 @@ test('đại lý ghi chú và hẹn lại, tới hẹn thì có trong lọc', as
     'href',
     'tel:0905555666',
   )
-  await expect(sheet.getByText('Có bàn')).toBeVisible()
+  await expect(sheet.getByText('Có hàng bán')).toBeVisible()
   await sheet.getByRole('button', { name: 'Lưu ghi chú' }).click()
   await expect(sheet.getByText('Nhập ghi chú')).toBeVisible()
   await sheet.getByLabel('Ghi chú mới').fill('Chị Lan nhờ chỉ lại cách đóng ca')

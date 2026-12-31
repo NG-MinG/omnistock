@@ -8,7 +8,6 @@ import {
   Clock,
   Globe,
   Hourglass,
-  LayoutGrid,
   LockOpen,
   PackageMinus,
   PackagePlus,
@@ -62,7 +61,6 @@ import {
 } from '@/lib/format'
 import { usePendingApprovals } from '@/lib/pending-approvals'
 import { markNotice } from '@/lib/revenue-mark'
-import { say, sayFor, servesFood } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useMyPages } from '@/session/rules'
 import { useTenant } from '@/session/tenant'
@@ -118,7 +116,7 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
   const tenant = useTenant()
   const { sales } = day
   const today = day.date === businessDay()
-  // Quán ăn đông vắng theo thứ, nên mốc so là đúng thứ đó tuần trước.
+  // Khách đông vắng theo thứ, nên mốc so là đúng thứ đó tuần trước.
   const lastWeek = useGetDay(store.id, shiftDay(day.date, -7)).data?.sales.hours ?? []
   const change = changeFrom(lastWeek, sales.hours, today ? hourNow() : undefined)
   const allAlerts = useListRiskAlerts(store.id, {
@@ -130,19 +128,18 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
     query: { enabled: today && can(tenant, 'PURCHASE') },
   }).data
   const dues = today ? (suppliers?.filter((s) => s.due?.overdue || s.due?.soon).length ?? 0) : 0
-  // Bán lẻ, đa kênh: đơn từ xa, hàng cạn và tiền sàn giữ là việc hằng ngày.
-  const retail = today && !servesFood(tenant.trade)
+  // Đơn từ xa, hàng cạn và tiền sàn giữ là việc của hôm nay, ngày cũ thì thôi.
   const pages = new Set<string>(useMyPages(store.id).map((p) => p.to))
-  const sells = retail && pages.has('/shops/$tenantId/channels')
+  const sells = today && pages.has('/shops/$tenantId/channels')
   const holders = useListChannelAccounts(store.id, {
     query: { enabled: sells && can(tenant, 'PAYOUT') },
   }).data
-  const held = retail ? (holders?.reduce((sum, a) => sum + a.owed, 0) ?? 0) : 0
+  const held = today ? (holders?.reduce((sum, a) => sum + a.owed, 0) ?? 0) : 0
   const stock = useListStock(store.id, {
-    query: { enabled: retail && pages.has('/shops/$tenantId/stock') },
+    query: { enabled: today && pages.has('/shops/$tenantId/stock') },
   }).data
   const web = useListWebOrders(store.id, {
-    query: { enabled: retail && pages.has('/shops/$tenantId/web-orders') },
+    query: { enabled: today && pages.has('/shops/$tenantId/web-orders') },
   }).data
   const off = day.shifts.filter((s) => s.result && s.result.difference !== 0)
   const open = day.shifts.filter((s) => !s.result)
@@ -161,7 +158,7 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
   const nothingYet = sales.completedOrders + sales.openOrders + day.shifts.length === 0
   // Kho dữ liệu dùng chung với khung, nên có thể có sẵn cả khi màn này không hỏi.
   const waiting = <T,>(list: T[] | undefined, is: (one: T) => boolean) =>
-    retail ? (list?.filter(is).length ?? 0) : 0
+    today ? (list?.filter(is).length ?? 0) : 0
   const todo = [
     {
       icon: Globe,
@@ -186,7 +183,7 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
       count: usePendingApprovals(store.id),
       text: 'chờ duyệt',
       // Máy tính: hai số này đã đứng cạnh tên trang.
-      phone: retail,
+      phone: today,
       to: '/shops/$tenantId/approvals',
     },
     {
@@ -194,11 +191,11 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
       count: alerts,
       text: 'cảnh báo',
       to: '/shops/$tenantId/alerts',
-      phone: retail,
+      phone: today,
     },
     { icon: Scale, count: off.length, text: 'ca lệch tiền', hash: 'shifts' },
-    // Đang giờ bán thì ca nào cũng đang mở; ở cửa hàng bán lẻ, danh sách ca ngay bên dưới đã nói.
-    { icon: LockOpen, count: retail ? 0 : open.length, text: 'ca chưa đóng', hash: 'shifts' },
+    // Đang giờ bán thì ca nào cũng đang mở; danh sách ca ngay bên dưới đã nói.
+    { icon: LockOpen, count: today ? 0 : open.length, text: 'ca chưa đóng', hash: 'shifts' },
     {
       icon: ReceiptText,
       count: sales.openOrders,
@@ -254,23 +251,14 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
         <EmptyState
           icon={CalendarPlus}
           title="Chưa có đơn nào trong ngày này."
-          {...(!setupList && { detail: say('Quán mới thì làm lần lượt ba bước.') })}
+          {...(!setupList && { detail: 'Cửa hàng mới thì làm lần lượt ba bước.' })}
         />
         {!setupList && (
           <ol className="mx-auto grid w-full max-w-3xl gap-2.5 pb-8 md:grid-cols-3">
             {(
               [
-                [say('Nhập thực đơn'), BookOpen, '/shops/$tenantId/menu', {}],
-                ...(servesFood(tenant.trade)
-                  ? [
-                      [
-                        'Thêm bàn',
-                        LayoutGrid,
-                        '/shops/$tenantId/tables',
-                        { ...search, view: 'arrange' },
-                      ] as const,
-                    ]
-                  : [['Nhập tồn kho', PackagePlus, '/shops/$tenantId/stock', search] as const]),
+                ['Nhập hàng hóa', BookOpen, '/shops/$tenantId/menu', {}],
+                ['Nhập tồn kho', PackagePlus, '/shops/$tenantId/stock', search] as const,
                 ['Thêm ngăn tiền, mở ca', Wallet, '/shops/$tenantId/shifts', search],
               ] as const
             ).map(([text, Icon, to, where], i) => (
@@ -327,16 +315,8 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
               )}
             </>
           }
-          {...(sales.serviceFees + sales.surcharges + sales.timeCharges > 0 && {
-            hint: (
-              <Breakdown
-                rows={[
-                  ['Phí dịch vụ', sales.serviceFees],
-                  ['Phụ thu, phí giao', sales.surcharges],
-                  ['Tiền giờ', sales.timeCharges],
-                ]}
-              />
-            ),
+          {...(sales.surcharges > 0 && {
+            hint: <Breakdown rows={[['Phí giao', sales.surcharges]]} />,
           })}
           main
         >
@@ -345,20 +325,11 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
         <Figure label="Giảm giá">{formatVnd(sales.discounted)}</Figure>
         <Figure label="Hoàn tiền">{formatVnd(sales.refunded)}</Figure>
         <Figure
-          label={say('Hủy món')}
-          {...(sales.wastedAmount + sales.refusedCancels > 0 && {
+          label="Hủy hàng"
+          {...(sales.refusedCancels > 0 && {
             note: (
-              <span className="flex flex-wrap gap-x-3 gap-y-1">
-                {sales.wastedAmount > 0 && (
-                  <span>
-                    {sayFor('đã nấu', 'đã giao')} {formatVnd(sales.wastedAmount)}
-                  </span>
-                )}
-                {sales.refusedCancels > 0 && (
-                  <span className="font-normal text-warn-ink">
-                    không được duyệt {formatVnd(sales.refusedCancels)}
-                  </span>
-                )}
+              <span className="font-normal text-warn-ink">
+                không được duyệt {formatVnd(sales.refusedCancels)}
               </span>
             ),
           })}
@@ -406,19 +377,16 @@ function Day({ store, day, remind }: { store: StoreView; day: DayView; remind: b
           </Section>
         </div>
         {reads && (
-          <section
-            aria-label={say('Món bán chạy')}
-            className="pt-4 pb-3 max-lg:border-t lg:border-l"
-          >
+          <section aria-label="Hàng bán chạy" className="pt-4 pb-3 max-lg:border-t lg:border-l">
             <div className="flex min-h-8 items-center justify-between gap-3">
-              <h2 className="display text-sm">{say('Món bán chạy')}</h2>
+              <h2 className="display text-sm">Hàng bán chạy</h2>
               <Link
                 to="/shops/$tenantId/reports"
                 params={params}
                 search={{ ...search, view: 'items', from: day.date, to: day.date }}
                 className={buttonVariants({ variant: 'ghost', className: '-my-1 -mr-2.5' })}
               >
-                {say('Báo cáo món')}
+                Báo cáo hàng
                 <ChevronRight aria-hidden />
               </Link>
             </div>

@@ -1,5 +1,7 @@
 # Rà soát vận hành: quán đông, ít người, đại lý triển khai
 
+> **31/12/2026:** đợt rà soát này đo ở luồng quán ăn đã bỏ ([ADR-0015](adr/0015-chi-ban-le-da-kenh.md)). Số lần bấm ở mục bàn, bếp không còn áp dụng; cần đo lại ở Quầy và đơn đa kênh.
+
 Rà ngày 25/12/2026 bằng cách đọc mã và đi lại từng luồng. **Chưa ngồi quan sát ở quán thật**, nên thứ tự ưu tiên là phán đoán, cần sửa lại sau khi chạy thử.
 
 ## Ba kết luận

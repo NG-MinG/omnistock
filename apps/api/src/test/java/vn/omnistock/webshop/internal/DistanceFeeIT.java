@@ -245,7 +245,7 @@ class DistanceFeeIT extends ShopIT {
                 shop.store1(),
                 "máy",
                 place));
-    // Cùng mã cửa hàng nhưng ở quán khác.
+    // Cùng mã cửa hàng nhưng ở cửa hàng khác.
     var elsewhere =
         vn.omnistock.tenancy.TenantContext.<java.util.Optional<?>, RuntimeException>callAs(
             UUID.randomUUID(), () -> quotes.read(token, shop.store1(), "máy", place, now));
@@ -457,7 +457,7 @@ class DistanceFeeIT extends ShopIT {
     return """
     {"accepting": true, "opensAt": 0, "closesAt": 1440, "pickup": true, "delivery": true,
      "leadMinutes": 0, "minTotal": 0, "freeShipFrom": 200000, "checkStock": false,
-     "booking": false, "zones": [{"id": "%s", "name": "Dưới 3 km", "fee": 15000}],
+     "zones": [{"id": "%s", "name": "Dưới 3 km", "fee": 15000}],
      "feeBy": "%s", "place": %s, "distanceFees": %s, "freeShipWithinKm": %s, "version": %s}\
     """
         .formatted(NEAR, feeBy, place, tiers, freeWithin, version);

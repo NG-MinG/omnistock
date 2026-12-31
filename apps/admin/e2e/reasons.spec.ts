@@ -1,13 +1,13 @@
 import { expect } from '@playwright/test'
 import { expectAccessible, hire, openForSale, signIn, test } from './support'
 
-test('chủ quán thêm lý do hủy; thu ngân bấm chọn, người duyệt đọc đúng chữ đó', async ({
+test('chủ cửa hàng thêm lý do hủy; thu ngân bấm chọn, người duyệt đọc đúng chữ đó', async ({
   page,
   browser,
 }) => {
   const shop = await openForSale('Quán Lý Do')
   await signIn(page, 'chu.quan', `/shops/${shop.id}/settings?part=reasons`)
-  await page.getByRole('button', { name: /^Hủy món:/ }).click()
+  await page.getByRole('button', { name: /^Hủy hàng:/ }).click()
   const box = page.getByRole('dialog')
   const add = box.getByLabel('Thêm giá trị Lý do')
   await add.fill('Khách về sớm')
@@ -21,12 +21,12 @@ test('chủ quán thêm lý do hủy; thu ngân bấm chọn, người duyệt �
   await expect(page.getByText('Khách về sớm')).toBeVisible()
 
   await hire(shop, 'CASHIER')
-  const { session } = await shop.seat(1)
+  const { orderId } = await shop.order(1)
   const desk = await (await browser.newContext()).newPage()
-  await signIn(desk, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
-  await desk.getByRole('button', { name: 'Hủy Phở bò' }).click()
+  await signIn(desk, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
+  await desk.getByRole('button', { name: 'Hủy Nước rửa chén' }).click()
   await desk.getByRole('radio', { name: 'Khách về sớm' }).check()
-  await desk.getByRole('button', { name: 'Xin hủy 1 phần' }).click()
+  await desk.getByRole('button', { name: 'Xin hủy 1 cái' }).click()
   await expect(desk.getByText('Chờ duyệt hủy: Khách về sớm')).toBeVisible()
   await desk.context().close()
 

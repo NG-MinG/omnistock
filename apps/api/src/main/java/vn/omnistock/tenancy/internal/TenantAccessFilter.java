@@ -25,9 +25,9 @@ import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.TenantContext;
 
 /**
- * Header X-Tenant-ID chỉ là LỰA CHỌN quán. Request chỉ đi tiếp khi database xác nhận người trong
- * token đang là nhân viên còn hiệu lực của quán đó. Quán không tồn tại và quán không thuộc về trả
- * lời như nhau. Chủ quán còn phải đã qua lớp thứ hai (TEN-1 AC8).
+ * Header X-Tenant-ID chỉ là LỰA CHỌN cửa hàng. Request chỉ đi tiếp khi database xác nhận người
+ * trong token đang là nhân viên còn hiệu lực của cửa hàng đó. Cửa hàng không tồn tại và cửa hàng
+ * không thuộc về trả lời như nhau. Chủ cửa hàng còn phải đã qua lớp thứ hai (TEN-1 AC8).
  */
 @RequiredArgsConstructor
 class TenantAccessFilter extends OncePerRequestFilter {
@@ -52,7 +52,7 @@ class TenantAccessFilter extends OncePerRequestFilter {
   private final RequestLimitFilter limits;
   private final HandlerExceptionResolver errors;
 
-  /** Các đường dẫn không thuộc quán nào. Mọi đường dẫn khác mặc định đều cần quán. */
+  /** Các đường dẫn không thuộc cửa hàng nào. Mọi đường dẫn khác mặc định đều cần cửa hàng. */
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     var path = request.getRequestURI();
@@ -75,7 +75,8 @@ class TenantAccessFilter extends OncePerRequestFilter {
     var tenantId = selectedTenant(request);
     var kinds = kindsFor(request);
     var found = visitor(tenantId, identity, kinds);
-    // Quán tập huấn: vẫn phải đang làm ở quán thật, và theo gói của quán thật (TEN-5 AC8).
+    // Cửa hàng tập huấn: vẫn phải đang làm ở cửa hàng thật, và theo gói của cửa hàng thật (TEN-5
+    // AC8).
     var realShop = found.map(MembershipRepository.Visitor::trainingOf).orElse(tenantId);
     var member =
         found
@@ -88,7 +89,7 @@ class TenantAccessFilter extends OncePerRequestFilter {
             && PlanLock.isReadOnly(
                 TenantContext.<Optional<LocalDate>, RuntimeException>callAs(
                     realShop, () -> tenants.findPlanEndsOn(realShop)));
-    // Hỏi ngoài phạm vi quán, vì phải tìm người này ở đại lý trước.
+    // Hỏi ngoài phạm vi cửa hàng, vì phải tìm người này ở đại lý trước.
     var visit =
         member.isEmpty() && kinds.contains(Tenant.Kind.SHOP)
             ? support.find(tenantId, identity)
@@ -104,9 +105,9 @@ class TenantAccessFilter extends OncePerRequestFilter {
             if (visit.isPresent()) {
               letIn(visit.get(), identity, request, response, chain);
             } else if (user == null) {
-              // Chỉ người của quán mới được biết quán đang bị khóa (TEN-5 AC2).
+              // Chỉ người của cửa hàng mới được biết cửa hàng đang bị khóa (TEN-5 AC2).
               if (!memberships.isShutOutBySuspension(tenantId, identity.userId())) {
-                throw new AccessDeniedException("Không có quyền ở quán này");
+                throw new AccessDeniedException("Không có quyền ở cửa hàng này");
               }
               errors.resolveException(request, response, null, BusinessException.tenantSuspended());
             } else if (user.role() == Role.OWNER && !identity.secondFactor()) {
@@ -127,7 +128,7 @@ class TenantAccessFilter extends OncePerRequestFilter {
     }
   }
 
-  /** Đại lý được chủ quán cho vào xem (docs/specs/PAR-2). Ngoài danh sách thì như người lạ. */
+  /** Đại lý được chủ cửa hàng cho vào xem (docs/specs/PAR-2). Ngoài danh sách thì như người lạ. */
   private void letIn(
       SupportAccess.Visit visit,
       Identity identity,
@@ -155,7 +156,7 @@ class TenantAccessFilter extends OncePerRequestFilter {
         tenantId, () -> memberships.findVisitor(tenantId, identity.userId(), kinds));
   }
 
-  /** Đại lý không có đường nào vào API của quán, và ngược lại (docs/adr/0011). */
+  /** Đại lý không có đường nào vào API của cửa hàng, và ngược lại (docs/adr/0011). */
   private static Set<Tenant.Kind> kindsFor(HttpServletRequest request) {
     if (SHARED.matches(request)) {
       return EnumSet.allOf(Tenant.Kind.class);
@@ -167,7 +168,7 @@ class TenantAccessFilter extends OncePerRequestFilter {
     try {
       return UUID.fromString(request.getHeader(TENANT_HEADER));
     } catch (IllegalArgumentException | NullPointerException e) {
-      throw new AccessDeniedException("Chưa chọn quán", e);
+      throw new AccessDeniedException("Chưa chọn cửa hàng", e);
     }
   }
 }

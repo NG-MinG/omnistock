@@ -1,11 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import {
-  act,
   checkout,
   expect,
   expectAccessible,
   expectNoSidewaysScroll,
-  openCart,
   openForSale,
   scan,
   signIn,
@@ -21,7 +19,7 @@ test('tạo hàng bán theo kg, cân ở quầy, quét tem cân, thu đúng ti�
   })
   await signIn(page, 'chu.quan', `/shops/${shop.id}/menu`)
   const sheet = page.getByRole('dialog')
-  await act(page, 'Thêm hàng hóa')
+  await page.getByRole('button', { name: 'Thêm hàng', exact: true }).click()
   await sheet.getByLabel(/^Tên (món|hàng)/).fill('Thịt ba chỉ')
   await sheet.getByRole('radio', { name: 'Kg' }).check()
   await expect(sheet.getByLabel('Đơn vị')).toHaveCount(0)
@@ -70,44 +68,4 @@ test('tạo hàng bán theo kg, cân ở quầy, quét tem cân, thu đúng ti�
       .filter({ visible: true })
       .first(),
   ).toBeVisible()
-})
-
-test('gọi cua theo kg ở bàn: chọn cách nấu, cân lại, bill ghi số cân', async ({ page }) => {
-  const shop = await openForSale('Hải Sản Biển Xanh')
-  const pho = await shop.addItem('Món mồi', 1000)
-  const [group, salt] = [randomUUID(), randomUUID()]
-  await shop.api('PUT', `/menu/option-groups/${group}`, {
-    name: 'Cách nấu',
-    minSelect: 1,
-    maxSelect: 1,
-    options: [{ id: salt, name: 'Rang muối', price: 20_000 }],
-  })
-  await shop.api('PUT', `/menu/items/${randomUUID()}`, {
-    ...pho.body,
-    name: 'Cua thịt',
-    price: 450_000,
-    measure: 'KILOGRAM',
-    optionGroupIds: [group],
-  })
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/takeaway`)
-  await page
-    .getByRole('button', { name: /^Cua thịt/ })
-    .first()
-    .click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Số cân').fill('0,8')
-  await dialog.getByRole('radio', { name: /^Rang muối/ }).check()
-  await dialog.getByRole('button', { name: /^Thêm 380\.000/ }).click()
-  await expect(dialog).toHaveCount(0)
-  await openCart(page)
-  await page.getByRole('button', { name: /^0,8 kg/ }).click()
-  await expect(dialog.getByRole('radio', { name: /^Rang muối/ })).toBeChecked()
-  await dialog.getByLabel('Số cân').fill('1,2')
-  await dialog.getByRole('button', { name: /^Đổi thành 560\.000/ }).click()
-  await expect(dialog).toHaveCount(0)
-  await expectNoSidewaysScroll(page)
-  await page.getByRole('button', { name: /^Gửi bếp/ }).click()
-  await expect(page.getByText('1,2 kg, Rang muối').first()).toBeVisible()
-  await expect(page.getByText(/450\.000.₫\/kg/).first()).toBeVisible()
-  await expectAccessible(page)
 })

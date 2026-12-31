@@ -4,37 +4,22 @@ import java.util.Set;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.Setting;
-import vn.omnistock.tenancy.internal.Tenant.Trade;
 
 /** Ngành cụ thể (docs/specs/TEN-8). Chỉ đổi cách hiện, không đổi quyền hay dữ liệu. */
 @Getter
 enum BusinessLine {
-  EATERY(Trade.FOOD),
-  CAFE(Trade.FOOD, Setting.SHOW_BOOKINGS),
-  KARAOKE(Trade.FOOD, Setting.SHOW_CHANNELS, Setting.SHOW_WEB_ORDERS),
-  GROCERY(Trade.RETAIL, Setting.SHOW_CHANNELS, Setting.SHOW_WEB_ORDERS),
-  FASHION(Trade.RETAIL),
-  COSMETICS(Trade.RETAIL),
-  ELECTRONICS(Trade.RETAIL, Setting.SHOW_QUOTES),
+  GROCERY(Setting.SHOW_CHANNELS, Setting.SHOW_WEB_ORDERS),
+  FASHION,
+  COSMETICS,
+  ELECTRONICS(Setting.SHOW_QUOTES),
   MATERIALS(
-      Trade.RETAIL,
-      Setting.SHOW_QUOTES,
-      Setting.SHOW_CHANNELS,
-      Setting.SHOW_WEB_ORDERS,
-      Setting.SHOW_OFFERS),
-  SERVICES(Trade.RETAIL, Setting.SHOW_APPOINTMENTS, Setting.SHOW_CHANNELS, Setting.SHOW_WEB_ORDERS),
-  OTHER(Trade.RETAIL),
-  MIXED(Trade.BOTH);
-
-  static final String MISFIT = "ngành cụ thể không thuộc nhóm đã chọn";
-
-  private final Trade trade;
+      Setting.SHOW_QUOTES, Setting.SHOW_CHANNELS, Setting.SHOW_WEB_ORDERS, Setting.SHOW_OFFERS),
+  OTHER;
 
   /** Công tắc ngược với mức chung khi chủ chưa tự đặt. */
   private final Set<Setting> flipped;
 
-  BusinessLine(Trade trade, Setting... flipped) {
-    this.trade = trade;
+  BusinessLine(Setting... flipped) {
     this.flipped = Set.of(flipped);
   }
 

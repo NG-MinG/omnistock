@@ -38,7 +38,7 @@ import vn.omnistock.tenancy.StaffDirectory;
 import vn.omnistock.tenancy.StoreDirectory;
 
 /**
- * Tiền sàn và đơn vị giao hàng thu hộ còn nợ quán, các lần họ trả. Quy tắc, quyền:
+ * Tiền sàn và đơn vị giao hàng thu hộ còn nợ cửa hàng, các lần họ trả. Quy tắc, quyền:
  * docs/specs/CHN-0, PAY-7-don-vi-giao-hang.
  */
 @Service

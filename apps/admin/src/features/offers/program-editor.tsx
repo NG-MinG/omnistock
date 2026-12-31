@@ -5,7 +5,6 @@ import { EditorSheet } from '@/components/editor-sheet'
 import { Problem } from '@/components/problem'
 import { toast } from '@/components/ui/toast'
 import { businessDay } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { check, type Draft, draftOf, highestText, newBoost, requestOf } from './formula'
 import { BoostFields } from './formula-boosts'
 import { LimitFields } from './formula-limits'
@@ -18,7 +17,7 @@ export type ProgramPart = (typeof PROGRAM_PARTS)[number]
 export type Part = ProgramPart
 const TITLES: Record<Part, string> = {
   tiers: 'Hạng khách',
-  rates: 'Mức riêng theo món',
+  rates: 'Mức riêng theo hàng',
   boosts: 'Đợt nhân điểm',
   limits: 'Giới hạn',
 }
@@ -51,7 +50,7 @@ export function ProgramEditor({ part, original, menu, stores, store, onClose }: 
   }
   return (
     <EditorSheet
-      title={say(TITLES[part])}
+      title={TITLES[part]}
       submitLabel="Lưu luật"
       dirty={dirty}
       saving={false}
@@ -90,8 +89,8 @@ export function ProgramEditor({ part, original, menu, stores, store, onClose }: 
       {part === 'limits' && <LimitFields draft={draft} onChange={change} />}
       {asking && (
         <ActionDialog
-          title={say('Áp dụng ngay cho mọi cửa hàng?')}
-          description={say(highestText(draft, today))}
+          title="Áp dụng ngay cho mọi chi nhánh?"
+          description={highestText(draft, today)}
           submitLabel="Áp dụng"
           onClose={() => setAsking(false)}
           onDone={onClose}

@@ -12,7 +12,7 @@ import org.hibernate.annotations.Immutable;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.TenantEntity;
 
-/** Đại lý ghi đã hẹn gì với quán. Chỉ thêm; {@code tenant_id} là đại lý (docs/specs/PAR-4). */
+/** Đại lý ghi đã hẹn gì với cửa hàng. Chỉ thêm; {@code tenant_id} là đại lý (docs/specs/PAR-4). */
 @Entity
 @Immutable
 @Getter(AccessLevel.PACKAGE)

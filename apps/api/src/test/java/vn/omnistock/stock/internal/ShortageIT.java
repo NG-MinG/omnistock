@@ -40,7 +40,7 @@ class ShortageIT extends ShopIT {
          "options": [{"id": "%s", "name": "Thêm bò", "price": 20000}]}\
         """
             .formatted(extraBeef));
-    pho = addItem("Phở", 50_000, extras);
+    pho = addItem("Phở", 50_000);
     recipe(pho, "ITEM", beef, 100);
     recipe(extraBeef, "OPTION", beef, 300);
   }
@@ -81,8 +81,8 @@ class ShortageIT extends ShopIT {
     assertThat(forGuest(combo).soldOut()).isFalse();
     var option = guestMenu(shop.store1()).optionGroups().getFirst().options().getFirst();
     assertThat(option.soldOut()).as("thêm bò cần 300").isTrue();
-    refusesGuest(pho, extraBeef);
-    sell(pho, 2, extraBeef);
+    refusesGuest(combo, extraBeef);
+    sell(combo, 1, extraBeef);
     assertThat(forGuest(combo).soldOut()).isTrue();
     refusesGuest(combo);
   }
@@ -139,8 +139,8 @@ class ShortageIT extends ShopIT {
     ok(
         put("/api/v1/recipes/" + target),
         shop.owner(),
-        "{\"target\": \"%s\", \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": %d}]}"
-            .formatted(kind, item, quantity));
+        "{\"target\": \"%s\", \"version\": %s, \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": %d}]}"
+            .formatted(kind, kind.equals("ITEM") ? 0 : null, item, quantity));
   }
 
   private UUID combo(UUID part) throws Exception {
@@ -151,9 +151,9 @@ class ShortageIT extends ShopIT {
         shop.owner(),
         """
         {"categoryId": "%s", "name": "Combo", "price": 75000, "position": 0, "active": true,
-         "optionGroupIds": [], "parts": [{"itemId": "%s", "quantity": 2}]}\
+         "optionGroupIds": ["%s"], "parts": [{"itemId": "%s", "quantity": 2}]}\
         """
-            .formatted(category, part));
+            .formatted(category, extras, part));
     return id;
   }
 

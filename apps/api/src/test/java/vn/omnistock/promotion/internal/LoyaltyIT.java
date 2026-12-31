@@ -34,32 +34,6 @@ class LoyaltyIT extends PromotionCase {
   }
 
   @Test
-  void theServiceChargeEarnsNothing() throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 5}");
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    var session = inStore("/sessions/" + UUID.randomUUID());
-    var opened = ok(put(session), cashier, "{\"tableId\": \"%s\"}".formatted(table));
-    var order = UUID.fromString(JsonPath.read(opened, "$.orderId"));
-    ok(
-        put(inStore("/orders/" + order + "/rounds/" + UUID.randomUUID())),
-        cashier,
-        "{\"lines\": [{\"itemId\": \"%s\", \"optionIds\": [], \"quantity\": 4}]}".formatted(pho));
-    attach(order, guest);
-    var line = JsonPath.<String>read(view(order), "$.lines[0].id");
-    ok(put(inStore("/order-lines/" + line + "/status")), cashier, "{\"status\": \"SERVED\"}");
-    ok(
-        put(inStore("/orders/" + order + "/payments/" + UUID.randomUUID())),
-        cashier,
-        "{\"amount\": 210000, \"tendered\": 210000}");
-    ok(put(session + "/closed"), cashier, null);
-    assertThat(points()).isEqualTo(10_000);
-  }
-
-  @Test
   void pointsPayPartOfTheBillAndThatPartEarnsNothing() throws Exception {
     grant(10_000);
     var order = shirtsFor(guest, 1);
@@ -361,7 +335,7 @@ class LoyaltyIT extends PromotionCase {
     assertThat(status(get("/api/v1/loyalty/members/" + guest), cashier, null)).isEqualTo(403);
     assertThat(status(get("/api/v1/loyalty/program"), cashier, null)).isEqualTo(403);
     var order = shirts(1);
-    for (var role : List.of("WAITER", "KITCHEN", "WAREHOUSE")) {
+    for (var role : List.of("SELLER", "WAREHOUSE")) {
       var person = member(role, shop.store1());
       assertThat(status(put(memberOf(order)), person, memberJson(guest))).isEqualTo(403);
       assertThat(status(put(usePoints(order)), person, pointsJson(1_000))).isEqualTo(403);
@@ -427,7 +401,7 @@ class LoyaltyIT extends PromotionCase {
         .isEqualTo("409 CUSTOMER_REUSED");
     assertThat(refusal(put("/api/v1/customers/" + UUID.randomUUID() + "/enrolment"), cashier, body))
         .isEqualTo("409 PHONE_TAKEN");
-    assertThat(status(put(path), member("WAITER", shop.store1()), body)).isEqualTo(403);
+    assertThat(status(put(path), member("SELLER", shop.store1()), body)).isEqualTo(403);
   }
 
   private void cancelAll(UUID order) throws Exception {

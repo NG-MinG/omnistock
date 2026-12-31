@@ -37,7 +37,7 @@ test('chuyển kho: chủ gửi, thủ kho nơi nhận đếm mù, phần lệch
   await page.reload()
   await act(page, 'Chuyển kho')
   await page.getByRole('button', { name: 'Chuyển đi', exact: true }).click()
-  await expect(page.getByText('Nhập số lượng ít nhất một nguyên liệu')).toBeVisible()
+  await expect(page.getByText('Nhập số lượng ít nhất một vật tư')).toBeVisible()
   await page.getByLabel('Số lượng Thịt bò').fill('2')
   await expectAccessible(page)
   await expectNoSidewaysScroll(page)

@@ -14,16 +14,16 @@ test('nhập thực đơn từ bảng Excel: xem trước, bỏ qua món đã c�
   page,
 }) => {
   const shop = await openShop('Quán Nhập Bảng')
-  await shop.addItem('Phở bò', 50_000)
+  await shop.addItem('Nước rửa chén', 50_000)
   await signIn(page, 'chu.quan', `/shops/${shop.id}/menu`)
   const odd = '<img src=x onerror=alert(1)>'
   const table = [
-    'Tên món\tNhóm\tGiá bán\tĐơn vị',
-    'PHỞ BÒ\tMón nước\t99.000\t',
-    'Bún chả\tMón nước\t45.000đ\t',
+    'Tên hàng\tNhóm\tGiá bán\tĐơn vị',
+    'NƯỚC RỬA CHÉN\tGia dụng\t99.000\t',
+    'Khăn giấy hộp\tGia dụng\t45.000đ\t',
     `${odd}\t\t30k\t`,
     'Nước suối\tĐồ uống\t10000\tchai',
-    'Trà đá\t\tmiễn phí\t',
+    'Túi vải\t\tmiễn phí\t',
   ].join('\n')
 
   await act(page, 'Nhập từ Excel')
@@ -49,18 +49,18 @@ test('nhập thực đơn từ bảng Excel: xem trước, bỏ qua món đã c�
     await route.fetch()
     await route.abort()
   })
-  await page.getByRole('button', { name: 'Thêm 3 món' }).click()
+  await page.getByRole('button', { name: 'Thêm 3 mặt hàng' }).click()
   await expect(page.getByText(/Bấm lại để thêm tiếp/)).toBeVisible()
-  await page.getByRole('button', { name: 'Thêm tiếp 2 món' }).click()
+  await page.getByRole('button', { name: 'Thêm tiếp 2 mặt hàng' }).click()
   await expect(sheet).toHaveCount(0)
-  await expect(page.getByText('Bún chả')).toBeVisible()
+  await expect(page.getByText('Khăn giấy hộp')).toBeVisible()
 
   const { items } = await shop.api<Menu>('GET', '/menu')
   expect(items.map((i) => [i.name, i.price, i.goods?.unit ?? null]).sort()).toEqual(
     [
-      ['Phở bò', 50_000, null],
-      ['Bún chả', 45_000, null],
-      [odd, 30_000, null],
+      ['Nước rửa chén', 50_000, 'cái'],
+      ['Khăn giấy hộp', 45_000, 'cái'],
+      [odd, 30_000, 'cái'],
       ['Nước suối', 10_000, 'chai'],
     ].sort(),
   )
@@ -88,18 +88,18 @@ test('quán mới tinh nhập bằng tệp mẫu; tệp Excel thì được ch�
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Tải tệp mẫu' }).click()
   await page.getByLabel('Chọn tệp CSV').setInputFiles(await (await download).path())
-  await page.getByRole('button', { name: 'Thêm 4 món' }).click()
+  await page.getByRole('button', { name: /^Thêm \d+ mặt hàng/ }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText('Cà phê sữa đá')).toBeVisible()
+  await expect(page.getByText('Áo thun trắng cỡ M')).toBeVisible()
   const { items } = await shop.api<Menu>('GET', '/menu')
-  expect(items).toHaveLength(4)
+  expect(items).toHaveLength(5)
 })
 
 test('cửa hàng bán lẻ nhập tệp mẫu: giá sỉ, bảo hành, bán cân, dịch vụ lưu đúng loại', async ({
   page,
 }) => {
   const shop = await openShop('Tạp Hóa Tệp Mẫu', true)
-  await shop.api('PUT', '/trade', { trade: 'RETAIL', line: 'GROCERY' })
+  await shop.api('PUT', '/trade', { line: 'GROCERY' })
   await signIn(page, 'chu.quan', `/shops/${shop.id}/menu`)
   await page.getByRole('button', { name: 'Nhập từ Excel' }).click()
   const download = page.waitForEvent('download')

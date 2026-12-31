@@ -31,7 +31,7 @@ export const trades = [
       'Hủy món bếp đã nấu thì phải có người duyệt',
       'Bán một tô, kho tự trừ thịt, bún theo công thức',
     ],
-    guide: ['table-service', 'Xem cách bán tại bàn'],
+    guide: ['orders-and-takeaway', 'Xem cách bán mang đi'],
   },
   {
     id: 'cafe',
@@ -79,6 +79,6 @@ export const trades = [
       'Cắt, gội và chai dầu gội nằm chung một bill',
       'Hoa hồng từng thợ tự tính theo việc đã làm',
     ],
-    guide: ['appointments', 'Xem cách ghi lịch hẹn'],
+    guide: ['group-prices', 'Xem giá theo nhóm khách'],
   },
 ] as const

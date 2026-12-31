@@ -8,7 +8,6 @@ const who = (role: MyTenantRole, denied: Right[] = []) => ({
   kind: 'SHOP' as const,
   roles: [role],
   denied,
-  trade: 'FOOD' as const,
   supportUntil: null,
 })
 const only = (role: MyTenantRole, ...kept: Right[]) =>
@@ -20,16 +19,16 @@ const paths = (person: ReturnType<typeof who>, holdsShift = false) =>
   pagesOf(person, holdsShift).map((p) => p.to.split('/').at(-1))
 
 describe('quyền của người đang dùng', () => {
-  it('có đúng 52 quyền', () => expect(ALL).toHaveLength(52))
+  it('có đúng 41 quyền', () => expect(ALL).toHaveLength(41))
 
-  it('chủ quán không bị tắt việc nào', () => {
+  it('chủ cửa hàng không bị tắt việc nào', () => {
     expect(can(who('OWNER', ALL), 'REPORTS')).toBe(true)
   })
 
   it('tắt thì mất, việc gốc không có thì cũng không có', () => {
     expect(can(who('CASHIER'), 'SHIFT')).toBe(true)
     expect(can(who('CASHIER', ['SHIFT']), 'SHIFT')).toBe(false)
-    expect(can(who('WAITER'), 'SHIFT')).toBe(false)
+    expect(can(who('SELLER'), 'SHIFT')).toBe(false)
     expect(can(who('CASHIER', ['SHIFT']), 'SHIFT', 'ORDER')).toBe(true)
   })
 
@@ -57,6 +56,6 @@ describe('mục trên menu theo quyền', () => {
   it('gõ thẳng địa chỉ của mục đã tắt thì không vào được', () => {
     expect(canOpen(who('MANAGER', ['CUSTOMERS']), '/shops/q1/customers')).toBe(false)
     expect(canOpen(who('MANAGER'), '/shops/q1/customers')).toBe(true)
-    expect(canOpen(who('WAITER'), '/shops/q1/settings')).toBe(true)
+    expect(canOpen(who('SELLER'), '/shops/q1/settings')).toBe(true)
   })
 })

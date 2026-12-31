@@ -55,7 +55,7 @@ class PendingInvitationIT extends ShopIT {
   @Test
   void renewingReplacesTheLinkAndKeepsEverythingElse() throws Exception {
     var person = UUID.randomUUID();
-    var old = invite(shop.owner(), person, "WAITER", shop.store2());
+    var old = invite(shop.owner(), person, "SELLER", shop.store2());
     var id = onlyId();
     expire(id);
     assertThat(JsonPath.<Boolean>read(read(LIST, shop.owner()), "$[0].expired")).isTrue();
@@ -72,7 +72,7 @@ class PendingInvitationIT extends ShopIT {
     var member = "$[?(@.userId == '" + person + "')]";
     var members = read("/api/v1/members", shop.owner());
     assertThat(JsonPath.<List<String>>read(members, member + ".name")).containsExactly("Lan");
-    assertThat(JsonPath.<List<String>>read(members, member + ".role")).containsExactly("WAITER");
+    assertThat(JsonPath.<List<String>>read(members, member + ".role")).containsExactly("SELLER");
     assertThat(JsonPath.<List<List<String>>>read(members, member + ".storeIds"))
         .containsExactly(List.of(shop.store2().toString()));
   }
@@ -148,7 +148,7 @@ class PendingInvitationIT extends ShopIT {
   void staffAndOtherShopsAreKeptOut() throws Exception {
     invite(shop.owner(), UUID.randomUUID(), "CASHIER", shop.store1());
     var id = onlyId();
-    for (var role : List.of("CASHIER", "WAITER", "KITCHEN", "WAREHOUSE", "DRIVER")) {
+    for (var role : List.of("CASHIER", "SELLER", "WAREHOUSE", "DRIVER")) {
       var person = member(role, shop.store1());
       assertThat(status(get(LIST), person, null)).as(role).isEqualTo(403);
       assertThat(status(renewal(id), person, null)).as(role).isEqualTo(403);

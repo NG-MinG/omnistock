@@ -4,18 +4,18 @@
 
 | Bước | Ai làm |
 |---|---|
-| Bật tích điểm, đặt công thức | Chủ quán |
-| Thử công thức | Quản lý, chủ quán |
-| Tạo voucher | Chủ quán |
-| Gắn khách vào bill, dùng điểm, nhập mã voucher | Thu ngân, quản lý, chủ quán |
-| Duyệt ưu đãi thêm vào bill đã in tạm tính | Quản lý, chủ quán |
-| Xem ai dùng voucher, xem sổ điểm, dừng voucher | Quản lý, chủ quán |
-| Cộng, trừ điểm bằng tay | Chủ quán |
+| Bật tích điểm, đặt công thức | Chủ cửa hàng |
+| Thử công thức | Quản lý, chủ cửa hàng |
+| Tạo voucher | Chủ cửa hàng |
+| Gắn khách vào bill, dùng điểm, nhập mã voucher | Thu ngân, quản lý, chủ cửa hàng |
+| Duyệt ưu đãi thêm vào bill đã in tạm tính | Quản lý, chủ cửa hàng |
+| Xem ai dùng voucher, xem sổ điểm, dừng voucher | Quản lý, chủ cửa hàng |
+| Cộng, trừ điểm bằng tay | Chủ cửa hàng |
 
 **Quy tắc**
-- 1 điểm trừ được 1 đồng. Mặc định mỗi lần dùng ít nhất 1.000 điểm, nhiều nhất 50% tiền món; đổi được ở **Giới hạn**.
-- Khách được tích khi bill **đóng xong**, tính trên tiền món sau khi giảm. Phí dịch vụ, phụ thu không tích.
-- Món có mức riêng thì theo mức riêng, không thì theo mức của nhóm, không nữa thì theo hạng của khách. Đợt nhân điểm nhân lên từ mức đó.
+- 1 điểm trừ được 1 đồng. Mặc định mỗi lần dùng ít nhất 1.000 điểm, nhiều nhất 50% tiền mặt hàng; đổi được ở **Giới hạn**.
+- Khách được tích khi bill **đóng xong**, tính trên tiền mặt hàng sau khi giảm. Phí giao không tích.
+- Mặt hàng có mức riêng thì theo mức riêng, không thì theo mức của nhóm, không nữa thì theo hạng của khách. Đợt nhân điểm nhân lên từ mức đó.
 - Đổi công thức chỉ áp cho bill đóng sau lúc lưu. Điểm khách đang có giữ nguyên.
 - Phải gắn khách **trước khi đóng bill**. Đóng rồi thì không gắn thêm được.
 - Mỗi bill một voucher **hoặc** một khoản giảm giá. Điểm thì dùng thêm được.
@@ -35,27 +35,27 @@ Vào **Ưu đãi → Tích điểm**, bấm **Bật tích điểm**.
 ![Xem lại trước khi áp dụng](anh/16-12-luu-luat.png)
 
 1. Mức cao nhất một bill có thể được, đã tính cả đợt nhân điểm. Thấy số lạ thì đóng hộp này và sửa lại.
-2. Bấm **Áp dụng**. Có hiệu lực ngay ở mọi cửa hàng của quán.
+2. Bấm **Áp dụng**. Có hiệu lực ngay ở mọi chi nhánh của cửa hàng.
 
 Bấm **Thêm hạng** để có nhiều nhất 5 hạng, hoặc dấu ✕ để bỏ bớt.
 
-### Mức riêng cho vài món
-Dùng khi hàng lãi mỏng (thuốc lá, thẻ cào) không nên tích như món khác, hoặc muốn đẩy một món.
+### Mức riêng cho vài mặt hàng
+Dùng khi hàng lãi mỏng (thuốc lá, thẻ cào) không nên tích như mặt hàng khác, hoặc muốn đẩy một mặt hàng.
 
-Ở **Tích điểm**, bấm **Thêm** cạnh **Mức riêng theo món**.
+Ở **Tích điểm**, bấm **Thêm** cạnh **Mức riêng theo hàng**.
 
-![Mức riêng theo món](anh/16-13-muc-rieng.png)
+![Mức riêng theo hàng](anh/16-13-muc-rieng.png)
 
-1. Chọn một món, hoặc cả nhóm. Món thêm vào nhóm sau này cũng theo mức đó.
+1. Chọn một mặt hàng, hoặc cả nhóm. Mặt hàng thêm vào nhóm sau này cũng theo mức đó.
 2. Gõ mức. Gõ 0 là không tích điểm. Mức này áp cho mọi hạng khách.
-3. Bấm ✕ để bỏ, món trở lại tích theo hạng.
+3. Bấm ✕ để bỏ, mặt hàng trở lại tích theo hạng.
 
 ### Đợt nhân điểm
 Bấm **Thêm** cạnh **Đợt nhân điểm**.
 
 ![Đợt nhân điểm](anh/16-14-dot-nhan-diem.png)
 
-1. Nhân 1,5, 2, 3 hoặc 5 lần. Sau khi nhân, không món nào được quá 30%.
+1. Nhân 1,5, 2, 3 hoặc 5 lần. Sau khi nhân, không mặt hàng nào được quá 30%.
 2. Ngày cuối của đợt, dài nhất 92 ngày.
 3. Chọn thứ trong tuần. Ở đây chỉ còn thứ Ba.
 4. Bật để chọn khung giờ. Máy xét **lúc bill đóng**, không phải lúc khách ngồi vào.
@@ -70,7 +70,7 @@ Bấm **Sửa** cạnh **Giới hạn**.
 1. Bill nhỏ hơn mức này không tích điểm, nhưng vẫn tính vào tiền xét hạng.
 2. Trần điểm của một bill. Để trống là không có trần.
 3. Mỗi lần dùng ít nhất bao nhiêu điểm.
-4. Điểm trả được nhiều nhất bao nhiêu phần trăm tiền món.
+4. Điểm trả được nhiều nhất bao nhiêu phần trăm tiền mặt hàng.
 
 ### Thử trước khi lưu
 Phiếu nào ở trên cũng có ô **Thử công thức** bên cạnh, tính theo số **đang gõ**. Muốn thử công thức đang chạy thì bấm nút ở đầu trang.
@@ -79,19 +79,19 @@ Phiếu nào ở trên cũng có ô **Thử công thức** bên cạnh, tính th
 
 1. Thử công thức đang chạy. Quản lý cũng dùng được nút này.
 2. Sửa hạng khách, tắt tích điểm, đổi hạn dùng.
-3. Mỗi phần có nút sửa riêng. Chỉ chủ quán thấy các nút này.
+3. Mỗi phần có nút sửa riêng. Chỉ chủ cửa hàng thấy các nút này.
 
 ![Thử công thức](anh/16-17-thu-cong-thuc.png)
 
 1. Khách hạng nào.
-2. Chọn món, rồi sửa số tiền nếu cần.
+2. Chọn hàng, rồi sửa số tiền nếu cần.
 3. Bấm **Tính thử**. Không ghi gì vào sổ điểm.
-4. Mỗi món được bao nhiêu điểm và vì sao.
+4. Mỗi mặt hàng được bao nhiêu điểm và vì sao.
 
 ## 2. Gắn khách vào bill
-Đơn Shopee, TikTok Shop, Lazada, GrabFood, ShopeeFood không gắn khách và không nhập voucher được.
+Đơn Shopee, TikTok Shop, Lazada không gắn khách và không nhập voucher được.
 
-Mở bàn hoặc đơn, trước khi thu tiền.
+Mở đơn, trước khi thu tiền.
 
 ![Nút gắn khách](anh/16-2-nut-gan-khach.png)
 
@@ -126,7 +126,7 @@ Vào **Ưu đãi**, bấm **Tạo voucher**.
 1. Giảm theo phần trăm thì phải có mức giảm tối đa.
 2. Mã để khách đọc hoặc đưa cho thu ngân: chữ không dấu và số.
 3. Tổng số lượt dùng của cả chương trình.
-4. Số tiền quán giảm **nhiều nhất** nếu khách dùng hết lượt. Xem kỹ số này trước khi tạo.
+4. Số tiền cửa hàng giảm **nhiều nhất** nếu khách dùng hết lượt. Xem kỹ số này trước khi tạo.
 5. Bấm **Tạo voucher**. Tạo xong **không sửa được**, chỉ dừng được.
 
 Để **Mỗi khách một lần** bật thì bill phải gắn khách có số điện thoại.
@@ -139,20 +139,20 @@ Vào **Ưu đãi**, bấm **Tạo voucher**.
 2. Giờ bắt đầu và giờ kết thúc. Kết thúc sớm hơn bắt đầu là qua đêm, tính theo ngày bắt đầu.
 3. Bấm để bỏ hoặc chọn thứ trong tuần.
 
-Quán có từ hai cửa hàng thì bật thêm **Chỉ ở một số cửa hàng** rồi chọn cửa hàng. **Chỉ ở một số kênh** dùng khi muốn mã riêng cho khách nhắn Zalo, Facebook hay đặt web.
+Cửa hàng có từ hai chi nhánh thì bật thêm **Chỉ ở một số chi nhánh** rồi chọn chi nhánh. **Chỉ ở một số kênh** dùng khi muốn mã riêng cho khách nhắn Zalo, Facebook hay đặt web.
 
-**Chỉ giảm vài món:** bật **Chỉ giảm một số món** ở phần **Mức giảm**.
+**Chỉ giảm vài mặt hàng:** bật **Chỉ giảm một số mặt hàng** ở phần **Mức giảm**.
 
-![Voucher theo món](anh/16-11-voucher-theo-mon.png)
+![Voucher theo hàng](anh/16-11-voucher-theo-mon.png)
 
-1. Bật để chọn món. Tắt là giảm trên cả bill.
-2. Chọn từng món, hoặc **Cả nhóm**. Giảm cả nhóm thì món thêm vào nhóm sau này cũng được giảm.
-3. **Chọn lẻ**: đổi cả nhóm thành danh sách từng món, để bỏ bớt vài món. Món thêm sau thì không tự được giảm nữa.
-4. Bấm ✕ để bỏ món hoặc nhóm không giảm. Ô **Khách thấy** cho xem trước voucher.
+1. Bật để chọn hàng. Tắt là giảm trên cả bill.
+2. Chọn từng mặt hàng, hoặc **Cả nhóm**. Giảm cả nhóm thì mặt hàng thêm vào nhóm sau này cũng được giảm.
+3. **Chọn lẻ**: đổi cả nhóm thành danh sách từng mặt hàng, để bỏ bớt vài mặt hàng. Mặt hàng thêm sau thì không tự được giảm nữa.
+4. Bấm ✕ để bỏ mặt hàng hoặc nhóm không giảm. Ô **Khách thấy** cho xem trước voucher.
 
-- Mức giảm chỉ tính trên tiền của các món đó. **Đơn từ** thì vẫn xét cả bill.
-- Bill đã áp mã giữ danh sách món lúc áp, thực đơn đổi sau đó không ảnh hưởng.
-- Khách trả hàng thì mỗi món hoàn đúng số khách đã trả cho món đó.
+- Mức giảm chỉ tính trên tiền của các mặt hàng đó. **Đơn từ** thì vẫn xét cả bill.
+- Bill đã áp mã giữ danh sách mặt hàng lúc áp, danh sách hàng đổi sau đó không ảnh hưởng.
+- Khách trả hàng thì mỗi mặt hàng hoàn đúng số khách đã trả cho mặt hàng đó.
 
 ## 5. Nhập mã voucher
 Trên bill, bấm **…** cạnh **In tạm tính**, chọn **Nhập voucher**, gõ mã.
@@ -185,26 +185,26 @@ Vào **Khách hàng**, bấm vào khách.
 
 1. Bấm **Điểm**.
 2. Từng lần tích, dùng, hết hạn, và hạn của điểm.
-3. Chủ quán bấm **…**, chọn **Cộng, trừ điểm** để chuyển điểm từ thẻ giấy cũ. Phải ghi lý do.
+3. Chủ cửa hàng bấm **…**, chọn **Cộng, trừ điểm** để chuyển điểm từ thẻ giấy cũ. Phải ghi lý do.
 
-Bấm **Cách tính** dưới một lần tích để xem từng món được bao nhiêu điểm. Bill đóng trước khi có phần này thì không có nút đó.
+Bấm **Cách tính** dưới một lần tích để xem từng mặt hàng được bao nhiêu điểm. Bill đóng trước khi có phần này thì không có nút đó.
 
 ## Hay gặp
 
 | Gặp | Làm |
 |---|---|
-| Khách đã trả tiền mới nói có tích điểm | Bill chưa đóng thì vẫn gắn được. Đóng rồi thì nhờ chủ quán cộng tay |
+| Khách đã trả tiền mới nói có tích điểm | Bill chưa đóng thì vẫn gắn được. Đóng rồi thì nhờ chủ cửa hàng cộng tay |
 | "Số điện thoại không đúng với khách đang chọn" | Hỏi lại khách. Khách đổi số thì nhờ quản lý sửa trong **Khách hàng** |
 | Không thấy nút **Dùng điểm** | Khách chưa đủ mức dùng ít nhất, bill đã trả đủ, hoặc đang nợ quá hạn |
-| Voucher báo chưa đủ đơn tối thiểu | Tính trên tiền món, đã trừ món tặng |
-| Hủy bớt món, voucher còn giảm 0đ | Bill xuống dưới đơn tối thiểu. Gọi thêm món thì voucher tự giảm lại |
+| Voucher báo chưa đủ đơn tối thiểu | Tính trên tiền mặt hàng, đã trừ mặt hàng tặng |
+| Hủy bớt mặt hàng, voucher còn giảm 0đ | Bill xuống dưới đơn tối thiểu. Thêm hàng thì voucher tự giảm lại |
 | "Voucher này chỉ dùng 11:00–14:00" | Đọc khung giờ đó cho khách. Máy xét lúc nhập mã, nên khách ngồi quá giờ mà đã nhập rồi thì vẫn được giảm |
-| "Voucher này không dùng ở cửa hàng này" | Mã của chi nhánh khác. Xem cửa hàng được dùng ở **Ưu đãi** |
-| "Bill chưa có món nào được giảm" | Voucher chỉ cho một số món. Xem món nào ở **Ưu đãi** |
+| "Voucher này không dùng ở chi nhánh này" | Mã của chi nhánh khác. Xem chi nhánh được dùng ở **Ưu đãi** |
+| "Bill chưa có mặt hàng nào được giảm" | Voucher chỉ cho một số mặt hàng. Xem mặt hàng nào ở **Ưu đãi** |
 | "Voucher này không dùng cho đơn…" | Voucher chỉ cho một số kênh, bill này thuộc kênh khác |
 | Bill đã có giảm giá | Bỏ khoản giảm đó trước rồi mới nhập voucher |
-| Khách nói được ít điểm hơn lần trước | Bấm **Cách tính** trong sổ điểm: có thể món có mức riêng, đợt nhân điểm đã hết, hoặc bill dưới mức bắt đầu tích |
-| "… tích 20% nhân 2 thành 40%, quá 30%" | Hạ mức của món đó, hoặc hạ số lần nhân |
+| Khách nói được ít điểm hơn lần trước | Bấm **Cách tính** trong sổ điểm: có thể mặt hàng có mức riêng, đợt nhân điểm đã hết, hoặc bill dưới mức bắt đầu tích |
+| "… tích 20% nhân 2 thành 40%, quá 30%" | Hạ mức của mặt hàng đó, hoặc hạ số lần nhân |
 | Điểm của khách bị âm | Khách trả hàng sau khi đã tiêu điểm. Lần mua sau tự bù |
 
 *Đặc tả: [CRM-2](../specs/CRM-2-diem-hang-voucher.md), [CRM-4](../specs/CRM-4-voucher-co-dieu-kien.md), [CRM-5](../specs/CRM-5-voucher-theo-mon-va-kenh.md), [CRM-6](../specs/CRM-6-cong-thuc-tich-diem.md) · Kết quả kiểm thử: [34](../kiem-thu/34-diem-voucher.md), [81](../kiem-thu/81-cong-thuc-tich-diem.md)*

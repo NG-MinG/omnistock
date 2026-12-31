@@ -11,7 +11,10 @@ import org.hibernate.annotations.Immutable;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.TenantEntity;
 
-/** Một lần gửi bếp. ID do client sinh; {@code content} để biết gửi lại hay gửi nội dung khác. */
+/**
+ * Một lần thêm hàng vào đơn. ID do client sinh; {@code content} để biết gửi lại hay gửi nội dung
+ * khác.
+ */
 @Entity
 @Immutable
 @Getter(AccessLevel.PACKAGE)

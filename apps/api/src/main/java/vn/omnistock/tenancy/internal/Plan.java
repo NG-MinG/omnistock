@@ -23,7 +23,7 @@ final class Plan {
   static final int GRACE_DAYS = 7;
   private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
 
-  /** Như ngày kinh doanh ở module ordering: quán bán khuya không bị khóa giữa ca. */
+  /** Như ngày kinh doanh ở module ordering: cửa hàng bán khuya không bị khóa giữa ca. */
   private static final int DAY_STARTS_AT_HOUR = 4;
 
   private Plan() {}

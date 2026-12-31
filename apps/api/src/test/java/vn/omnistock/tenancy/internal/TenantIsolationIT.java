@@ -52,7 +52,7 @@ class TenantIsolationIT extends PostgresIT {
     assertThat(new TransactionTemplate(transactions).<Long>execute(s -> count("store"))).isZero();
   }
 
-  /** TEN-5 AC8: phạm vi vận hành chỉ mở danh sách quán, chỉ để đọc. */
+  /** TEN-5 AC8: phạm vi vận hành chỉ mở danh sách cửa hàng, chỉ để đọc. */
   @Test
   void operatorSeesTheListOfShopsAndNothingElse() {
     TenantContext.<Void, RuntimeException>callAsOperator(
@@ -110,12 +110,12 @@ class TenantIsolationIT extends PostgresIT {
 
   @Test
   void myTenantsExceptionNeverWidensASelectedTenant() {
-    // Một người ở cả hai quán: khi đã chọn A thì dòng của họ ở B phải biến mất.
+    // Một người ở cả hai cửa hàng: khi đã chọn A thì dòng của họ ở B phải biến mất.
     inTenant(
         b,
         () ->
             jdbc.sql(
-                    "insert into membership (tenant_id, user_id, email, role) values (?, ?, 'x@x.vn', 'WAITER')")
+                    "insert into membership (tenant_id, user_id, email, role) values (?, ?, 'x@x.vn', 'SELLER')")
                 .params(b, ownerOfA)
                 .update());
     TenantContext.<Void, RuntimeException>callAsUser(

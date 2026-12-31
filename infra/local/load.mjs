@@ -1,11 +1,11 @@
-// Thử tải: 100 yêu cầu/giây trong 30 giây, 80% xem thực đơn, 20% gửi lượt gọi. Cần `make up`, `make run`.
+// Thử tải: 100 yêu cầu/giây trong 30 giây, 80% xem hàng bán, 20% thêm hàng vào đơn. Cần `make up`, `make run`.
 // Máy cá nhân chỉ cho biết có chỗ nghẽn hay không; số để cam kết phải đo ở staging.
 import { execFileSync } from 'node:child_process'
 import { randomInt, randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const [RATE, SECONDS, TABLES, ITEMS] = [100, 30, 40, 80]
+const [RATE, SECONDS, ORDERS, ITEMS] = [100, 30, 40, 80]
 const API = 'http://localhost:8080/api/v1'
 const here = dirname(fileURLToPath(import.meta.url))
 const token = (user) => execFileSync(join(here, 'token.sh'), [user], { encoding: 'utf8' }).trim()
@@ -28,7 +28,7 @@ async function call(auth, method, path, body) {
 
 const owner = token('chu.quan')
 const { code } = await call(token('van.hanh'), 'PUT', `/platform/tenants/${tenant}`, {
-  name: 'Quán thử tải',
+  name: 'Cửa hàng thử tải',
   taxCode: String(randomInt(1e9, 1e10)),
   ownerEmail: 'chu.quan@omnistock.localhost',
   storeName: 'Chi nhánh 1',
@@ -36,31 +36,26 @@ const { code } = await call(token('van.hanh'), 'PUT', `/platform/tenants/${tenan
 await call(owner, 'POST', '/invitations/accept', { code })
 const [{ id: store }] = await call(owner, 'GET', '/stores')
 const category = randomUUID()
-await call(owner, 'PUT', `/menu/categories/${category}`, { name: 'Món', position: 0, active: true })
+await call(owner, 'PUT', `/menu/categories/${category}`, { name: 'Hàng', position: 0, active: true })
 const items = Array.from({ length: ITEMS }, () => randomUUID())
 for (const [i, id] of items.entries()) {
   await call(owner, 'PUT', `/menu/items/${id}`, {
     categoryId: category,
-    name: `Món ${i}`,
+    name: `Hàng ${i}`,
     price: 30_000,
     position: i,
     active: true,
     optionGroupIds: [],
+    goods: { unit: 'cái', barcodes: [] },
   })
 }
 const orders = []
-for (let i = 0; i < TABLES; i++) {
-  const table = randomUUID()
-  await call(owner, 'PUT', `/stores/${store}/tables/${table}`, {
-    area: 'Trệt',
-    name: `Bàn ${i}`,
-    position: i,
-    active: true,
+for (let i = 0; i < ORDERS; i++) {
+  const order = randomUUID()
+  await call(owner, 'PUT', `/stores/${store}/takeaways/${order}`, {
+    lines: [{ itemId: items[i], optionIds: [], quantity: 1 }],
   })
-  const session = await call(owner, 'PUT', `/stores/${store}/sessions/${randomUUID()}`, {
-    tableId: table,
-  })
-  orders.push(session.orderId)
+  orders.push(order)
 }
 
 const times = { menu: [], round: [] }
@@ -71,7 +66,7 @@ async function one(i, record) {
   try {
     if (kind === 'menu') await call(owner, 'GET', `/stores/${store}/menu`)
     else {
-      const order = orders[(i / 5) % TABLES]
+      const order = orders[(i / 5) % ORDERS]
       const itemId = items[randomInt(ITEMS)]
       await call(owner, 'PUT', `/stores/${store}/orders/${order}/rounds/${randomUUID()}`, {
         lines: [{ itemId, optionIds: [], quantity: 1 }],

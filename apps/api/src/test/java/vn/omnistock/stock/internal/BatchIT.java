@@ -21,14 +21,14 @@ class BatchIT extends ShopIT {
 
   UUID keeper;
   UUID manager;
-  UUID cook;
+  UUID seller;
   UUID milk;
 
   @BeforeEach
   void milkWithExpiry() throws Exception {
     keeper = member("WAREHOUSE", shop.store1());
     manager = member("MANAGER", shop.store1());
-    cook = member("KITCHEN", shop.store1());
+    seller = member("SELLER", shop.store1());
     milk = addStockItem("Sữa tươi", true);
   }
 
@@ -86,7 +86,7 @@ class BatchIT extends ShopIT {
     ok(
         put("/api/v1/recipes/" + dish),
         shop.owner(),
-        "{\"target\": \"ITEM\", \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 10}]}"
+        "{\"target\": \"ITEM\", \"version\": 0, \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 10}]}"
             .formatted(milk));
     receive(milk, 10, JUNE);
     receive(milk, 20, JULY);
@@ -138,7 +138,7 @@ class BatchIT extends ShopIT {
     assertThat(refusal(put(batch(id)), keeper, dated(milk, 5, JUNE)))
         .isEqualTo("409 DOCUMENT_REUSED");
     assertThat(auditCount("STOCK_BATCH_NOTED")).isEqualTo(1);
-    assertThat(status(put(batch(UUID.randomUUID())), cook, dated(milk, 1, JUNE))).isEqualTo(403);
+    assertThat(status(put(batch(UUID.randomUUID())), seller, dated(milk, 1, JUNE))).isEqualTo(403);
     assertThat(refusal(put(batch(UUID.randomUUID())), keeper, dated(UUID.randomUUID(), 1, JUNE)))
         .isEqualTo("404 NOT_FOUND");
   }
@@ -177,7 +177,7 @@ class BatchIT extends ShopIT {
   @Test
   void thosePeopleWhoCountDoNotSeeHowMuchIsLeft() throws Exception {
     receive(milk, 10, JUNE);
-    for (var person : List.of(keeper, cook)) {
+    for (var person : List.of(keeper)) {
       var seen = read(store(shop.store1()) + "/stock-batches", person);
       assertThat(JsonPath.<String>read(seen, "$[0].expiresOn")).isEqualTo(JUNE);
       assertThat(JsonPath.<@Nullable Object>read(seen, "$[0].left")).isNull();
@@ -262,17 +262,7 @@ class BatchIT extends ShopIT {
   }
 
   private UUID sell(UUID dish) throws Exception {
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"1\", \"position\": 0, \"active\": true}");
-    var opened =
-        ok(
-            put(inStore("/sessions/" + UUID.randomUUID())),
-            shop.owner(),
-            "{\"tableId\": \"%s\"}".formatted(table));
-    var order = inStore("/orders/" + JsonPath.<String>read(opened, "$.orderId"));
+    var order = inStore("/orders/" + openOrder(shop.owner()));
     ok(
         put(order + "/rounds/" + UUID.randomUUID()),
         shop.owner(),

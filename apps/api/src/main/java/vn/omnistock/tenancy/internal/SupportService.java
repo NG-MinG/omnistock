@@ -17,7 +17,7 @@ import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.StaffDirectory;
 
-/** Chủ quán mở, tắt và xem lại quyền vào xem của đại lý (docs/specs/PAR-2). */
+/** Chủ cửa hàng mở, tắt và xem lại quyền vào xem của đại lý (docs/specs/PAR-2). */
 @Service
 @RequiredArgsConstructor
 class SupportService {
@@ -34,7 +34,7 @@ class SupportService {
       @Nullable Instant endedAt,
       List<SupportVisit> visits) {}
 
-  /** {@code partnerName} trống: quán mở trực tiếp, không có đại lý nào để cho xem. */
+  /** {@code partnerName} trống: cửa hàng mở trực tiếp, không có đại lý nào để cho xem. */
   record SupportAccessView(@Nullable String partnerName, List<SupportGrantView> grants) {}
 
   private final TenantRepository tenants;
@@ -82,11 +82,11 @@ class SupportService {
   @Transactional
   public void open(CurrentUser user, UUID id, int hours) {
     user.require(Role.OWNER);
-    // Khóa dòng quán để hai chủ quán không cùng mở.
+    // Khóa dòng cửa hàng để hai chủ cửa hàng không cùng mở.
     var tenant = tenants.findAndLockById(user.tenantId()).orElseThrow(BusinessException::notFound);
     var partnerId = tenant.partnerId();
     if (partnerId == null) {
-      throw BusinessException.conflict("NO_PARTNER", "Quán này không có đại lý");
+      throw BusinessException.conflict("NO_PARTNER", "Cửa hàng này không có đại lý");
     }
     if (grants.existsById(id)) {
       return;

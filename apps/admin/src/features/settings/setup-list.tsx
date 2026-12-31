@@ -5,7 +5,6 @@ import { type SetupViewReachedItem, useGetSetupProgress } from '@/api/generated/
 import { MoreMenu } from '@/components/more-menu'
 import { Button } from '@/components/ui/button'
 import { useStored } from '@/lib/use-stored'
-import { say, servesFood } from '@/lib/wording'
 import { useRules } from '@/session/rules'
 import { useTenant } from '@/session/tenant'
 import { AssistantSheet } from './assistant-sheet'
@@ -14,18 +13,17 @@ type Step = {
   key: SetupViewReachedItem
   label: string
   optional?: true
-  to: 'menu' | 'tables' | 'staff' | 'shifts' | 'sell'
+  to: 'menu' | 'staff' | 'shifts' | 'sell'
 }
 const STEPS: Step[] = [
-  { key: 'MENU_ADDED', label: 'Nhập thực đơn', to: 'menu' },
-  { key: 'TABLES_ADDED', label: 'Thêm bàn', to: 'tables' },
+  { key: 'MENU_ADDED', label: 'Nhập hàng hóa', to: 'menu' },
   { key: 'STAFF_JOINED', label: 'Mời nhân viên', optional: true, to: 'staff' },
   { key: 'SHIFT_OPENED', label: 'Thêm ngăn tiền, mở ca', to: 'shifts' },
   { key: 'SOLD', label: 'Bán đơn đầu tiên', to: 'sell' },
 ]
 const isShown = (v: string): v is 'show' | 'hide' => v === 'show' || v === 'hide'
 
-/** Còn thiếu gì để bán được đơn đầu tiên. Trống khi đã bán, đã ẩn hoặc không phải chủ quán. */
+/** Còn thiếu gì để bán được đơn đầu tiên. Trống khi đã bán, đã ẩn hoặc không phải chủ cửa hàng. */
 export function useSetup() {
   const { id, role, kind, supportUntil } = useTenant()
   const mine = role === 'OWNER' && kind === 'SHOP' && !supportUntil
@@ -45,11 +43,9 @@ export function SetupList(props: {
   onHide: () => void
 }) {
   const { storeId, reached, onHide } = props
-  const { id, trade } = useTenant()
+  const { id } = useTenant()
   const { hidden } = useRules(storeId)
   const [asking, setAsking] = useState(false)
-  const tables = servesFood(trade) && !hidden.includes('SHOW_TABLES')
-  const steps = STEPS.filter((s) => tables || s.key !== 'TABLES_ADDED')
   const params = { tenantId: id }
   const search = { store: storeId }
   const linkOf = (to: Step['to']) => {
@@ -58,21 +54,13 @@ export function SetupList(props: {
         return { to: '/shops/$tenantId/menu', params, search: {} } as const
       case 'staff':
         return { to: '/shops/$tenantId/staff', params, search: {} } as const
-      case 'tables':
-        return {
-          to: '/shops/$tenantId/tables',
-          params,
-          search: { ...search, view: 'arrange' },
-        } as const
       case 'shifts':
         return { to: '/shops/$tenantId/shifts', params, search } as const
       default:
         return {
-          to: tables
-            ? '/shops/$tenantId/tables'
-            : hidden.includes('SHOW_COUNTER')
-              ? '/shops/$tenantId/takeaway'
-              : '/shops/$tenantId/counter',
+          to: hidden.includes('SHOW_COUNTER')
+            ? '/shops/$tenantId/takeaway'
+            : '/shops/$tenantId/counter',
           params,
           search,
         } as const
@@ -92,7 +80,7 @@ export function SetupList(props: {
         />
       </div>
       <ol className="grid gap-x-8 pt-2 lg:grid-cols-2">
-        {steps.map((s) => {
+        {STEPS.map((s) => {
           const done = reached.includes(s.key)
           const Icon = done ? CircleCheck : Circle
           return (
@@ -106,7 +94,7 @@ export function SetupList(props: {
                   className={`size-5 shrink-0 ${done ? 'text-primary' : 'text-off'}`}
                 />
                 <span className="min-w-0 flex-1 font-normal">
-                  <span className={done ? 'text-muted-foreground' : ''}>{say(s.label)}</span>
+                  <span className={done ? 'text-muted-foreground' : ''}>{s.label}</span>
                   <span className="sr-only">{done ? ', đã xong' : ', chưa làm'}</span>
                   {s.optional && !done && (
                     <span className="block text-muted-foreground text-sm">Không bắt buộc</span>

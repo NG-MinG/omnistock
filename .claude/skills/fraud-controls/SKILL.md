@@ -1,6 +1,6 @@
 ---
 name: fraud-controls
-description: Kiểm soát chống gian lận nội bộ, lạm dụng và phá hoại trong Omnistock. Dùng khi làm hủy đơn/món, hoàn tiền, giảm giá, sửa giá, đóng ca, điều chỉnh kho, in lại bill, voucher, tích điểm, hoa hồng partner, đổi tài khoản nhận tiền, xuất dữ liệu, phân quyền, nhật ký, luật cảnh báo, hoặc gọi món qua QR.
+description: Kiểm soát chống gian lận nội bộ, lạm dụng và phá hoại trong Omnistock. Dùng khi làm hủy đơn, hủy hàng, hoàn tiền, giảm giá, sửa giá, đóng ca, điều chỉnh kho, in lại bill, voucher, tích điểm, hoa hồng partner, đổi tài khoản nhận tiền, xuất dữ liệu, phân quyền, nhật ký, luật cảnh báo, hoặc gọi món qua QR.
 ---
 
 # Chống gian lận
@@ -11,7 +11,7 @@ Với mỗi thao tác nhạy cảm, trả lời đủ năm câu trong đặc t�
 1. **Ai** được làm, giới hạn số tiền bao nhiêu, ở cửa hàng nào?
 2. **Ai duyệt?** Không được là người làm. Kiểm ở server, không chỉ ẩn nút.
 3. **Ghi gì?** Người, thiết bị, thời điểm, trước/sau, lý do, người duyệt. Ghi nhật ký trong **cùng transaction**.
-4. **Phát hiện thế nào** nếu bị lách? Dùng nguồn độc lập: bếp, ngân hàng, kiểm kê.
+4. **Phát hiện thế nào** nếu bị lách? Dùng nguồn độc lập: ngân hàng, kiểm kê.
 5. **Báo nhầm thì sao?** Quán vẫn phải bán được lúc đông.
 
 ## Quy tắc

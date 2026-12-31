@@ -75,7 +75,7 @@ class PhotoService implements RestrictedPhotos {
     var wanted = PhotoSize.of(size).orElseThrow(BusinessException::notFound);
     return storage
         .get(PhotoShelf.PUBLIC, tenantId, photoId, wanted)
-        // Quán tập huấn chỉ chép dòng ảnh, tệp vẫn ở quán thật.
+        // Cửa hàng tập huấn chỉ chép dòng ảnh, tệp vẫn ở cửa hàng thật.
         .or(() ->
             training
                 .realShopOf(tenantId)
@@ -106,7 +106,7 @@ class PhotoService implements RestrictedPhotos {
                   >= MAX_RESTRICTED_PER_DAY;
         };
     if (full) {
-      throw BusinessException.conflict("PHOTO_LIMIT", "Quán đã dùng hết số ảnh cho phép");
+      throw BusinessException.conflict("PHOTO_LIMIT", "Cửa hàng đã dùng hết số ảnh cho phép");
     }
     return false;
   }
@@ -124,12 +124,13 @@ class PhotoService implements RestrictedPhotos {
     user.require(Role.OWNER, Role.MANAGER);
     user.requireAnyRight(Right.MENU, Right.RECIPE);
     if (!stores.canAccessAll(user)) {
-      throw new AccessDeniedException("Cần phụ trách mọi cửa hàng");
+      throw new AccessDeniedException("Cần phụ trách mọi chi nhánh");
     }
   }
 
   /**
-   * Mã quán nằm trong phần băm nên quán khác gửi cùng ảnh ra mã khác, và không ai tự đặt được mã.
+   * Mã cửa hàng nằm trong phần băm nên cửa hàng khác gửi cùng ảnh ra mã khác, và không ai tự đặt
+   * được mã.
    */
   private static UUID idOf(PhotoShelf shelf, UUID tenantId, byte[] jpeg) {
     try {

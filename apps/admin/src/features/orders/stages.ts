@@ -1,9 +1,7 @@
 import {
   Banknote,
-  ChefHat,
   CircleCheck,
   CircleX,
-  Combine,
   HandPlatter,
   Hourglass,
   type LucideIcon,
@@ -11,29 +9,20 @@ import {
 } from 'lucide-react'
 import type { OrderListEntry, OrderListEntryStatus } from '@/api/generated/api'
 import type { Tone } from '@/components/status-pill'
-import { sayFor } from '@/lib/wording'
 
-export type Stage = 'READY' | 'UNPAID' | 'COOKING' | 'DONE'
+export type Stage = 'READY' | 'UNPAID' | 'WAITING'
 
 /** Mỗi đơn đang bán nằm ở đúng một nhóm: việc gấp nhất của nó. */
 export function stageOf(o: OrderListEntry): Stage {
-  if (o.ready > 0) return 'READY'
-  if (o.waiting > 0) return 'COOKING'
-  return o.due > 0 ? 'UNPAID' : 'DONE'
+  if (o.due > 0) return 'UNPAID'
+  return o.pendingCancels > 0 || o.awaitingReturn ? 'WAITING' : 'READY'
 }
 
 /** Đúng thứ tự cần làm. */
 export const STAGES: { key: Stage; label: string; icon: LucideIcon }[] = [
   { key: 'READY', label: 'Cần giao', icon: HandPlatter },
   { key: 'UNPAID', label: 'Chờ thu', icon: Banknote },
-  {
-    key: 'COOKING',
-    get label() {
-      return sayFor('Đang nấu', 'Đang soạn')
-    },
-    icon: ChefHat,
-  },
-  { key: 'DONE', label: 'Chờ đóng', icon: Hourglass },
+  { key: 'WAITING', label: 'Chờ duyệt', icon: Hourglass },
 ]
 
 export const STATUS: Record<OrderListEntryStatus, { label: string; tone: Tone; icon: LucideIcon }> =
@@ -41,5 +30,4 @@ export const STATUS: Record<OrderListEntryStatus, { label: string; tone: Tone; i
     OPEN: { label: 'Đang bán', tone: 'busy', icon: ReceiptText },
     COMPLETED: { label: 'Đã xong', tone: 'plain', icon: CircleCheck },
     CANCELLED: { label: 'Đã hủy', tone: 'gone', icon: CircleX },
-    MERGED: { label: 'Đã dồn', tone: 'plain', icon: Combine },
   }

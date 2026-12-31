@@ -14,7 +14,7 @@ final class ChannelViews {
    * @param account tên sổ: tên sàn hoặc mã đơn vị giao hàng
    * @param courier tên đơn vị giao hàng; trống khi là sàn
    * @param oldest lúc ghi đơn lâu nhất còn chưa được trả
-   * @param late lâu hơn mức quán đặt
+   * @param late lâu hơn mức cửa hàng đặt
    */
   record ChannelAccount(
       String account,
@@ -29,7 +29,7 @@ final class ChannelViews {
    * @param owed âm nghĩa là đã đối soát rồi mới hoàn tiền, họ sẽ trừ lần sau
    * @param at lúc ghi thu hộ
    * @param code mã vận đơn
-   * @param late chờ lâu hơn mức quán đặt
+   * @param late chờ lâu hơn mức cửa hàng đặt
    */
   record OwedOrder(
       UUID orderId, String label, @Nullable String code, Instant at, long owed, boolean late) {}

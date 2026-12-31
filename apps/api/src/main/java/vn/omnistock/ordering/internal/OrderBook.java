@@ -1,15 +1,12 @@
 package vn.omnistock.ordering.internal;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -25,14 +22,12 @@ import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.error.BusinessException;
 import vn.omnistock.ordering.BusinessDay;
 import vn.omnistock.ordering.GroupPriceOften;
-import vn.omnistock.ordering.GuestOrder;
-import vn.omnistock.ordering.ItemsSentToKitchen;
+import vn.omnistock.ordering.ItemsSold;
 import vn.omnistock.ordering.LineStatus;
 import vn.omnistock.ordering.OrderClosed;
 import vn.omnistock.ordering.OrderRefunded;
 import vn.omnistock.ordering.Orders;
 import vn.omnistock.ordering.Period;
-import vn.omnistock.ordering.ServicePeople;
 import vn.omnistock.ordering.internal.OrderEvent.Kind;
 import vn.omnistock.ordering.internal.OrderLineRepository.GroupSales;
 import vn.omnistock.tenancy.ApprovalStatus;
@@ -43,7 +38,7 @@ import vn.omnistock.tenancy.Settings;
 import vn.omnistock.tenancy.SetupProgress;
 import vn.omnistock.tenancy.StaffDirectory;
 
-/** Phần đơn hàng mà bàn và thu tiền dùng tới. */
+/** Phần đơn hàng mà thu tiền và trang bán hàng dùng tới. */
 @Service
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
@@ -57,272 +52,58 @@ class OrderBook implements Orders {
   private final OrderDiscountRepository discounts;
   private final SalesRefundRepository salesRefunds;
   private final OrderReturnRepository returns;
-  private final ServiceChargeRepository serviceCharges;
   private final OrderPricing pricing;
   private final OrderOpening opening;
-  private final BillService bills;
-  private final BuffetBook buffets;
   private final MenuQuotes menu;
-  private final ServicePeople people;
   private final StaffDirectory staff;
   private final SetupProgress progress;
   private final AuditLog audit;
   private final ApplicationEventPublisher publisher;
 
-  @Override
-  public void open(CurrentUser user, UUID storeId, UUID orderId, String label, long surcharge) {
-    opening.atTable(user, storeId, orderId, label, surcharge);
-  }
-
-  @Override
-  public void addSurcharge(CurrentUser user, UUID mainId, long amount, String tableName) {
-    var group = bills.lockGroup(mainId);
-    var into =
-        BillService.receiving(group.getFirst(), group.stream().filter(SalesOrder::open).toList());
-    into.requireOpen();
-    into.addSurcharge(amount);
-    pricing.reprice(into);
-    audit.record(
-        user.userId(),
-        "SURCHARGE_ADDED",
-        Map.of("orderId", into.id(), "amount", amount, "table", tableName));
-  }
-
-  @Override
-  public void seat(
-      CurrentUser user, UUID mainId, @Nullable Integer guests, @Nullable String reason) {
-    var main = lock(mainId);
-    buffets.seat(user, main, guests, reason);
-    main.seat(guests);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public Map<UUID, Buffet> buffets(Collection<UUID> mainIds) {
-    return buffets.views(mainIds);
-  }
-
-  @Override
-  public MenuQuotes.@Nullable Buffet ticketsOf(UUID mainId) {
-    return buffets.peek(mainId, Instant.now());
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public Map<UUID, Integer> guests(Collection<UUID> mainIds) {
-    return mainIds.isEmpty()
-        ? Map.of()
-        : orders.findGuests(mainIds).stream()
-            .collect(
-                Collectors.toMap(
-                    SalesOrderRepository.Seated::mainId, SalesOrderRepository.Seated::guests));
-  }
-
-  @Override
-  public void addTime(UUID orderId, long amount) {
-    changeTime(orderId, amount);
-  }
-
-  @Override
-  public void changeTime(UUID orderId, long difference) {
-    var order = lock(holding(orderId).id());
-    order.requireOpen();
-    order.addTime(difference);
-    if (pricing.reprice(order) < order.held() && difference < 0) {
-      throw BusinessException.conflict(
-          "REFUND_FIRST", "Khách đã trả khoản tiền giờ này, phải hoàn tiền trước");
-    }
-  }
-
-  @Override
-  public boolean takeBackTime(UUID orderId, long amount) {
-    var order = lock(holding(orderId).id());
-    if (!order.open()
-        || order.awaitingReturn()
-        || order.total(lines.gross(order.id())) - amount < order.held()) {
-      return false;
-    }
-    order.addTime(-amount);
-    pricing.reprice(order);
-    return true;
-  }
-
-  /** Bill đang giữ phần của {@code orderId}: chính nó, hoặc bill nó đã dồn vào. */
-  private SalesOrder holding(UUID orderId) {
-    var order = find(orderId);
-    while (order.mergedInto() != null) {
-      order = find(order.mergedInto());
-    }
-    return order;
-  }
-
-  @Override
-  public long surcharge(UUID mainId) {
-    return orders.findOpenGroups(List.of(mainId)).stream().mapToLong(SalesOrder::surcharge).sum();
-  }
-
-  @Override
-  public UUID receivingBill(UUID mainId, @Nullable UUID own) {
-    if (own != null) {
-      var order = holding(own);
-      if (order.open()) {
-        return order.id();
-      }
-    }
-    return BillService.receiving(find(mainId), orders.findOpenGroups(List.of(mainId))).id();
-  }
-
-  @Override
-  public List<ClosedBill> closedBills(UUID mainId) {
-    var closed = orders.findCompleted(mainId);
-    var charges = pricing.chargesOf(closed.stream().map(SalesOrder::id).toList());
-    return closed.stream()
-        .map(o -> {
-          var charged = charges.get(o.id());
-          return new ClosedBill(
-              o.id(), o.title(), o.main(), o.total(charged == null ? 0 : charged.gross()));
-        })
-        .sorted(Comparator.comparing(b -> !b.main()))
-        .toList();
-  }
-
-  @Override
-  public List<UUID> inGroup(UUID mainId, Collection<UUID> orderIds) {
-    return orders.findInGroup(mainId, orderIds);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public List<UUID> handledBy(UUID mainId) {
-    return events.peopleOf(mainId);
-  }
-
-  @Override
-  public UUID join(CurrentUser user, UUID mainId, UUID otherMainId, boolean oneBill) {
-    return bills.join(user, mainId, otherMainId, oneBill);
-  }
-
-  @Override
-  public void separate(CurrentUser user, UUID mainId, UUID orderId, String label) {
-    bills.separate(user, mainId, orderId, label);
-  }
-
-  @Override
-  public void relabel(CurrentUser user, UUID mainId, String tableName, String label) {
-    var group = bills.lockGroup(mainId);
-    var main = group.getFirst();
-    // Bill chính đã đóng thì giữ tên bàn lúc đóng, có thể không còn là bàn khách đang ngồi.
-    var from = main.open() ? main.label() : tableName;
-    // Bill để riêng của bàn gộp giữ tên bàn đó, vì khách vẫn ngồi đó.
-    var moving = group.stream().filter(o -> o.open() && o.label().equals(from)).toList();
-    int count = 0;
-    for (var order : moving) {
-      order.rename(label);
-      for (var line : lines.findAllByOrderIdOrderBySentAtAscPositionAscIdAsc(order.id())) {
-        events.save(new OrderEvent(Kind.MOVED, user.userId(), order.id(), line.id(), from, label));
-        count++;
-      }
-    }
-    audit.record(
-        user.userId(),
-        "ORDER_MOVED",
-        Map.of("orderId", mainId, "from", from, "to", label, "lines", count));
-  }
-
-  @Override
-  public void close(CurrentUser user, UUID mainId, @Nullable String shortReason) {
-    var group = bills.lockGroup(mainId);
-    var open = group.stream().filter(SalesOrder::open).toList();
-    for (var order : open) {
-      closeBill(user, order, open.size() == 1 ? "" : order.title() + ": ");
-    }
-    buffets.settle(user, group.getFirst(), shortReason);
-  }
-
-  @Override
-  public boolean closeBill(
-      CurrentUser user, UUID mainId, UUID orderId, @Nullable String shortReason) {
-    var group = bills.lockGroup(mainId);
-    var order = bills.inGroup(orderId, mainId);
-    if (order.open() || order.status() == OrderStatus.MERGED) {
-      closeBill(user, order, "");
-      if (group.stream().noneMatch(SalesOrder::open)) {
-        buffets.settle(user, group.getFirst(), shortReason);
-      }
-    }
-    return group.stream().anyMatch(SalesOrder::open);
-  }
-
-  @Override
-  public boolean anyOpen(UUID mainId) {
-    return !orders.findOpenGroups(List.of(mainId)).isEmpty();
-  }
-
-  /** Khách mang đi rời quán là không gọi lại được, nên thu đủ rồi mới giao. */
-  public void requirePaid(SalesOrder order) {
+  /** Khách rời cửa hàng là không gọi lại được, nên thu đủ rồi mới giao. */
+  private void requirePaid(SalesOrder order) {
     order.requireOpen();
     if (order.total(lines.gross(order.id())) > order.held()) {
       throw BusinessException.conflict("NOT_FULLY_PAID", "Chưa thu đủ tiền, chưa giao được");
     }
   }
 
-  private static void requireNoCooking(List<MenuQuotes.Quote> quotes) {
-    quotes.stream()
-        .filter(q -> !q.goods())
-        .findFirst()
-        .ifPresent(q -> {
-          throw BusinessException.conflict(
-              "NEEDS_KITCHEN", q.name() + " phải qua bếp, hãy bán ở Bàn hoặc Mang đi");
-        });
-  }
-
   private void serve(CurrentUser user, OrderLine line) {
-    var from = line.status();
-    if (from.canMoveTo(LineStatus.SERVED)) {
-      line.moveTo(LineStatus.SERVED);
+    if (line.status() == LineStatus.READY) {
+      line.serve();
       events.save(
           new OrderEvent(
-              Kind.LINE_STATUS, user.userId(), line.orderId(), line.id(), from, LineStatus.SERVED));
+              Kind.LINE_STATUS,
+              user.userId(),
+              line.orderId(),
+              line.id(),
+              LineStatus.READY,
+              LineStatus.SERVED));
     }
   }
 
-  private void closeBill(CurrentUser user, SalesOrder order, String which) {
+  void close(CurrentUser user, SalesOrder order) {
     order.requireOpen();
     var orderId = order.id();
     if (cancelRequests.existsByOrderIdAndStatusAndAppliedAtIsNull(
         orderId, ApprovalStatus.PENDING)) {
-      throw BusinessException.conflict(
-          "CANCEL_PENDING", which + "Còn yêu cầu hủy món chưa ai duyệt");
+      throw BusinessException.conflict("CANCEL_PENDING", "Còn yêu cầu hủy hàng chưa ai duyệt");
     }
     if (discounts.existsByOrderIdAndStatus(orderId, DiscountStatus.PENDING)) {
-      throw BusinessException.conflict(
-          "DISCOUNT_PENDING", which + "Còn khoản giảm giá chưa ai duyệt");
+      throw BusinessException.conflict("DISCOUNT_PENDING", "Còn khoản giảm giá chưa ai duyệt");
     }
     var charged =
         lines.findAllByOrderIdOrderBySentAtAscPositionAscIdAsc(orderId).stream()
             .filter(OrderLine::charged)
             .toList();
-    if (charged.stream().anyMatch(l -> l.status() != LineStatus.SERVED)) {
-      if (settings.at(order.storeId()).on(Setting.SERVE_FIRST)) {
-        throw BusinessException.conflict("NOT_ALL_SERVED", which + "Còn món chưa phục vụ");
-      }
-      charged.forEach(l -> serve(user, l));
-    }
-    if (charged.isEmpty() && order.surchargeDue() > 0 && !pricing.used(order)) {
-      pricing.reprice(order); // các bill khác vừa hủy hết món: không ai dùng gì
-    }
     long gross = charged.stream().mapToLong(OrderLine::amount).sum();
     long due = order.total(gross) - order.held();
     if (due != 0) {
       throw due > 0
-          ? BusinessException.conflict("NOT_FULLY_PAID", which + "Chưa thu đủ tiền")
-          : BusinessException.conflict(
-              "REFUND_FIRST", which + "Đã thu dư, phải hoàn tiền cho khách trước");
+          ? BusinessException.conflict("NOT_FULLY_PAID", "Chưa thu đủ tiền")
+          : BusinessException.conflict("REFUND_FIRST", "Đã thu dư, phải hoàn tiền cho khách trước");
     }
-    var result =
-        charged.isEmpty() && order.surchargeDue() == 0
-            ? OrderStatus.CANCELLED
-            : OrderStatus.COMPLETED;
+    var result = charged.isEmpty() ? OrderStatus.CANCELLED : OrderStatus.COMPLETED;
     order.close(result);
     events.save(
         new OrderEvent(Kind.CLOSED, user.userId(), orderId, null, OrderStatus.OPEN, result));
@@ -363,7 +144,7 @@ class OrderBook implements Orders {
         || bills < settings.at(order.storeId()).count(Setting.ALERT_GROUP_PRICE_BILLS)) {
       return;
     }
-    // Dòng nhật ký giữ khóa của cả quán, nên hai bill cùng lúc không tạo hai cảnh báo.
+    // Dòng nhật ký giữ khóa của cả cửa hàng, nên hai bill cùng lúc không tạo hai cảnh báo.
     audit.record(
         user.userId(),
         "GROUP_PRICE_OFTEN",
@@ -392,49 +173,25 @@ class OrderBook implements Orders {
   @Override
   public void openWeb(CurrentUser user, WebSale sale) {
     var kind = sale.delivery() ? OrderKind.DELIVERY : OrderKind.TAKEAWAY;
-    opening.withoutTable(
+    opening.open(
         user,
         sale.storeId(),
         sale.id(),
         kind,
-        new SalesOrder.Source(SalesChannel.WEB, null),
+        new SalesOrder.Source(sale.channel(), null),
         sale.guest());
     lock(sale.id()).addSurcharge(sale.deliveryFee());
-    sendAgreedRound(
-        user.userId(),
-        sale.storeId(),
-        sale.id(),
-        sale.id(),
-        sale.lines(),
-        sale.unitPrices().stream().map(p -> new Agreed(p, null)).toList(),
-        Instant.now());
+    var promises = sale.unitPrices().stream().map(p -> new Promise(p, null)).toList();
+    send(user.userId(), sale.storeId(), sale.id(), sale.id(), sale.lines(), promises::get);
   }
 
-  @Override
-  public void sendRound(
-      @Nullable UUID senderId, UUID storeId, UUID orderId, UUID roundId, List<RoundLine> wanted) {
-    send(senderId, storeId, orderId, roundId, wanted, i -> null, Instant.now());
+  /** Thêm một lượt hàng. Gửi lại cùng ID và nội dung thì không thêm gì. */
+  void sendRound(UUID senderId, UUID storeId, UUID orderId, UUID roundId, List<RoundLine> wanted) {
+    send(senderId, storeId, orderId, roundId, wanted, i -> null);
   }
 
-  @Override
-  public void sendAgreedRound(
-      @Nullable UUID senderId,
-      UUID storeId,
-      UUID orderId,
-      UUID roundId,
-      List<RoundLine> wanted,
-      List<Agreed> agreed,
-      Instant askedAt) {
-    var promises =
-        agreed.stream().map(a -> new Promise(a.unitPrice(), null, a.inTicket())).toList();
-    send(senderId, storeId, orderId, roundId, wanted, promises::get, askedAt);
-  }
-
-  /**
-   * Giá đã hứa cho một dòng; {@code quoteLineId} trống nếu không phải từ báo giá. {@code inTicket}:
-   * lúc hứa thì món này theo vé của bàn.
-   */
-  record Promise(long price, @Nullable UUID quoteLineId, MenuQuotes.@Nullable InTicket inTicket) {}
+  /** Giá đã hứa cho một dòng; {@code quoteLineId} trống nếu không phải từ báo giá. */
+  record Promise(long price, @Nullable UUID quoteLineId) {}
 
   /** Một chuyến của báo giá. Dòng không có trong {@code promises} theo giá lúc này. */
   void sendQuotedRound(
@@ -443,28 +200,17 @@ class OrderBook implements Orders {
       UUID orderId,
       List<RoundLine> wanted,
       Map<UUID, Promise> promises) {
-    send(
-        senderId,
-        storeId,
-        orderId,
-        orderId,
-        wanted,
-        i -> promises.get(wanted.get(i).itemId()),
-        Instant.now());
+    send(senderId, storeId, orderId, orderId, wanted, i -> promises.get(wanted.get(i).itemId()));
   }
 
-  /**
-   * {@code agreed}: giá đã hứa theo vị trí món; trả null là theo thực đơn. {@code askedAt}: lúc
-   * khách bấm gửi, để xét giờ ngừng nhận món theo vé.
-   */
+  /** {@code agreed}: giá đã hứa theo vị trí mặt hàng; trả null là theo danh sách hàng. */
   private void send(
-      @Nullable UUID senderId,
+      UUID senderId,
       UUID storeId,
       UUID orderId,
       UUID roundId,
       List<RoundLine> wanted,
-      IntFunction<@Nullable Promise> agreed,
-      Instant askedAt) {
+      IntFunction<@Nullable Promise> agreed) {
     var order = lock(orderId);
     if (!order.storeId().equals(storeId)) {
       throw BusinessException.notFound();
@@ -478,34 +224,20 @@ class OrderBook implements Orders {
       throw BusinessException.conflict("ROUND_REUSED", "Lượt gọi này đã gửi với nội dung khác");
     }
     order.requireOpen();
-    var buffet = buffets.terms(order, askedAt);
     var current =
         menu.quote(
             storeId,
             order.channel(),
             wanted.stream()
                 .map(l ->
-                    new MenuQuotes.Choice(
-                        l.itemId(),
-                        l.optionIds(),
-                        senderId == null ? 1 : l.quantity(),
-                        l.measured()))
+                    new MenuQuotes.Choice(l.itemId(), l.optionIds(), l.quantity(), l.measured()))
                 .toList(),
-            order.priceGroupId(),
-            buffet);
+            order.priceGroupId());
     var quotes =
         IntStream.range(0, wanted.size())
             .mapToObj(i -> {
               var promise = agreed.apply(i);
-              if (promise == null) {
-                return current.get(i);
-              }
-              if (promise.inTicket() != null && buffet == null) {
-                throw BusinessException.conflict(
-                    "NO_TICKETS",
-                    "Bàn không còn vé, " + current.get(i).name() + " không theo vé nữa");
-              }
-              return current.get(i).at(promise.price(), promise.inTicket());
+              return promise == null ? current.get(i) : current.get(i).at(promise.price());
             })
             .toList();
     quotes.stream()
@@ -513,43 +245,31 @@ class OrderBook implements Orders {
         .filter(Objects::nonNull)
         .findFirst()
         .ifPresent(p -> order.pricedFor(p.group()));
-    if (order.kind() == OrderKind.COUNTER) {
-      requireNoCooking(quotes);
-    }
-    var workerIds =
-        wanted.stream().map(RoundLine::workerId).filter(Objects::nonNull).distinct().toList();
-    var workers =
-        workerIds.isEmpty()
-            ? Map.<UUID, ServicePeople.Person>of()
-            : people.find(storeId, workerIds);
-    // Bảng dòng món có khóa ngoại tới lượt gọi nên lượt phải xuống database trước.
+    // Bảng dòng mặt hàng có khóa ngoại tới lượt gọi nên lượt phải xuống database trước.
     rounds.saveAndFlush(new OrderRound(roundId, orderId, content, senderId));
     for (int i = 0; i < wanted.size(); i++) {
       var line = wanted.get(i);
       var promise = agreed.apply(i);
       var sold = new OrderLine(order, roundId, i, quotes.get(i), line.quantity(), line.note());
       sold.deliver(promise == null ? null : promise.quoteLineId());
-      if (line.workerId() != null) {
-        sold.doneBy(workers.get(line.workerId()));
-      }
       lines.save(sold);
     }
     pricing.reprice(order);
     events.save(new OrderEvent(Kind.ROUND_SENT, senderId, orderId, null, null, roundId));
     publisher.publishEvent(
-        new ItemsSentToKitchen(
+        new ItemsSold(
             storeId,
             roundId,
             senderId,
             IntStream.range(0, wanted.size())
                 .mapToObj(i -> {
                   var line = wanted.get(i);
-                  return new ItemsSentToKitchen.Line(
+                  return new ItemsSold.Line(
                       i,
                       line.itemId(),
                       line.optionIds(),
                       quotes.get(i).parts().stream()
-                          .map(p -> new ItemsSentToKitchen.Part(p.itemId(), p.quantity()))
+                          .map(p -> new ItemsSold.Part(p.itemId(), p.quantity()))
                           .toList(),
                       line.quantity(),
                       line.measured());
@@ -558,79 +278,23 @@ class OrderBook implements Orders {
   }
 
   @Override
-  public GuestOrder forGuests(UUID mainId) {
-    var open = orders.findOpenGroups(List.of(mainId));
-    var all =
-        lines.findAllByOrderIdInOrderBySentAtAscPositionAscIdAsc(
-            open.stream().map(SalesOrder::id).toList());
-    long discount = open.stream().mapToLong(SalesOrder::discount).sum();
-    long fee = open.stream().mapToLong(SalesOrder::serviceFee).sum();
-    long surcharge = open.stream().mapToLong(SalesOrder::tableCharge).sum();
-    long time = open.stream().mapToLong(SalesOrder::timeCharge).sum();
-    long total =
-        all.stream().filter(OrderLine::charged).mapToLong(OrderLine::amount).sum()
-            - discount
-            + fee
-            + surcharge
-            + time;
-    return new GuestOrder(
-        total,
-        discount,
-        fee,
-        surcharge,
-        time,
-        total - open.stream().mapToLong(SalesOrder::held).sum(),
-        open.stream().anyMatch(o -> o.billPrintedAt() != null),
-        all.stream().map(OrderLine::guestView).toList());
-  }
-
-  @Override
-  public int servicePercent(UUID storeId, @Nullable UUID mainId) {
-    return mainId == null
-        ? serviceCharges.percent(storeId)
-        : find(receivingBill(mainId, null)).servicePercent();
-  }
-
-  @Override
-  public Map<UUID, Summary> summaries(Collection<UUID> mainIds) {
-    var open = orders.findOpenGroups(mainIds);
-    var ids = open.stream().map(SalesOrder::id).toList();
-    var totals =
-        lines.totals(ids).stream()
-            .collect(Collectors.toMap(OrderLineRepository.Totals::orderId, Function.identity()));
-    var pending =
-        cancelRequests.pendingCounts(ids).stream()
+  public Map<UUID, Long> openDues(Collection<UUID> orderIds) {
+    var open = orders.findAllById(orderIds).stream().filter(SalesOrder::open).toList();
+    var gross =
+        lines.totals(open.stream().map(SalesOrder::id).toList()).stream()
             .collect(
                 Collectors.toMap(
-                    CancelRequestRepository.PendingCount::orderId,
-                    CancelRequestRepository.PendingCount::count));
+                    OrderLineRepository.Totals::orderId, OrderLineRepository.Totals::gross));
     return open.stream()
         .collect(
             Collectors.toMap(
-                SalesOrder::groupId,
-                o -> summary(o, totals.get(o.id()), pending.getOrDefault(o.id(), 0L)),
-                Summary::plus));
-  }
-
-  private static Summary summary(
-      SalesOrder order, OrderLineRepository.@Nullable Totals totals, long pendingCancels) {
-    var t = totals == null ? new OrderLineRepository.Totals(order.id(), 0, 0, 0, 0) : totals;
-    long total = order.total(t.gross());
-    return new Summary(
-        1,
-        t.items() > 0,
-        total,
-        total - order.held(),
-        t.waiting(),
-        t.ready(),
-        pendingCancels,
-        order.billPrintedAt() != null);
+                SalesOrder::id, o -> o.total(gross.getOrDefault(o.id(), 0L)) - o.held()));
   }
 
   @Override
   public Map<UUID, String> labels(Collection<UUID> orderIds) {
     return orders.findAllById(orderIds).stream()
-        .collect(Collectors.toMap(SalesOrder::id, SalesOrder::title));
+        .collect(Collectors.toMap(SalesOrder::id, SalesOrder::label));
   }
 
   @Override
@@ -645,15 +309,6 @@ class OrderBook implements Orders {
         .collect(
             Collectors.toMap(
                 SalesOrderRepository.OrderSite::orderId, SalesOrderRepository.OrderSite::site));
-  }
-
-  @Override
-  public Map<UUID, AppointmentSale> ofAppointments(Collection<UUID> appointmentIds) {
-    return orders.findOfAppointments(appointmentIds).stream()
-        .collect(
-            Collectors.toMap(
-                o -> Objects.requireNonNull(o.appointmentId()),
-                o -> new AppointmentSale(o.id(), o.title())));
   }
 
   @Override
@@ -691,13 +346,13 @@ class OrderBook implements Orders {
   private static Sale sale(SalesOrder order, long gross) {
     return new Sale(
         order.id(),
-        order.title(),
+        order.label(),
         order.number(),
         order.businessDate(),
         switch (order.status()) {
           case OPEN -> SaleState.OPEN;
           case COMPLETED -> SaleState.COMPLETED;
-          case CANCELLED, MERGED -> SaleState.GONE;
+          case CANCELLED -> SaleState.GONE;
         },
         order.closedAt(),
         order.total(gross),
@@ -723,10 +378,9 @@ class OrderBook implements Orders {
     }
     long total = order.total(lines.gross(orderId));
     return new Account(
-        order.title(),
+        order.label(),
         order.open(),
         order.awaitingReturn(),
-        order.kind() == OrderKind.DINE_IN,
         total,
         total - order.held(),
         order.billPrintedAt() != null,
@@ -743,7 +397,7 @@ class OrderBook implements Orders {
     for (var line : lines.findAllByOrderIdOrderBySentAtAscPositionAscIdAsc(orderId)) {
       serve(user, line);
     }
-    close(user, orderId, null);
+    close(user, order);
   }
 
   @Override
@@ -814,19 +468,12 @@ class OrderBook implements Orders {
     return new DaySales(
         orders.countByStoreIdAndBusinessDateAndStatus(storeId, day, OrderStatus.COMPLETED),
         orders.countByStoreIdAndBusinessDateAndStatus(storeId, day, OrderStatus.OPEN),
-        totals.gross()
-            - adjusted.discount()
-            + adjusted.serviceFee()
-            + adjusted.surcharge()
-            + adjusted.time(),
+        totals.gross() - adjusted.discount() + adjusted.surcharge(),
         adjusted.discount(),
-        adjusted.serviceFee(),
         adjusted.surcharge(),
-        adjusted.time(),
         salesRefunds.total(storeId, day, day),
         totals.cancelledItems(),
         totals.cancelledAmount(),
-        totals.wastedAmount(),
         cancelRequests.refusedAfterCancel(storeId, day),
         byHour(orders.closedOn(storeId, day)));
   }

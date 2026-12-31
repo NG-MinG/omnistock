@@ -5,9 +5,10 @@ import java.util.UUID;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Phạm vi dữ liệu của luồng xử lý hiện tại: một quán, hoặc (khi chưa chọn quán) một người dùng xem
- * danh sách quán của mình, hoặc người vận hành xem danh sách mọi quán. Dùng ScopedValue nên giá trị
- * tự mất khi ra khỏi phạm vi, không thể rò sang request sau như ThreadLocal quên dọn.
+ * Phạm vi dữ liệu của luồng xử lý hiện tại: một cửa hàng, hoặc (khi chưa chọn cửa hàng) một người
+ * dùng xem danh sách cửa hàng của mình, hoặc người vận hành xem danh sách mọi cửa hàng. Dùng
+ * ScopedValue nên giá trị tự mất khi ra khỏi phạm vi, không thể rò sang request sau như ThreadLocal
+ * quên dọn.
  */
 public final class TenantContext {
   private static final ScopedValue<UUID> TENANT = ScopedValue.newInstance();
@@ -15,7 +16,7 @@ public final class TenantContext {
   private static final ScopedValue<UUID> USER = ScopedValue.newInstance();
   private static final ScopedValue<UUID> OPERATOR = ScopedValue.newInstance();
 
-  /** Giờ chốt ngày khi quán chưa đổi. */
+  /** Giờ chốt ngày khi cửa hàng chưa đổi. */
   public static final int DAY_CLOSES_AT_STANDARD = 4;
 
   private TenantContext() {}
@@ -24,7 +25,7 @@ public final class TenantContext {
     return TENANT.isBound() ? Optional.of(TENANT.get()) : Optional.empty();
   }
 
-  /** Quán này chốt ngày lúc mấy giờ sáng (docs/specs/TEN-9-cau-hinh). */
+  /** Cửa hàng này chốt ngày lúc mấy giờ sáng (docs/specs/TEN-9-cau-hinh). */
   public static int dayClosesAt() {
     return DAY_CLOSES_AT.isBound() ? DAY_CLOSES_AT.get() : DAY_CLOSES_AT_STANDARD;
   }
@@ -49,13 +50,13 @@ public final class TenantContext {
         .call(() -> TenantContext.<T, X>callAs(tenantId, work));
   }
 
-  /** Chỉ để đọc danh sách quán của một người. Xem policy own_memberships trong V2. */
+  /** Chỉ để đọc danh sách cửa hàng của một người. Xem policy own_memberships trong V2. */
   public static <T, X extends Throwable> T callAsUser(
       UUID userId, ScopedValue.CallableOp<? extends T, X> work) throws X {
     return call(USER, userId, work);
   }
 
-  /** Chỉ để người vận hành đọc danh sách quán. Xem policy platform_tenants trong V13. */
+  /** Chỉ để người vận hành đọc danh sách cửa hàng. Xem policy platform_tenants trong V13. */
   public static <T, X extends Throwable> T callAsOperator(
       UUID operatorId, ScopedValue.CallableOp<? extends T, X> work) throws X {
     return call(OPERATOR, operatorId, work);

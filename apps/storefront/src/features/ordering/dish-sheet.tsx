@@ -2,24 +2,22 @@ import { type CartLine, groupsOf, lineAmount, optionProblem } from '@omnistock/s
 import { formatVnd } from '@omnistock/shared/format'
 import { CalendarClock } from 'lucide-react'
 import { useState } from 'react'
-import type { GuestMenu } from '@/api/generated/api'
+import type { GuestItem, GuestMenu } from '@/api/generated/api'
 import { Button } from '@/components/button'
 import { Photo } from '@/components/photo'
 import { Price } from '@/components/price'
 import { Sheet } from '@/components/sheet'
 import { Stepper } from '@/components/stepper'
 import { MAX_QUANTITY } from './limits'
-import type { TableItem } from './table-menu'
 
 type Props = {
   menu: GuestMenu
-  item: TableItem
-  /** Trống: chỉ xem. */
-  onAdd: ((line: Omit<CartLine, 'key'>) => void) | undefined
+  item: GuestItem
+  onAdd: (line: Omit<CartLine, 'key'>) => void
   onClose: () => void
 }
 
-/** Xem kỹ một món: ảnh lớn, tùy chọn, ghi chú, số phần. */
+/** Xem kỹ một mặt hàng: ảnh lớn, tùy chọn, ghi chú, số phần. */
 export function DishSheet({ menu, item, onAdd, onClose }: Props) {
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   const [quantity, setQuantity] = useState(1)
@@ -40,7 +38,7 @@ export function DishSheet({ menu, item, onAdd, onClose }: Props) {
       if (wrong) document.getElementById(wrong.id)?.scrollIntoView({ block: 'center' })
       return
     }
-    onAdd?.(line)
+    onAdd(line)
     onClose()
   }
 
@@ -60,28 +58,25 @@ export function DishSheet({ menu, item, onAdd, onClose }: Props) {
         )
       }
       footer={
-        onAdd && (
-          <>
-            {problem && (
-              <p role="alert" className="text-destructive">
-                {problem}
-              </p>
-            )}
-            <div className="flex items-center gap-3">
-              <Stepper
-                name={item.name}
-                quantity={quantity}
-                min={1}
-                max={MAX_QUANTITY}
-                onChange={setQuantity}
-              />
-              <Button className="min-w-0 flex-1 px-3" onClick={submit}>
-                Thêm {item.goods ? 'vào giỏ' : 'món'}
-                {(!item.inTicket || lineAmount(line) > 0) && `, ${formatVnd(lineAmount(line))}`}
-              </Button>
-            </div>
-          </>
-        )
+        <>
+          {problem && (
+            <p role="alert" className="text-destructive">
+              {problem}
+            </p>
+          )}
+          <div className="flex items-center gap-3">
+            <Stepper
+              name={item.name}
+              quantity={quantity}
+              min={1}
+              max={MAX_QUANTITY}
+              onChange={setQuantity}
+            />
+            <Button className="min-w-0 flex-1 px-3" onClick={submit}>
+              Thêm vào giỏ, {formatVnd(lineAmount(line))}
+            </Button>
+          </div>
+        </>
       }
     >
       <p className="pt-0.5 font-medium text-lg text-primary tabular-nums">
@@ -95,7 +90,7 @@ export function DishSheet({ menu, item, onAdd, onClose }: Props) {
       )}
       {item.parts.length > 0 && <p className="pt-2 font-normal">Gồm {item.parts.join(', ')}</p>}
       {item.description && <p className="pt-2 text-muted-foreground">{item.description}</p>}
-      {(onAdd ? groups : []).map((g) => {
+      {groups.map((g) => {
         const one = g.maxSelect === 1
         // Tên ngắn thì xếp hai cột cho đỡ phải cuộn.
         const short = g.options.every((o) => o.name.length + (o.price > 0 ? 9 : 0) <= 13)
@@ -141,19 +136,17 @@ export function DishSheet({ menu, item, onAdd, onClose }: Props) {
           </fieldset>
         )
       })}
-      {onAdd && (
-        <label className="block pt-5 font-medium">
-          Ghi chú
-          <input
-            aria-label={`Ghi chú cho ${item.name}`}
-            placeholder={item.goods ? 'Ví dụ: gói quà' : 'Ví dụ: không hành'}
-            value={note}
-            maxLength={200}
-            onChange={(e) => setNote(e.target.value)}
-            className="mt-2 block min-h-12 w-full rounded-lg border border-input bg-card px-3 font-normal"
-          />
-        </label>
-      )}
+      <label className="block pt-5 font-medium">
+        Ghi chú
+        <input
+          aria-label={`Ghi chú cho ${item.name}`}
+          placeholder="Ví dụ: gói quà"
+          value={note}
+          maxLength={200}
+          onChange={(e) => setNote(e.target.value)}
+          className="mt-2 block min-h-12 w-full rounded-lg border border-input bg-card px-3 font-normal"
+        />
+      </label>
     </Sheet>
   )
 }

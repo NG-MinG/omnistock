@@ -172,7 +172,7 @@ class WarrantyService {
     warranties.findAllByReturnIdAndVoidedAtIsNull(returnId).forEach(w -> w.hold(null));
   }
 
-  /** Món vừa sang bill khác: số serial dôi ra ở bill cũ đi theo, số ghi sau đi trước. */
+  /** Mặt hàng vừa sang bill khác: số serial dôi ra ở bill cũ đi theo, số ghi sau đi trước. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void follow(SalesOrder from, SalesOrder to) {
     var recorded =
@@ -229,8 +229,8 @@ class WarrantyService {
             ? "đơn này"
             : other.storeId().equals(order.storeId())
                 ? "%s, số %d ngày %td/%<tm/%<tY"
-                    .formatted(other.title(), other.number(), other.businessDate())
-                : "một đơn ở cửa hàng khác";
+                    .formatted(other.label(), other.number(), other.businessDate())
+                : "một đơn ở chi nhánh khác";
     throw BusinessException.conflict("SERIAL_TAKEN", "Serial này đã ghi ở " + where);
   }
 

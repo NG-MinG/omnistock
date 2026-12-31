@@ -37,7 +37,7 @@ class Refund extends VersionedEntity {
   /** Phần lẻ đã bớt lúc thu: tiền ra khỏi két là {@code amount - roundedOff}. */
   private long roundedOff;
 
-  /** Phần trừ vào nợ của khách, hoặc vào tiền sàn còn nợ quán, nên không ra khỏi két. */
+  /** Phần trừ vào nợ của khách, hoặc vào tiền sàn còn nợ cửa hàng, nên không ra khỏi két. */
   private long toDebt;
 
   private String reason;

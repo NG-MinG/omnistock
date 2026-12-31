@@ -57,7 +57,7 @@ class StockTransferService {
       throw BusinessException.conflict("DOCUMENT_REUSED", "Phiếu này đã gửi với nội dung khác");
     }
     if (storeId.equals(content.toStoreId())) {
-      throw BusinessException.conflict("SAME_STORE", "Nơi nhận phải là cửa hàng khác");
+      throw BusinessException.conflict("SAME_STORE", "Nơi nhận phải là chi nhánh khác");
     }
     var ids = content.lines().stream().map(Counted::stockItemId).toList();
     if (!stores.names().containsKey(content.toStoreId()) || items.countByIdIn(ids) != ids.size()) {

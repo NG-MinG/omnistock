@@ -11,13 +11,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
 import { ChevronUp, PencilLine, ShoppingBasket } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import {
-  type Buffet,
-  type Item,
-  type RoundRequest,
-  type StoreView,
-  useGetStoreMenu,
-} from '@/api/generated/api'
+import { type Item, type RoundRequest, type StoreView, useGetStoreMenu } from '@/api/generated/api'
 import { ApiError } from '@/api/http'
 import { confirmFirst } from '@/components/confirm-dialog'
 import { LoadError, LoadingPage } from '@/components/page-states'
@@ -29,7 +23,6 @@ import type { SalesChannel } from '@/lib/channels'
 import { errorText } from '@/lib/form'
 import { formatVnd } from '@/lib/format'
 import { perUnit } from '@/lib/measure'
-import { say } from '@/lib/wording'
 import { DishGrid } from './dish-grid'
 import { LineQuantity } from './line-amount'
 import { PickDialog } from './pick-dialog'
@@ -43,20 +36,18 @@ type Props = {
   onPicked?: (any: boolean) => void
   onSent: (id: string) => void
   title?: string
-  /** Đơn ở quầy không nhận món phải nấu. */
-  goodsOnly?: boolean
+  /** Việc của nút chốt, câu báo khi xong và khi bỏ dở. */
+  verb: { act: string; done: string; left: string }
   /** Giá theo kênh này. */
   channel?: SalesChannel
-  /** Vé buffet của bàn đang gọi. */
-  buffet?: Buffet | null
-  /** Câu báo khi ô nhập thêm chưa đúng. */
+  /** Trả câu báo khi chưa gửi được; chuỗi trống nếu nơi gọi đã tự chỉ ra chỗ thiếu. */
   check?: () => string | undefined
-  /** Ô nhập thêm, nằm cùng các món đã chọn. */
+  /** Ô nhập thêm, nằm cùng các hàng đã chọn. */
   children?: ReactNode
 }
 
 export function OrderTaking(props: Props) {
-  const { store, onPicked, onSent, goodsOnly, channel = 'DIRECT', buffet } = props
+  const { store, onPicked, onSent, verb, channel = 'DIRECT' } = props
   const queries = useQueryClient()
   // Giá có thể tự đổi theo lịch trong lúc màn này đang mở.
   const menu = useGetStoreMenu(store.id, { query: { refetchInterval: 60_000 } })
@@ -64,24 +55,24 @@ export function OrderTaking(props: Props) {
   const [choosing, setChoosing] = useState<{ item: Item; line?: CartLine } | null>(null)
   const [problem, setProblem] = useState<string>()
   const [busy, setBusy] = useState(false)
-  // Điện thoại: giỏ thu thành một thanh, bấm mới mở, để không che lưới món.
+  // Điện thoại: giỏ thu thành một thanh, bấm mới mở, để không che lưới hàng.
   const [open, setOpen] = useState(false)
   const sending = useRef(false)
-  // Một mã cho một lượt gọi: gửi lại sau khi đứt mạng thì bếp không nhận hai lần.
+  // Một mã cho một lượt gọi: gửi lại sau khi đứt mạng thì đơn không ghi hai lần.
   const round = useRef(crypto.randomUUID())
   const sent = useRef(false)
   const listId = useId()
-  const shown = menu.data && menuOn(menu.data, channel, buffet)
+  const shown = menu.data && menuOn(menu.data, channel)
   const cart = shown ? repriced(picked, shown, channel) : picked
   useBlocker({
     shouldBlockFn: async () =>
       cart.length > 0 &&
       !sent.current &&
       !(await confirmFirst({
-        title: say('Bỏ các món này?'),
-        detail: say('Món đã chọn chưa gửi bếp.'),
+        title: 'Bỏ các mặt hàng này?',
+        detail: verb.left,
         stay: 'Ở lại',
-        go: say('Bỏ món'),
+        go: 'Bỏ hàng',
       })),
     enableBeforeUnload: cart.length > 0,
   })
@@ -100,8 +91,8 @@ export function OrderTaking(props: Props) {
   async function send() {
     if (sending.current) return
     const invalid = props.check?.()
-    if (invalid) {
-      setProblem(invalid)
+    if (invalid !== undefined) {
+      setProblem(invalid || undefined)
       setOpen(true)
       return
     }
@@ -113,16 +104,14 @@ export function OrderTaking(props: Props) {
       sent.current = true
       toast.add({
         type: 'success',
-        title: say(`${verb === 'Gọi' ? 'Đã gọi' : 'Đã gửi bếp'} ${count} món`),
+        title: `${verb.done} ${count} mặt hàng`,
       })
       onSent(round.current)
     } catch (error) {
       if (error instanceof ApiError && error.code === 'ROUND_REUSED') {
         round.current = crypto.randomUUID()
         setProblem(
-          say(
-            'Lần gửi trước đã tới bếp. Xem lại phần đã gọi của bàn, bỏ món trùng ở đây rồi gửi phần còn thiếu.',
-          ),
+          'Lần gửi trước đã ghi vào đơn. Xem lại hàng đã có trong đơn, bỏ hàng trùng ở đây rồi thêm phần còn thiếu.',
         )
       } else {
         setProblem(errorText(error))
@@ -136,34 +125,18 @@ export function OrderTaking(props: Props) {
 
   const count = cart.reduce((sum, l) => sum + l.quantity, 0)
   const total = formatVnd(cart.reduce((sum, l) => sum + lineAmount(l), 0))
-  // Chỉ có hàng bán nguyên món thì không có gì gửi bếp.
-  const goods = new Set(
-    shown.categories.flatMap((c) => c.items.filter((i) => !i.needsKitchen).map((i) => i.id)),
-  )
-  const inTicket = new Set(
-    shown.categories
-      .filter((c) => buffet?.categoryIds.includes(c.id))
-      .flatMap((c) => c.items.map((i) => i.id)),
-  )
-  const verb = cart.every((l) => goods.has(l.item.id)) ? 'Gọi' : 'Gửi bếp'
   return (
     <div className="split lg:grid lg:grid-cols-[minmax(0,1fr)_23rem]">
-      <DishGrid
-        menu={shown}
-        inCart={countsOf(cart)}
-        onPick={pick}
-        {...(goodsOnly && { goodsOnly })}
-        {...(buffet && { buffet })}
-      />
+      <DishGrid menu={shown} inCart={countsOf(cart)} onPick={pick} />
       <section
-        aria-label={say('Món chờ gửi bếp')}
+        aria-label="Hàng đã chọn"
         className={`sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 lg:self-start border-t bg-card py-2.5 lift-dock md:bottom-0 lg:top-(--bar) lg:bottom-auto lg:border-0 lg:py-5 lg:shadow-none ${cart.length === 0 ? 'hidden lg:block' : ''}`}
       >
-        <h2 className="display hidden pb-2 text-lg lg:block">{props.title ?? 'Lượt gọi này'}</h2>
+        <h2 className="display hidden pb-2 text-lg lg:block">{props.title ?? 'Hàng thêm'}</h2>
         {cart.length === 0 ? (
           <p className="grid justify-items-center gap-3 text-balance py-10 text-center text-muted-foreground">
             <ShoppingBasket aria-hidden className="size-8 text-primary/60" />
-            {say('Bấm món ở bên trái để thêm. Bấm lần nữa là thêm một phần.')}
+            Bấm hàng ở bên trái để thêm. Bấm lần nữa là thêm một cái.
           </p>
         ) : (
           <>
@@ -189,11 +162,7 @@ export function OrderTaking(props: Props) {
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 tabular-nums">
-                      {inTicket.has(l.item.id) && lineAmount(l) === 0
-                        ? 'Trong vé'
-                        : formatVnd(lineAmount(l))}
-                    </span>
+                    <span className="shrink-0 tabular-nums">{formatVnd(lineAmount(l))}</span>
                   </span>
                   <span className="flex items-center justify-between gap-3">
                     <CartNote
@@ -246,7 +215,7 @@ export function OrderTaking(props: Props) {
               >
                 <ShoppingBasket aria-hidden className="size-5 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1">
-                  <span className="sr-only">{say('Món đã chọn: ')}</span>
+                  <span className="sr-only">Hàng đã chọn: </span>
                   <span key={count} className="tick font-medium tabular-nums">
                     {total}
                   </span>
@@ -263,8 +232,7 @@ export function OrderTaking(props: Props) {
                 focusableWhenDisabled
                 onClick={send}
               >
-                {verb} {count}
-                {say(' món')}
+                {verb.act} {count} hàng
               </Button>
             </div>
           </>
@@ -286,7 +254,7 @@ export function OrderTaking(props: Props) {
   )
 }
 
-/** Nút và ô nhập cao bằng nhau, để đang gõ mà bấm "Gửi bếp" thì nút không chạy khỏi ngón tay. */
+/** Nút và ô nhập cao bằng nhau, để đang gõ mà bấm nút chốt thì nút không chạy khỏi ngón tay. */
 function CartNote({ line, onChange }: { line: CartLine; onChange: (note: string) => void }) {
   const [editing, setEditing] = useState(false)
   if (editing) {
@@ -294,7 +262,7 @@ function CartNote({ line, onChange }: { line: CartLine; onChange: (note: string)
       <Input
         autoFocus
         aria-label={`Ghi chú cho ${line.item.name}`}
-        placeholder="Ví dụ: không hành"
+        placeholder="Ví dụ: gói quà"
         defaultValue={line.note}
         maxLength={200}
         className="h-9 pointer-coarse:h-11"

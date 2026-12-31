@@ -13,16 +13,16 @@ export const isSort = (v: string): v is Sort => SORTS.some((s) => s.key === v)
 
 export const EVERY = 'all'
 
-/** Đại lý không bán hàng nên đứng riêng; quán cũ chưa chọn ngành thì theo nhóm ngành. */
+/** Đại lý không bán hàng nên đứng riêng; cửa hàng chưa chọn ngành gom một nhóm. */
 export const fieldOf = (t: MyTenant): string =>
-  t.kind === 'PARTNER' ? 'PARTNER' : (t.line ?? t.trade)
+  t.kind === 'PARTNER' ? 'PARTNER' : (t.line ?? 'NONE')
 export const fieldName = (t: MyTenant) => (t.kind === 'PARTNER' ? 'Đại lý' : lineName(t))
 
-const ORDER: string[] = [...LINE_OPTIONS.map((l) => l.value), 'FOOD', 'RETAIL', 'BOTH', 'PARTNER']
+const ORDER: string[] = [...LINE_OPTIONS.map((l) => l.value), 'NONE', 'PARTNER']
 const byName = (a: MyTenant, b: MyTenant) => a.name.localeCompare(b.name, 'vi')
 const byField = (a: MyTenant, b: MyTenant) => ORDER.indexOf(fieldOf(a)) - ORDER.indexOf(fieldOf(b))
 
-/** Chỉ những lĩnh vực đang có quán, kèm số quán. */
+/** Chỉ những lĩnh vực đang có cửa hàng, kèm số cửa hàng. */
 export function fieldsOf(tenants: MyTenant[]): Option[] {
   const found = new Map<string, Option & { count: number }>()
   for (const t of [...tenants].sort(byField)) {

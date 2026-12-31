@@ -48,13 +48,13 @@ class GuestInvoiceService {
     switch (view(guest, code, sale).state()) {
       case GONE ->
           throw BusinessException.conflict(
-              "ORDER_CLOSED", "Bill này đã đổi. Nhờ quán in lại phiếu giúp bạn");
+              "ORDER_CLOSED", "Bill này đã đổi. Nhờ cửa hàng in lại phiếu giúp bạn");
       case EXPIRED ->
           throw BusinessException.conflict(
-              "INVOICE_EXPIRED", "Đã quá hạn tự điền. Nhờ quán ghi giúp bạn");
+              "INVOICE_EXPIRED", "Đã quá hạn tự điền. Nhờ cửa hàng ghi giúp bạn");
       case TAKEN ->
           throw BusinessException.conflict(
-              "INVOICE_ASKED", "Bill này đã có thông tin hóa đơn. Cần sửa thì nhờ quán");
+              "INVOICE_ASKED", "Bill này đã có thông tin hóa đơn. Cần sửa thì nhờ cửa hàng");
       case SENT -> requests.findCurrent(sale.id()).orElseThrow().change(buyer);
       case READY ->
           requests.save(

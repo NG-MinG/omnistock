@@ -4,56 +4,43 @@ import { PRESETS, type PresetKey } from '@/lib/presets'
 import { sameKey } from '@/lib/table'
 
 /** Giới hạn của máy chủ (docs/specs/PAR-4, quy tắc 7). */
-export const MOST = { dishes: 300, groups: 40, areas: 20, tables: 200 }
+export const MOST = { items: 300, groups: 40 }
 
-export type Dish = { group: string; name: string; price: number | null; unit: string }
-type Area = TemplateContent['areas'][number]
+export type TemplateRow = { group: string; name: string; price: number | null; unit: string }
 type Levels = TemplateContent['levels']
 
-export const dishesOf = (content: TemplateContent): Dish[] =>
+export const itemsOf = (content: TemplateContent): TemplateRow[] =>
   content.groups.flatMap((g) =>
-    g.dishes.map((d) => ({ group: g.name, name: d.name, price: d.price, unit: d.unit ?? '' })),
+    g.items.map((d) => ({ group: g.name, name: d.name, price: d.price, unit: d.unit })),
   )
 
-/** Gom món về nhóm, giữ thứ tự nhóm xuất hiện. */
-export function groupsOf(dishes: Dish[]) {
-  const groups = new Map<string, { name: string; dishes: Dish[] }>()
-  for (const dish of dishes) {
-    const key = sameKey(dish.group)
-    const group = groups.get(key) ?? { name: dish.group, dishes: [] }
-    group.dishes.push(dish)
+/** Gom hàng về nhóm, giữ thứ tự nhóm xuất hiện. */
+export function groupsOf(items: TemplateRow[]) {
+  const groups = new Map<string, { name: string; items: TemplateRow[] }>()
+  for (const item of items) {
+    const key = sameKey(item.group)
+    const group = groups.get(key) ?? { name: item.group, items: [] }
+    group.items.push(item)
     groups.set(key, group)
   }
   return [...groups.values()]
 }
 
-export const contentOf = (dishes: Dish[], areas: Area[], levels: Levels): TemplateContent => ({
-  groups: groupsOf(dishes).map((g) => ({
+export const contentOf = (items: TemplateRow[], levels: Levels): TemplateContent => ({
+  groups: groupsOf(items).map((g) => ({
     name: g.name,
-    dishes: g.dishes.map((d) => ({ name: d.name, price: d.price ?? 0, unit: d.unit || null })),
+    items: g.items.map((d) => ({ name: d.name, price: d.price ?? 0, unit: d.unit || 'cái' })),
   })),
-  areas,
   levels,
 })
 
 /** Dán thêm bảng: tên đã có thì thay bằng dòng mới, tên mới thì nối vào cuối. */
-export function pasted(dishes: Dish[], rows: NewItem[]): Dish[] {
-  const next = new Map(dishes.map((d) => [sameKey(d.name), d]))
+export function pasted(items: TemplateRow[], rows: NewItem[]): TemplateRow[] {
+  const next = new Map(items.map((d) => [sameKey(d.name), d]))
   for (const { group, name, price, goods } of rows) {
     next.set(sameKey(name), { group, name, price, unit: goods?.unit ?? '' })
   }
   return [...next.values()]
-}
-
-/** "Bàn 1–10", "Bàn 11–15": số chạy tiếp giữa các khu cùng cách gọi, đúng như máy chủ sẽ đánh. */
-export function numbersOf(areas: Area[]): string[] {
-  const used = new Map<string, number>()
-  return areas.map(({ called, count }) => {
-    const key = sameKey(called)
-    const from = (used.get(key) ?? 0) + 1
-    used.set(key, from + count - 1)
-    return count === 1 ? `${called} ${from}` : `${called} ${from}–${from + count - 1}`
-  })
 }
 
 const PRESET_NAMES = Object.keys(PRESETS) as PresetKey[]
@@ -73,7 +60,5 @@ export const presetOf = (levels: Levels): PresetKey | '' =>
     )
   }) ?? ''
 
-export const countOf = ({ groups, areas }: TemplateContent) => ({
-  dishes: groups.reduce((sum, g) => sum + g.dishes.length, 0),
-  tables: areas.reduce((sum, a) => sum + a.count, 0),
-})
+export const countOf = ({ groups }: TemplateContent) =>
+  groups.reduce((sum, g) => sum + g.items.length, 0)

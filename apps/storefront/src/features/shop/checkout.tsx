@@ -14,12 +14,14 @@ import { Button } from '@/components/button'
 import { Chips, Choices, isPhone, Pick, showFirst, TextField } from '@/components/fields'
 import { Sheet } from '@/components/sheet'
 import type { Basket } from '@/features/ordering/use-basket'
+import type { ShopLink } from '@/visit'
 import { AddressPicker } from './address-picker'
 import { openDays } from './times'
 
 type Props = {
   shop: ShopFront
   basket: Basket
+  channel: ShopLink['channel']
   onClose: () => void
   onPlaced: (order: GuestWebOrder) => void
 }
@@ -42,7 +44,7 @@ const STALE = [
 const REQUOTE = ['QUOTE_GONE', 'QUOTE_NEEDED', 'TOO_FAR', 'TOTAL_CHANGED']
 
 /** Hỏi đúng những gì cần để giao đơn này, rồi cho thấy tổng phải trả. */
-export function Checkout({ shop, basket, onClose, onPlaced }: Props) {
+export function Checkout({ shop, basket, channel, onClose, onPlaced }: Props) {
   const queries = useQueryClient()
   const [wantsDelivery, setDelivery] = useState(shop.delivery)
   const delivery = shop.delivery && (wantsDelivery || !shop.pickup)
@@ -111,6 +113,7 @@ export function Checkout({ shop, basket, onClose, onPlaced }: Props) {
           note: text.note.trim() || null,
           dueAt: (scheduled && dueAt) || null,
           total,
+          ...(channel && { channel }),
           lines: toRound(basket.cart),
         }),
       )

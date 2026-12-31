@@ -3,12 +3,11 @@ package vn.omnistock.catalog.internal;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import vn.omnistock.tenancy.ShopStarted;
 
-/** Thực đơn có sẵn của quán mở từ mẫu (docs/specs/PAR-4). */
+/** Danh mục hàng có sẵn của cửa hàng mở từ mẫu (docs/specs/PAR-4). */
 @Component
 @RequiredArgsConstructor
 class StarterMenu {
@@ -23,8 +22,8 @@ class StarterMenu {
       menu.saveCategory(
           shop.setter(),
           category,
-          new Menu.CategoryView(category, group.name(), i, true, null, null, false, null));
-      for (var dish : group.dishes()) {
+          new Menu.CategoryView(category, group.name(), i, true, null, null));
+      for (var item : group.items()) {
         var id = UUID.randomUUID();
         menu.saveItem(
             shop.setter(),
@@ -32,25 +31,19 @@ class StarterMenu {
             new Menu.ItemView(
                 id,
                 category,
-                dish.name(),
+                item.name(),
                 null,
-                dish.price(),
+                item.price(),
                 position++,
                 true,
                 List.of(),
                 null,
-                goods(dish, shop.services()),
+                new Menu.Goods(item.unit(), List.of(), null, false, List.of(), null),
                 null,
                 List.of(),
                 null,
                 null));
       }
     }
-  }
-
-  private static Menu.@Nullable Goods goods(ShopStarted.Dish dish, boolean service) {
-    return dish.unit() == null
-        ? null
-        : new Menu.Goods(dish.unit(), List.of(), null, service, List.of(), null);
   }
 }

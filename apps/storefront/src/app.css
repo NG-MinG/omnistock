@@ -94,7 +94,7 @@
   }
 }
 
-/* Nút giỏ trồi lên từ mép dưới khi có món đầu tiên. */
+/* Nút giỏ trồi lên từ mép dưới khi có mặt hàng đầu tiên. */
 @utility slide-up {
   transition: translate 420ms var(--ease-spring);
   @starting-style {

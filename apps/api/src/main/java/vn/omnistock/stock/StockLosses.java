@@ -10,9 +10,9 @@ import java.util.UUID;
 public interface StockLosses {
   /**
    * @param lost hàng hỏng, mất theo phiếu, cộng phần đếm thiếu, trừ phần đếm thừa; theo đơn vị của
-   *     nguyên liệu, không tính món nấu rồi bị hủy
-   * @param sold lượng đã dùng cho món bán
-   * @param portions số phần món đã bán có dùng nguyên liệu này
+   *     vật tư
+   * @param sold lượng đã dùng cho mặt hàng bán
+   * @param portions số phần mặt hàng đã bán có dùng vật tư này
    * @param people người lập và người duyệt các phiếu đó, không trùng
    */
   record Loss(UUID stockItemId, long lost, long sold, long portions, List<UUID> people) {
@@ -23,7 +23,7 @@ public interface StockLosses {
 
   record Named(String name, String unit) {}
 
-  /** Tính từ ngày kinh doanh {@code from}; nguyên liệu không mất gì thì không có trong kết quả. */
+  /** Tính từ ngày kinh doanh {@code from}; vật tư không mất gì thì không có trong kết quả. */
   List<Loss> since(UUID storeId, Collection<UUID> stockItemIds, LocalDate from);
 
   Map<UUID, Named> names(Collection<UUID> stockItemIds);

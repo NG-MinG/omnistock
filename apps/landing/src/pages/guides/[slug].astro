@@ -2,7 +2,6 @@
 import '../../guide.css'
 import { getEntry, render } from 'astro:content'
 import Bottom from '../../components/bottom.astro'
-import ToFilm from '../../components/to-film.astro'
 import Top from '../../components/top.astro'
 import { guides, pathOf, plain } from '../../guides'
 import Page from '../../layouts/page.astro'
@@ -46,7 +45,6 @@ const next = await near(after)
       </details>
     </nav>
     <div class="body">
-      {Astro.params.slug === 'buffet-tickets' && <ToFilm />}
       <article set:html={html} />
       <nav class="turn" aria-label="Bài khác">
         {previous && <a href={previous.href}><span>Bài trước</span>{previous.title}</a>}

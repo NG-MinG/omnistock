@@ -1,8 +1,8 @@
 # Omnistock
 
-Hệ thống quản lý cửa hàng bán lẻ và quán ăn: bán tại quầy, gọi món tại bàn bằng QR, đặt hàng online, đồng bộ Shopee, TikTok Shop, Zalo, Facebook. Nhiều tenant, nhiều partner.
+Hệ thống quản lý cửa hàng bán lẻ và shop bán đa kênh: bán tại quầy, kho, đặt hàng online, đơn Shopee, TikTok Shop, Lazada, Zalo, Facebook. Nhiều tenant, nhiều partner.
 
-**Trạng thái:** chạy được trên máy dev, chưa có quán thật dùng. Bán trọn một bàn: thực đơn, bàn, gọi món, bếp, hủy món có duyệt, thu tiền mặt, ca, cảnh báo; khách quét QR tự gọi món. Chưa có: chuyển khoản, hóa đơn điện tử, bán khi mất mạng, kho, các sàn. Chi tiết: [lộ trình](docs/06-lo-trinh.md).
+**Trạng thái:** chạy được trên máy dev, chưa có cửa hàng thật dùng. Đã có: hàng hóa, bán ở quầy, đơn giao, kho, nhập hàng, web đặt hàng, đổi trả, thu tiền mặt, ca, cảnh báo; đơn sàn ghi tay hoặc nhập từ file. Chưa có: chuyển khoản, phát hành hóa đơn điện tử, bán khi mất mạng, nối thẳng API sàn. Chi tiết: [lộ trình](docs/06-lo-trinh.md).
 
 | Tài liệu | Trả lời câu hỏi |
 |---|---|
@@ -25,10 +25,10 @@ Cần Docker và JDK 25.
 ```bash
 make up       # PostgreSQL, Keycloak, hộp thư thử
 make run      # API ở localhost:8080, tài liệu ở /swagger-ui.html
-make smoke    # bán thử một bàn qua API thật
+make smoke    # bán thử một đơn qua API thật
 make load     # thử tải 35 giây
 make web      # web quản trị ở localhost:5173
-make web-guest # trang khách gọi món ở localhost:5174
+make web-guest # trang khách đặt hàng ở localhost:5174
 make verify   # mọi kiểm tra như CI
 ```
 

@@ -4,8 +4,8 @@ public enum Role {
   OWNER,
   MANAGER,
   CASHIER,
-  WAITER,
-  KITCHEN,
+  /** Bán hàng, nhận đơn nhưng không giữ tiền. */
+  SELLER,
   WAREHOUSE,
   /** Chỉ thấy đơn giao cho mình (docs/specs/ORD-3). */
   DRIVER;

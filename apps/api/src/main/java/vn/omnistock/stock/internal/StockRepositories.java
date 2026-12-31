@@ -41,7 +41,7 @@ interface RecipeRepository extends JpaRepository<Recipe, UUID> {
 
   List<Recipe> findAllByTarget(Recipe.Target target);
 
-  /** Món, tùy chọn có một nguyên liệu, trong số cửa hàng có ghi sổ, không đủ cho một phần. */
+  /** Mặt hàng, tùy chọn có một vật tư, trong số cửa hàng có ghi sổ, không đủ cho một phần. */
   @Query(
       """
       select distinct r.id from Recipe r join r.lines n
@@ -154,10 +154,10 @@ interface StockEntryRepository extends JpaRepository<StockEntry, Long> {
   /** {@code cost}: phần nghìn đồng, cùng dấu với số lượng; trống khi không dòng nào biết giá. */
   record KindTotal(UUID stockItemId, StockEntry.Kind kind, long quantity, @Nullable Long cost) {}
 
-  /** Giá vốn nguyên liệu của {@code portions} phần đã bán, phần nghìn đồng. */
+  /** Giá vốn vật tư của {@code portions} phần đã bán, phần nghìn đồng. */
   record PortionCost(UUID itemId, long cost, long portions) {}
 
-  /** Bỏ những lần bán mà có nguyên liệu lúc đó chưa biết giá. */
+  /** Bỏ những lần bán mà có vật tư lúc đó chưa biết giá. */
   @Query(
       """
       select new vn.omnistock.stock.internal.StockEntryRepository$PortionCost(
@@ -210,7 +210,7 @@ interface StockEntryRepository extends JpaRepository<StockEntry, Long> {
   /** {@code quantity} âm là mất, dương là đếm thừa. */
   record DocumentLoss(UUID stockItemId, long quantity, UUID createdBy, UUID decidedBy) {}
 
-  /** Nối với phiếu nên món nấu rồi bị hủy, cũng ghi {@code WRITTEN_OFF}, không lọt vào. */
+  /** Nối với phiếu nên hàng khách trả bị hỏng, cũng ghi {@code WRITTEN_OFF}, không lọt vào. */
   @Query(
       """
       select new vn.omnistock.stock.internal.StockEntryRepository$DocumentLoss(
@@ -239,7 +239,9 @@ interface StockEntryRepository extends JpaRepository<StockEntry, Long> {
 
   record Slips(UUID userId, long count, long withoutPhoto) {}
 
-  /** Hàng khai hỏng, mất trên phiếu xuất. Nối với phiếu nên món nấu rồi hủy không lọt vào. */
+  /**
+   * Hàng khai hỏng, mất trên phiếu xuất. Nối với phiếu nên hàng khách trả bị hỏng không lọt vào.
+   */
   @Query(
       """
       select new vn.omnistock.stock.internal.StockEntryRepository$DeclaredLoss(
@@ -275,7 +277,7 @@ interface StockEntryRepository extends JpaRepository<StockEntry, Long> {
       """)
   List<UnassignedLoss> shortages(UUID storeId, LocalDate from, LocalDate to);
 
-  /** Món nấu rồi hủy và hàng khách trả bị hỏng. */
+  /** Hàng khách trả bị hỏng. */
   @Query(
       """
       select new vn.omnistock.stock.internal.StockEntryRepository$UnassignedLoss(
@@ -291,7 +293,7 @@ interface StockEntryRepository extends JpaRepository<StockEntry, Long> {
 
   record Sale(UUID stockItemId, long quantity, long portions) {}
 
-  /** Đã trừ phần món bị hủy và hàng khách trả. */
+  /** Đã trừ phần mặt hàng bị hủy và hàng khách trả. */
   @Query(
       """
       select new vn.omnistock.stock.internal.StockEntryRepository$Sale(

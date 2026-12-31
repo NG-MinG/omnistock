@@ -20,16 +20,18 @@ Cần Docker và JDK 25. Không cần cài Maven.
 make up        # PostgreSQL, Keycloak, hộp thư thử
 make run       # API ở localhost:8080
 make web       # web quản trị ở localhost:5173
-make smoke     # mở cửa sổ khác: đi hết luồng mở quán → nhận lời mời → tạo món
+make smoke     # mở cửa sổ khác: đi hết luồng mở quán → nhận lời mời → tạo hàng
 ```
 
 | Địa chỉ | Là gì |
 |---|---|
 | http://localhost:8080/swagger-ui.html | Tài liệu API. Lấy token: `make token U=chu.quan` |
-| http://localhost:5174 | Trang khách gọi món, cần `make web-guest`. Lấy đường dẫn: web quản trị, Sắp xếp bàn, Mã QR gọi món |
-| http://localhost:8081 | Keycloak, quản trị `admin` / `local-only` |
-| http://localhost:8025 | Hộp thư nhận mọi email gửi ra |
+| http://localhost:5174 | Trang khách đặt hàng, cần `make web-guest`. Lấy đường dẫn: web quản trị, Đơn web, Trang đặt hàng |
+| http://localhost:8181 | Keycloak, quản trị `admin` / `local-only` |
+| http://localhost:8125 | Hộp thư nhận mọi email gửi ra |
 | http://localhost:3000 | Grafana: log, metric, trace. Cần `make up-all`, rồi chạy API bằng `OTLP_ENABLED=true make run` |
+
+**Chạy ngầm.** `make run` tắt theo cửa sổ terminal. Muốn API sống tiếp: `make start`, `make stop`, `make restart`, xem bằng `make status`, `make logs`. `make update` lấy code mới nhất của nhánh đang đứng rồi chạy lại. Máy chạy sau tên miền thì đặt `OIDC_ISSUER_URI` trong `.env.local` một lần. Vẫn là cấu hình máy cá nhân, không tự bật lại khi máy khởi động lại; quán thật dùng bộ ở mục 4.
 
 **Máy đã chạy bản trước 31/12/2026.** Bản đó dùng tên cũ cho database, role, realm và cả tệp migration, nên database cũ không chạy tiếp được với code này (Flyway báo lệch checksum). Máy dev: dừng bộ Docker tên cũ rồi `make up`, dữ liệu cũ vẫn nằm trong volume cũ. Máy chủ có dữ liệu thật: phải đổi tên role, database và sửa checksum trước, **chưa có công cụ cho việc này**.
 
@@ -51,7 +53,7 @@ Tài khoản thử (mật khẩu `local-only`): `van.hanh` (người vận hành
    ```bash
    ansible-playbook -i <inventory> infra/ansible/staging.yml -e api_image=ghcr.io/<tổ chức>/omnistock-api:sha-<commit> -e web_image=ghcr.io/<tổ chức>/omnistock-web:sha-<commit>
    ```
-   Playbook sao lưu trước, đổi bản, chờ tới khi khỏe. Inventory phải có `order_host`: tên miền trang khách gọi món, in vào mọi mã QR nên không đổi được sau khi quán đã dán.
+   Playbook sao lưu trước, đổi bản, chờ tới khi khỏe. Inventory phải có `order_host`: tên miền trang khách đặt hàng, in vào mọi mã QR nên không đổi được sau khi quán đã dán.
 5. **Lùi lại:** chạy lại với `api_image`, `web_image` cũ. Chỉ an toàn khi migration theo kiểu mở rộng rồi thu hẹp. Không sửa migration đã chạy. Mỗi lần build, `UpgradeIT` nâng cấp một database có sẵn dữ liệu của mười quán giả (chụp ở V29, `apps/api/src/test/resources/upgrade/`) lên bản mới nhất: không mất dòng, bảng nào cũng còn ép RLS. Sau mỗi đợt phát hành lớn thì chụp thêm một mốc mới, giữ mốc cũ.
 
 **Trang giới thiệu** (`apps/landing`) chưa nằm trong staging. Khi có tên miền: `SITE_URL=… CONTACT_PHONE=… CONTACT_ZALO=https://zalo.me/… CONTACT_EMAIL=… CONTACT_COMPANY=… CONTACT_ADDRESS=… PILOT_FORM=true SITE_INDEX=true pnpm --filter @omnistock/landing build` rồi đưa thư mục `dist` lên. Máy chủ gửi đúng CSP ở `apps/landing/astro.config.ts` (có `script-src 'self'; media-src 'self'; connect-src 'self'`) và phải trả được từng đoạn (`Accept-Ranges`) cho `/media/*.mp4`, nếu không Safari không phát phim. Nén gzip hoặc brotli cả `/stalls/*.bin` (hình khối của cảnh 3D, máy chủ thường không tự nén loại tệp này). Thiếu cả số điện thoại, Zalo lẫn email thì build dừng; `PILOT_FORM=true` thì form gửi thẳng vào hệ thống ([LND-1](specs/LND-1-luu-dang-ky-chay-thi-diem.md)), khi đó tên miền của trang phải chuyển `/api/v1/public/pilot-requests/` tới API và **không** chuyển đường `/api/` nào khác; thiếu thì form chỉ soạn tin để tự gửi; pháp nhân và địa chỉ có thì mới hiện; thiếu `SITE_INDEX=true` thì trang tự báo không cho tìm kiếm.
@@ -63,6 +65,7 @@ Dependabot mở PR cập nhật thư viện, image, action mỗi tuần. Action 
 - Chỉ Traefik mở cổng. `/actuator`, tài liệu API, trang quản trị Keycloak không ra internet; vào quản trị bằng `ssh -L 8081:localhost:8081 <máy>`.
 - Database nằm ở mạng nội bộ, không ra được internet. API chạy không root, ổ đĩa chỉ đọc.
 - Biến cần có: [.env.example](../infra/staging/.env.example). Giá trị lấy từ Infisical hoặc ansible-vault; dùng chữ và số để tránh lỗi ký tự đặc biệt.
+- Thẻ xem trước khi dán đường dẫn đặt hàng (CHN-9): tên miền trang đặt hàng phải chuyển `/s/<mã>` tới `/api/v1/public/share/<mã>` của API, giữ nguyên tham số (staging: `infra/staging/routes.yaml`; Vercel: `apps/storefront/vercel-output.ts`), và API cần `ORDER_ORIGIN` là địa chỉ trang đó, không có `/` ở cuối. Thiếu `ORDER_ORIGIN` thì thẻ không có ảnh.
 - Phí giao theo km cần hai biến: `MAPS_KEY` (khóa máy chủ TrackAsia) và `MAPS_QUOTE_SECRET` (chuỗi ngẫu nhiên từ 32 ký tự, mọi bản API dùng chung; tạo bằng `openssl rand -base64 48`). Có khóa mà thiếu chuỗi này thì API không khởi động. Để trống cả hai thì cửa hàng chỉ đặt phí theo khu vực. Trên máy của mình: chép [.env.example](../.env.example) ở thư mục gốc thành `.env.local` rồi điền `MAPS_KEY`; `make run` tự đọc, tự tạo chuỗi ký nếu thiếu. Khi test: `make run-test` trỏ sang bản đồ giả do test tự mở.
 - Log JSON ra stdout. Bật `OTLP_ENABLED` để gửi trace, metric về OpenObserve.
 

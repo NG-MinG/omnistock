@@ -7,7 +7,7 @@ const LASTS = 2 * 60 * 60 * 1000
 type Draft = { visit: string; round: string; savedAt: number; lines: ReturnType<typeof toRound> }
 type Restored = { round: string; cart: Omit<CartLine, 'key'>[]; dropped: boolean }
 
-/** Trình duyệt chặn lưu thì trả `undefined`; khách vẫn gọi món được. */
+/** Trình duyệt chặn lưu thì trả `undefined`; khách vẫn chọn hàng được. */
 export function tabStorage(): Storage | undefined {
   try {
     return sessionStorage
@@ -17,8 +17,8 @@ export function tabStorage(): Storage | undefined {
 }
 
 /**
- * Điện thoại hay tự tải lại trang khi khách chuyển sang ứng dụng khác. Giữ món đang chọn trong đúng
- * thẻ này, kèm mã lượt gọi: nếu lần gửi trước đã tới quán thì gửi lại cũng không thành hai lượt.
+ * Điện thoại hay tự tải lại trang khi khách chuyển sang ứng dụng khác. Giữ mặt hàng đang chọn trong đúng
+ * thẻ này, kèm mã lượt gọi: nếu lần gửi trước đã tới cửa hàng thì gửi lại cũng không thành hai lượt.
  */
 export function saveDraft(
   storage: Storage | undefined,
@@ -37,7 +37,7 @@ export function saveDraft(
   }
 }
 
-/** Tên và giá luôn lấy từ thực đơn hiện tại; món đã hết hay đổi tùy chọn thì bỏ ra. */
+/** Tên và giá luôn lấy từ danh sách hàng hiện tại; mặt hàng đã hết hay đổi tùy chọn thì bỏ ra. */
 export function loadDraft(
   storage: Storage | undefined,
   visit: string,

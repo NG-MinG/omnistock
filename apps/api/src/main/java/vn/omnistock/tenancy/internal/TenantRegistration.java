@@ -13,8 +13,8 @@ import vn.omnistock.error.BusinessException;
 import vn.omnistock.tenancy.TenantContext;
 
 /**
- * Người vận hành hoặc đại lý mở quán; người vận hành mở đại lý. Không có đường nào ở đây đọc dữ
- * liệu bán hàng của quán.
+ * Người vận hành hoặc đại lý mở cửa hàng; người vận hành mở đại lý. Không có đường nào ở đây đọc dữ
+ * liệu bán hàng của cửa hàng.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,17 +29,15 @@ class TenantRegistration {
       String taxCode,
       String ownerEmail,
       @Nullable String storeName,
-      Tenant.Trade trade,
       @Nullable BusinessLine line,
       @Nullable TenantContact contact,
       ShopTemplate.@Nullable TemplateView template) {
     NewTenant from(ShopTemplate.@Nullable TemplateView chosen) {
-      return new NewTenant(
-          id, kind, name, taxCode, ownerEmail, storeName, trade, line, contact, chosen);
+      return new NewTenant(id, kind, name, taxCode, ownerEmail, storeName, line, contact, chosen);
     }
   }
 
-  /** Đại lý đứng ra mở quán. */
+  /** Đại lý đứng ra mở cửa hàng. */
   record Partner(UUID id, String name) {}
 
   record Result(boolean created, InvitationService.Issued ownerInvitation) {}
@@ -53,16 +51,16 @@ class TenantRegistration {
   private final TransactionTemplate transaction;
 
   /**
-   * Gửi lại cùng ID không tạo quán thứ hai mà cấp mã mời mới, vì mã cũ có thể đã thất lạc cùng
-   * response. Khi quán đã có chủ thì từ chối: không ai được tự mời thêm chủ vào quán của người
-   * khác.
+   * Gửi lại cùng ID không tạo cửa hàng thứ hai mà cấp mã mời mới, vì mã cũ có thể đã thất lạc cùng
+   * response. Khi cửa hàng đã có chủ thì từ chối: không ai được tự mời thêm chủ vào cửa hàng của
+   * người khác.
    */
   Result register(UUID actorId, @Nullable Partner partner, NewTenant tenant) {
     return TenantContext.<Result, RuntimeException>callAs(
         tenant.id(), () -> transaction.execute(s -> registerInTenant(actorId, partner, tenant)));
   }
 
-  /** Lời mời cũ hết hạn hoặc sai email. Chỉ khi quán chưa có chủ. */
+  /** Lời mời cũ hết hạn hoặc sai email. Chỉ khi cửa hàng chưa có chủ. */
   InvitationService.Issued inviteOwner(
       UUID actorId, @Nullable Partner partner, UUID tenantId, String email) {
     return TenantContext.<InvitationService.Issued, RuntimeException>callAs(
@@ -89,7 +87,7 @@ class TenantRegistration {
           || !found.taxCode().equals(tenant.taxCode())
           || !openedBy(found, partner)) {
         throw BusinessException.conflict(
-            "TENANT_ID_TAKEN", "Mã số thuế hoặc mã quán đã được dùng cho quán khác");
+            "TENANT_ID_TAKEN", "Mã số thuế hoặc mã cửa hàng đã được dùng cho cửa hàng khác");
       }
     }
     return new Result(existing.isEmpty(), issue(actorId, tenant.id(), tenant.ownerEmail()));
@@ -99,7 +97,7 @@ class TenantRegistration {
     var name = tenant.name().strip();
     try {
       var opened = new Tenant(tenant.id(), tenant.kind(), name, tenant.taxCode(), partner);
-      opened.changeTrade(tenant.trade(), tenant.line());
+      opened.changeLine(tenant.line());
       if (tenant.contact() != null) {
         opened.changeContact(tenant.contact().cleaned());
       }
@@ -119,7 +117,6 @@ class TenantRegistration {
     detail.put("kind", tenant.kind());
     detail.put("name", name);
     detail.put("taxCode", tenant.taxCode());
-    detail.put("trade", tenant.trade());
     if (tenant.line() != null) {
       detail.put("line", tenant.line());
     }
@@ -135,14 +132,16 @@ class TenantRegistration {
     }
   }
 
-  /** Người vận hành ({@code partner} trống) lo được mọi quán; đại lý chỉ lo quán mình mở. */
+  /**
+   * Người vận hành ({@code partner} trống) lo được mọi cửa hàng; đại lý chỉ lo cửa hàng mình mở.
+   */
   private static boolean openedBy(Tenant tenant, @Nullable Partner partner) {
     return partner == null || partner.id().equals(tenant.partnerId());
   }
 
   private InvitationService.Issued issue(UUID actorId, UUID tenantId, String email) {
     if (!memberships.lockActiveOwners().isEmpty()) {
-      throw BusinessException.conflict("TENANT_HAS_OWNER", "Quán đã có chủ");
+      throw BusinessException.conflict("TENANT_HAS_OWNER", "Cửa hàng đã có chủ");
     }
     return invitations.issueFirstOwner(tenantId, actorId, email);
   }

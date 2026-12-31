@@ -30,7 +30,7 @@ import vn.omnistock.tenancy.internal.ConfigVersionService.ConfigDifference;
 import vn.omnistock.tenancy.internal.ConfigVersionService.ConfigRestored;
 import vn.omnistock.tenancy.internal.ConfigVersionService.ConfigVersionPage;
 
-/** Dựng quán, lịch sử và chép cấu hình (docs/specs/TEN-16, TEN-18, TEN-17). */
+/** Dựng cửa hàng, lịch sử và chép cấu hình (docs/specs/TEN-16, TEN-18, TEN-17). */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -39,7 +39,7 @@ class ConfigController {
   private final ConfigCopyService copies;
   private final Milestones milestones;
 
-  /** {@code reached}: các mốc quán này đã qua. */
+  /** {@code reached}: các mốc cửa hàng này đã qua. */
   record SetupView(List<SetupProgress.Step> reached) {}
 
   /**
@@ -56,12 +56,12 @@ class ConfigController {
       @NotNull UUID fromStoreId,
       @NotEmpty @Size(max = 10) List<@NotNull UUID> storeIds,
       @NotEmpty @Size(max = 20) List<@NotNull ConfigKey> parts) {
-    @AssertTrue(message = "cửa hàng mẫu không được nằm trong số nhận")
+    @AssertTrue(message = "chi nhánh mẫu không được nằm trong số nhận")
     boolean isSourceApart() {
       return storeIds == null || !storeIds.contains(fromStoreId);
     }
 
-    @AssertTrue(message = "phần này dùng chung cả quán nên không chép được")
+    @AssertTrue(message = "phần này dùng chung cả cửa hàng nên không chép được")
     boolean isPerStore() {
       return parts == null || parts.stream().allMatch(p -> p == null || p.ofStore());
     }
@@ -79,7 +79,7 @@ class ConfigController {
     return new SetupView(milestones.mine(user));
   }
 
-  /** {@code storeId} trống: cả quán và mọi cửa hàng. {@code part} trống: mọi phần. */
+  /** {@code storeId} trống: cả cửa hàng và mọi cửa hàng. {@code part} trống: mọi phần. */
   @GetMapping("/config-versions")
   ConfigVersionPage listConfigVersions(
       CurrentUser user,

@@ -74,7 +74,7 @@ class PurchasingController {
       @NotNull UUID supplierId,
       @Size(max = 200) @Nullable String note,
       @NotEmpty @Size(max = 200) List<@NotNull @Valid PurchaseLineRequest> lines) {
-    @AssertTrue(message = "mỗi nguyên liệu chỉ ghi một dòng")
+    @AssertTrue(message = "mỗi vật tư chỉ ghi một dòng")
     boolean isEachItemOnce() {
       var seen = new HashSet<@Nullable UUID>();
       return lines == null

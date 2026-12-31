@@ -1,6 +1,6 @@
 # 67. Vai trò riêng của quán
 
-**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-11](../specs/TEN-11-vai-tro-rieng.md) · **Cách dùng:** [hướng dẫn 1, phần 2](../huong-dan/1-mo-quan-nhan-su.md#vai-trò-riêng-của-quán) · **Kết luận: đạt 13 tiêu chí, chờ người review từng dòng (mức Đỏ)**
+**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-11](../specs/TEN-11-vai-tro-rieng.md) · **Cách dùng:** [hướng dẫn 1, phần 2](../huong-dan/1-mo-cua-hang-nhan-vien.md#vai-trò-riêng-của-quán) · **Kết luận: đạt 13 tiêu chí, chờ người review từng dòng (mức Đỏ)**
 
 ## Quy trình
 Chủ quán đặt vai trò, gộp việc và bớt quyền → chủ hoặc quản lý giao khi mời, khi sửa → người đó thấy đúng các mục của mình → chủ sửa vai trò thì mọi người đang giữ đổi theo ngay.

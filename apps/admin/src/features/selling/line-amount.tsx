@@ -4,7 +4,7 @@ import { Stepper } from '@/components/stepper'
 import { Button } from '@/components/ui/button'
 import { measuredText } from '@/lib/measure'
 
-/** "1,25 kg", hoặc "3×" với món thường. */
+/** "1,25 kg", hoặc "3×" với mặt hàng thường. */
 export const amountText = (line: CartLine) =>
   line.measured ? measuredText(line.measured, line.item.measure) : `${line.quantity}×`
 
@@ -16,7 +16,7 @@ type Props = {
   onWeigh: () => void
 }
 
-/** Phần bớt thêm của một dòng trong giỏ. Món cân thì sửa số cân hoặc bỏ cả lần cân. */
+/** Phần bớt thêm của một dòng trong giỏ. Mặt hàng cân thì sửa số cân hoặc bỏ cả lần cân. */
 export function LineQuantity({ line, onQuantity, most = 999, onWeigh }: Props) {
   const { name } = line.item
   if (!line.measured) {

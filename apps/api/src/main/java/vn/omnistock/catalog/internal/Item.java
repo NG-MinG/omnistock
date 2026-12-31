@@ -26,7 +26,9 @@ import vn.omnistock.catalog.GoodsSaved;
 import vn.omnistock.catalog.Measure;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Trỏ tới nhóm món và nhóm tùy chọn bằng ID; khóa ngoại trong database bảo đảm chúng có thật. */
+/**
+ * Trỏ tới nhóm mặt hàng và nhóm tùy chọn bằng ID; khóa ngoại trong database bảo đảm chúng có thật.
+ */
 @Entity
 @Table(name = "menu_item")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -52,7 +54,7 @@ class Item extends VersionedEntity implements Editable<Menu.ItemView> {
   @Getter(AccessLevel.PACKAGE)
   private boolean active;
 
-  /** Bán nguyên món, không qua bếp. */
+  /** Mọi thứ trừ combo. */
   @Getter(AccessLevel.PACKAGE)
   private boolean goods;
 

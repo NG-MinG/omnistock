@@ -15,7 +15,7 @@ import vn.omnistock.catalog.internal.MenuService.Saved;
 import vn.omnistock.error.BusinessException;
 import vn.omnistock.tenancy.CurrentUser;
 
-/** Cách lưu chung cho mọi mục dùng chung cả quán: quyền, phiên bản, nhật ký. */
+/** Cách lưu chung cho mọi mục dùng chung cả cửa hàng: quyền, phiên bản, nhật ký. */
 @Component
 @RequiredArgsConstructor
 class MenuEdits {

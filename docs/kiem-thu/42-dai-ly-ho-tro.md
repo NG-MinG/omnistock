@@ -1,6 +1,6 @@
 # Phần 42: Đại lý vào xem để hỗ trợ
 
-**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [PAR-2](../specs/PAR-2-dai-ly-ho-tro.md) · **Cách dùng:** [hướng dẫn 1, mục 4](../huong-dan/1-mo-quan-nhan-su.md#4-đại-lý-của-quán), [hướng dẫn 14, mục 5](../huong-dan/14-dai-ly.md#5-vào-xem-để-hỗ-trợ) · **Kết luận: đạt, chờ người đọc từng dòng (mức Đỏ)**
+**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [PAR-2](../specs/PAR-2-dai-ly-ho-tro.md) · **Cách dùng:** [hướng dẫn 1, mục 4](../huong-dan/1-mo-cua-hang-nhan-vien.md#4-đại-lý-của-quán), [hướng dẫn 14, mục 5](../huong-dan/14-dai-ly.md#5-vào-xem-để-hỗ-trợ) · **Kết luận: đạt, chờ người đọc từng dòng (mức Đỏ)**
 
 ## Quy trình đã thử
 Đại lý gọi API của quán khi chưa được phép → bị từ chối → chủ quán cho xem 4 giờ, bấm hai lần → một quyền → đại lý thấy thực đơn, cửa hàng, không có nút sửa → chủ quán thấy ai đã xem phần nào → bấm **Tắt ngay** → lần tải kế tiếp của đại lý bị từ chối.

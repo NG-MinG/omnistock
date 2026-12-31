@@ -6,7 +6,6 @@ import {
   CircleX,
   Clock,
   Coins,
-  Flame,
   Gift,
   HandCoins,
   Hourglass,
@@ -58,12 +57,7 @@ import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
 import { RETURN_REASONS } from '@/features/returns/labels'
 import { balance, exchangeText, ReturnLines } from '@/features/returns/return-lines'
-import {
-  benefitName,
-  CANCEL_REASONS,
-  DISCOUNT_REASONS,
-  LINE_STATUS,
-} from '@/features/selling/labels'
+import { benefitName, CANCEL_REASONS, DISCOUNT_REASONS } from '@/features/selling/labels'
 import { DocumentPhoto } from '@/features/stock/document-photo'
 import { DocumentLines, documentTitle } from '@/features/stock/documents'
 import { DOCUMENT_ICON } from '@/features/stock/labels'
@@ -71,7 +65,6 @@ import { holderOf, isMarketplace } from '@/lib/channels'
 import { formatDateTime, formatTime, formatVnd, searchKey } from '@/lib/format'
 import { sayReason } from '@/lib/reasons'
 import { useAction } from '@/lib/use-action'
-import { say, sayFor } from '@/lib/wording'
 import { can, type Right } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 
@@ -102,9 +95,7 @@ type Show = 'ALL' | Kind
 const KINDS: { key: Kind; label: string; icon: LucideIcon; needs: Right }[] = [
   {
     key: 'CANCEL',
-    get label() {
-      return say('Hủy món')
-    },
+    label: 'Hủy hàng',
     icon: CircleX,
     needs: 'CANCEL_DECIDE',
   },
@@ -178,7 +169,7 @@ export function ApprovalsPage({ store }: { store: StoreView }) {
       <ListToolbar
         total={count}
         search={{
-          label: sayFor('Tìm món, bàn, người xin', 'Tìm hàng, người xin'),
+          label: 'Tìm hàng, người xin',
           value: find,
           onChange: setFind,
         }}
@@ -215,7 +206,6 @@ export function ApprovalsPage({ store }: { store: StoreView }) {
 }
 
 function CancelCard({ store, request: r }: { store: StoreView; request: CancelRequestView }) {
-  const used = r.goods ? r.lineStatus === 'SERVED' : r.lineStatus !== 'SENT'
   return (
     <Card
       icon={CircleX}
@@ -234,25 +224,13 @@ function CancelCard({ store, request: r }: { store: StoreView; request: CancelRe
           không đổi.
         </p>
       )}
-      <p className="flex flex-wrap items-center gap-1.5 empty:hidden">
-        {r.appliedAt && (
+      {r.appliedAt && (
+        <p>
           <StatusPill tone="attention" icon={Clock}>
             Đã hủy trước
           </StatusPill>
-        )}
-        {used ? (
-          <StatusPill tone="attention" icon={Flame}>
-            {LINE_STATUS[r.lineStatus]}
-          </StatusPill>
-        ) : (
-          r.needsManager &&
-          !r.goods && (
-            <StatusPill tone="attention" icon={Printer}>
-              Đã in tạm tính
-            </StatusPill>
-          )
-        )}
-      </p>
+        </p>
+      )}
     </Card>
   )
 }
@@ -294,7 +272,7 @@ function DiscountCard({ store, request: r }: { store: StoreView; request: Discou
       title={what}
       amount={r.value}
       canDecide={r.canDecide}
-      {...(r.needsOwner && { waiting: say('Cần chủ quán duyệt') })}
+      {...(r.needsOwner && { waiting: 'Cần chủ cửa hàng duyệt' })}
       approveLabel={`Cho giảm ${formatVnd(r.value)}`}
       rejectLabel="Không giảm"
       decide={(approve) => putDiscountDecision(store.id, r.id, { approve })}

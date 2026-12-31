@@ -27,7 +27,7 @@ class StaffService implements StaffDirectory {
     if (userIds.isEmpty()) {
       return Map.of();
     }
-    // Đọc cả quán (vài chục người) để một người luôn có cùng một tên trên mọi màn hình.
+    // Đọc cả cửa hàng (vài chục người) để một người luôn có cùng một tên trên mọi màn hình.
     var staff = memberships.findAll();
     var holders =
         staff.stream()

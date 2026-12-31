@@ -7,9 +7,9 @@ import {
   Columns4,
   Flame,
   Globe,
+  PencilLine,
   Rows3,
   Settings2,
-  Store,
   Truck,
 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
@@ -23,9 +23,9 @@ import {
   type WebOrderView,
 } from '@/api/generated/api'
 import { Board } from '@/components/board'
+import { ChannelMark } from '@/components/channel-mark'
 import { type Column, DataTable, ROW_LINK } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
-import { IconTile } from '@/components/icon-tile'
 import { type Filter, ListToolbar, NothingFound } from '@/components/list-toolbar'
 import { Meta } from '@/components/meta'
 import { PageHeader } from '@/components/page-header'
@@ -34,6 +34,7 @@ import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
 import { ViewSwitch } from '@/components/view-switch'
 import { handlesCash } from '@/features/selling/labels'
+import { channelOf } from '@/lib/channels'
 import { formatDate, formatTime, formatVnd, searchKey, shortElapsed } from '@/lib/format'
 import { useAction } from '@/lib/use-action'
 import { useClock } from '@/lib/use-clock'
@@ -69,19 +70,22 @@ const isIn = (show: Show) => (o: WebOrderView) =>
 export function WebOrdersPage({
   store,
   setup: linked,
-  onSetupClosed,
+  order: arrived,
+  onSheetClosed,
 }: {
   store: StoreView
   /** Đang mở phiếu cài trang đặt hàng. */
   setup: boolean
-  onSetupClosed: () => void
+  /** Đơn vừa nhập, mở sẵn phiếu để chép tin cho khách. */
+  order?: string | undefined
+  onSheetClosed: () => void
 }) {
   // Mở bằng nút thì không ghi lên URL, nên tải lại trang là phiếu đóng.
   const [settingUp, setSettingUp] = useState(false)
   const setting = settingUp || linked
   const setSetting = (open: boolean) => {
     setSettingUp(open)
-    if (!open && linked) onSetupClosed()
+    if (!open && linked) onSheetClosed()
   }
   const tenant = useTenant()
   const rules = useRules(store.id)
@@ -93,7 +97,7 @@ export function WebOrdersPage({
   const shop = useGetWebShop(store.id, { query: { enabled: manager } })
   const orders = useListWebOrders(store.id, { query: { refetchInterval: 10_000 } })
   const { run, busy } = useAction()
-  const [open, setOpen] = useState<Open | null>(null)
+  const [open, setOpen] = useState<Open | null>(arrived ? { what: 'view', id: arrived } : null)
   const [show, setShow] = useState<Show>('LIVE')
   const [find, setFind] = useState('')
   const [view, setView] = useStored('don-web', 'board', isView)
@@ -111,8 +115,27 @@ export function WebOrdersPage({
   const held = carriedBy(all)
   const opened = open && all.find((o) => o.id === open.id)
   const holder = open?.what === 'collect' && held.find((h) => h.driverId === open.id)
-  const close = () => setOpen(null)
+  const close = () => {
+    setOpen(null)
+    if (arrived) onSheetClosed()
+  }
   const unset = manager && shop.data && !shop.data.code
+
+  const type = desk && (
+    <Button
+      variant={unset && all.length === 0 ? 'secondary' : 'default'}
+      onClick={() =>
+        void navigate({
+          to: '/shops/$tenantId/chat-order',
+          params: { tenantId: tenant.id },
+          search: { store: store.id },
+        })
+      }
+    >
+      <PencilLine aria-hidden />
+      Nhập đơn
+    </Button>
+  )
 
   const toOrder = (o: WebOrderView, pay: boolean) =>
     void navigate({
@@ -256,15 +279,17 @@ export function WebOrdersPage({
     <>
       <PageHeader
         title="Đơn web"
-        hint={`Khách đặt từ trang riêng của cửa hàng. Đơn chờ nhận quá ${rules.webOrderWaitsMinutes} phút thì hết hạn. Đơn đã giao vẫn mở tới khi thu ngân nhận tiền tài xế nộp.`}
+        hint={`Khách đặt từ trang riêng của cửa hàng, hoặc bạn nhập khi khách chốt qua tin nhắn. Đơn chờ nhận quá ${rules.webOrderWaitsMinutes} phút thì hết hạn. Đơn đã giao vẫn mở tới khi thu ngân nhận tiền tài xế nộp.`}
         action={
-          manager &&
-          shop.data?.code && (
-            <Button variant="secondary" onClick={() => setSetting(true)}>
-              <Settings2 aria-hidden />
-              Trang đặt hàng
-            </Button>
-          )
+          <>
+            {manager && shop.data?.code && (
+              <Button variant="secondary" onClick={() => setSetting(true)}>
+                <Settings2 aria-hidden />
+                <span className="max-md:sr-only">Trang đặt hàng</span>
+              </Button>
+            )}
+            {type}
+          </>
         }
       />
       {unset && all.length === 0 ? (
@@ -390,11 +415,17 @@ export function WebOrdersPage({
   )
 }
 
-/** Đơn đang làm thì theo số còn phải thu, vì có thể đã bớt món; còn lại theo số khách đặt. */
+/** Đơn đang làm thì theo số còn phải thu, vì có thể đã bớt mặt hàng; còn lại theo số khách đặt. */
 const amountOf = (o: WebOrderView) => o.due || o.total
 const whenKey = (o: WebOrderView) => Date.parse(o.dueAt ?? o.placedAt)
 
-const Way = ({ order: o }: { order: WebOrderView }) => <IconTile icon={o.delivery ? Bike : Store} />
+/** Đơn từ trang web, bài Facebook hay Zalo. */
+const Way = ({ order: o }: { order: WebOrderView }) => (
+  <>
+    <ChannelMark {...channelOf(o.channel)} quiet={o.state === 'DONE'} />
+    <span className="sr-only">{channelOf(o.channel).label}</span>
+  </>
+)
 
 const Place = ({ order: o }: { order: WebOrderView }) => (
   <span

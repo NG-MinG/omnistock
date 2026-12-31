@@ -88,5 +88,5 @@ Chạy lại: `node infra/local/acceptance/5-thu-tien-ca.ts`
 ## Nghiệp vụ chuẩn có, sản phẩm chưa có
 Theo [08, mục 3 và 4](../08-nghiep-vu-chuan.md#3-tính-tiền):
 1. **Chuyển khoản, QR ngân hàng.** Chưa ghi nhận được, và cố ý không có nút "đã nhận" vì đó là lối gian lận. Quán nhận chuyển khoản thì hiện **không đóng được bill bằng khoản đó**. Chờ chọn nhà cung cấp (P0-13). *Mức: rất cao, chặn việc dùng thật.*
-2. **Hóa đơn điện tử, thuế, voucher.** Giảm giá ([phần 8](8-giam-gia-mon-tang.md)) và phí dịch vụ ([phần 23](23-phi-dich-vu.md)) đã có; ví dụ 141.750đ trong tài liệu chuẩn tính đúng. *Mức: rất cao với hóa đơn (P0-14).*
+2. **Hóa đơn điện tử, thuế, voucher.** Giảm giá ([phần 8](8-giam-gia-mon-tang.md)) đã có; ví dụ 141.750đ trong tài liệu chuẩn tính đúng. *Mức: rất cao với hóa đơn (P0-14).*
 3. **Khách nợ, tiền cọc, làm tròn tiền mặt, chốt ngày.** *Mức: vừa.*

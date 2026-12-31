@@ -18,7 +18,7 @@ import vn.omnistock.tenancy.internal.ShopReason.Use;
 @Service
 @RequiredArgsConstructor
 class ShopReasonService {
-  /** Việc không có trong danh sách là quán chưa thêm lý do nào cho nó. */
+  /** Việc không có trong danh sách là cửa hàng chưa thêm lý do nào cho nó. */
   record ShopReasons(Use usedFor, List<String> labels) {}
 
   record Reasons(Map<Use, List<String>> labels) {}

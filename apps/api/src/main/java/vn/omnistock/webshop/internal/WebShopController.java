@@ -8,7 +8,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
@@ -20,10 +23,14 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vn.omnistock.catalog.Measure;
+import vn.omnistock.customer.PhoneNumber;
+import vn.omnistock.ordering.Orders.RoundLine;
 import vn.omnistock.payment.Couriers;
 import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.webshop.internal.MapProvider.Suggestion;
 import vn.omnistock.webshop.internal.WebOrder.Carrier;
+import vn.omnistock.webshop.internal.WebOrder.Contact;
 import vn.omnistock.webshop.internal.WebShop.DistanceFee;
 import vn.omnistock.webshop.internal.WebShop.FeeBy;
 import vn.omnistock.webshop.internal.WebShop.Place;
@@ -40,6 +47,7 @@ class WebShopController {
   private final WebShopService shops;
   private final StorePlaceService places;
   private final WebOrderService orders;
+  private final ChatOrderService chats;
 
   record ZoneRequest(
       @NotNull UUID id,
@@ -80,7 +88,6 @@ class WebShopController {
       @NotNull @Min(0) @Max(MAX_MONEY) Long minTotal,
       @Min(1) @Max(MAX_MONEY) @Nullable Long freeShipFrom,
       @NotNull Boolean checkStock,
-      @NotNull Boolean booking,
       @NotNull @Size(max = 20) List<@NotNull @Valid ZoneRequest> zones,
       @NotNull FeeBy feeBy,
       @Valid @Nullable PlaceRequest place,
@@ -107,7 +114,7 @@ class WebShopController {
           || !zones.isEmpty();
     }
 
-    @AssertTrue(message = "phí theo km phải có vị trí cửa hàng và ít nhất một bậc")
+    @AssertTrue(message = "phí theo km phải có vị trí chi nhánh và ít nhất một bậc")
     boolean isDistanceReady() {
       return feeBy != FeeBy.DISTANCE
           || (place != null && distanceFees != null && !distanceFees.isEmpty());
@@ -138,7 +145,6 @@ class WebShopController {
           minTotal,
           freeShipFrom,
           checkStock,
-          booking,
           zones.stream().map(z -> new Zone(z.id(), z.name().strip(), z.fee())).toList(),
           feeBy,
           place == null ? null : place.place(),
@@ -149,6 +155,62 @@ class WebShopController {
 
   record WebShopCodeRequest(@NotBlank @Size(max = 100) String replaces) {}
 
+  /** Không có giá: máy chủ lấy theo kênh. {@code measured}: số cân. */
+  record ChatOrderItem(
+      @NotNull UUID itemId,
+      @NotNull @Size(max = 50) List<@NotNull UUID> optionIds,
+      @NotNull @Min(1) @Max(999) Integer quantity,
+      @Min(1) @Max(Measure.MOST) @Nullable Integer measured,
+      @Size(max = 200) @Nullable String note) {
+    @AssertTrue(message = "mỗi lần cân là một dòng riêng")
+    boolean isWeighedOnce() {
+      return measured == null || quantity == null || quantity == 1;
+    }
+
+    RoundLine toLine() {
+      return new RoundLine(itemId, optionIds, quantity, measured, clean(note));
+    }
+  }
+
+  /** {@code address} trống là khách tới lấy; {@code dueAt} trống là làm ngay. */
+  record ChatOrderRequest(
+      @NotNull ShopChannel channel,
+      @NotBlank @Size(max = 60) String name,
+      @NotBlank @Size(max = 20) String phone,
+      @Size(max = 200) @Nullable String address,
+      @NotNull @Min(0) @Max(10_000_000) Long deliveryFee,
+      @Size(max = 200) @Nullable String note,
+      @Nullable Instant dueAt,
+      @NotNull @Size(min = 1, max = 100) List<@NotNull @Valid ChatOrderItem> lines) {
+    @AssertTrue(message = "chỉ nhập đơn khách chốt trên Facebook hoặc Zalo")
+    boolean isChatted() {
+      return channel != ShopChannel.WEB;
+    }
+
+    @AssertTrue(message = "khách tới lấy thì không có phí giao")
+    boolean isFeeFitting() {
+      return deliveryFee == null || deliveryFee == 0 || clean(address) != null;
+    }
+
+    ChatOrderService.Typed typed() {
+      return new ChatOrderService.Typed(
+          channel,
+          new Contact(
+              name.strip(),
+              Objects.requireNonNull(PhoneNumber.of(phone)),
+              clean(address),
+              null,
+              clean(note)),
+          deliveryFee,
+          dueAt == null ? null : dueAt.truncatedTo(ChronoUnit.MINUTES),
+          lines.stream().map(ChatOrderItem::toLine).toList());
+    }
+  }
+
+  private static @Nullable String clean(@Nullable String text) {
+    return text == null || text.isBlank() ? null : text.strip();
+  }
+
   record RejectWebOrderRequest(@NotBlank @Size(max = 200) String reason) {}
 
   record ReturnWebOrderRequest(@NotBlank @Size(max = 200) String reason) {}
@@ -157,7 +219,7 @@ class WebShopController {
       @Nullable UUID driverId,
       @Nullable UUID courierId,
       @Pattern(regexp = Couriers.CODE) @Nullable String courierCode) {
-    @AssertTrue(message = "chọn người của cửa hàng hoặc một đơn vị giao hàng")
+    @AssertTrue(message = "chọn người của chi nhánh hoặc một đơn vị giao hàng")
     boolean isCarrierGiven() {
       return (driverId == null) != (courierId == null);
     }
@@ -218,6 +280,16 @@ class WebShopController {
   @GetMapping("/web-orders/deliverers")
   List<Deliverer> listDeliverers(CurrentUser user, @PathVariable UUID storeId) {
     return orders.deliverers(user, storeId);
+  }
+
+  /** Đơn khách chốt trong tin nhắn, nhân viên nhập. */
+  @PutMapping("/web-orders/{id}")
+  WebOrderView putChatOrder(
+      CurrentUser user,
+      @PathVariable UUID storeId,
+      @PathVariable UUID id,
+      @Valid @RequestBody ChatOrderRequest body) {
+    return chats.enter(user, storeId, id, body.typed());
   }
 
   @PutMapping("/web-orders/{id}/accepted")

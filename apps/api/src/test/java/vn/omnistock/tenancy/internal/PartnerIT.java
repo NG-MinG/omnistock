@@ -121,7 +121,7 @@ class PartnerIT extends ShopIT {
         .isEqualTo("409 TENANT_ID_TAKEN");
     assertThat(why(as(rival, put(SHOPS + UUID.randomUUID()), shopJson(tax, rival.person()))))
         .isEqualTo("409 TAX_CODE_TAKEN");
-    // Quán mở trực tiếp cũng vậy, và chính đại lý cũng không bị biến thành quán.
+    // Cửa hàng mở trực tiếp cũng vậy, và chính đại lý cũng không bị biến thành cửa hàng.
     for (var target : List.of(shop.id(), rival.id(), mine.id())) {
       assertThat(as(rival, put(SHOPS + target + "/owner-invitation"), steal).getStatus())
           .isEqualTo(404);
@@ -136,13 +136,7 @@ class PartnerIT extends ShopIT {
     var partner = partner();
     openByPartner(partner);
     for (var path :
-        List.of(
-            "stores",
-            "menu",
-            "stores/" + shop.store1() + "/orders",
-            "stores/" + shop.store1() + "/floor",
-            "members",
-            "suppliers")) {
+        List.of("stores", "menu", "stores/" + shop.store1() + "/orders", "members", "suppliers")) {
       var asShop =
           send(
               get("/api/v1/" + path).header("X-Tenant-ID", shop.id()),
@@ -165,7 +159,7 @@ class PartnerIT extends ShopIT {
               null);
       assertThat(asOwner.getStatus()).as(path).isEqualTo(403);
     }
-    // Viết đường dẫn kiểu khác cũng không đưa đại lý vào API của quán.
+    // Viết đường dẫn kiểu khác cũng không đưa đại lý vào API của cửa hàng.
     assertThat(as(partner, get(URI.create("/api/v1/%73tores")), null).getStatus()).isEqualTo(403);
   }
 
@@ -203,7 +197,7 @@ class PartnerIT extends ShopIT {
                         .single()))
         .isTrue();
     assertThat(shift).isNotNull();
-    // Không có gì nói lên quán bán được bao nhiêu.
+    // Không có gì nói lên cửa hàng bán được bao nhiêu.
     assertThat(JsonPath.<Map<String, Object>>read(shown, "$[0]").keySet())
         .containsExactlyInAnyOrder(
             "id",
@@ -216,9 +210,7 @@ class PartnerIT extends ShopIT {
             "firstSoldAt",
             "lastSoldOn",
             "supportUntil",
-            "contact", // chủ quán tự ghi để đại lý gọi (TEN-13)
-            "trade",
-            "tablesAddedAt",
+            "contact", // chủ cửa hàng tự ghi để đại lý gọi (TEN-13)
             "staffJoinedAt",
             "followUpOn"); // của chính đại lý (PAR-4)
   }
@@ -268,7 +260,7 @@ class PartnerIT extends ShopIT {
               .isZero();
           return null;
         });
-    // Quán không bao giờ làm "đại lý" của quán khác được, kể cả khi code sai.
+    // Cửa hàng không bao giờ làm "đại lý" của cửa hàng khác được, kể cả khi code sai.
     assertThatThrownBy(() ->
             inTenant(
                 shop.id(),
@@ -293,7 +285,7 @@ class PartnerIT extends ShopIT {
     var more = shopJson(randomTaxCode(), UUID.randomUUID());
     assertThat(why(as(partner, put(SHOPS + UUID.randomUUID()), more)))
         .isEqualTo("409 TOO_MANY_WAITING");
-    // Gửi lại quán đã mở thì không bị chặn; có người nhận quán là mở tiếp được.
+    // Gửi lại cửa hàng đã mở thì không bị chặn; có người nhận cửa hàng là mở tiếp được.
     var resent = as(partner, put(SHOPS + last), shopJson(tax, owner));
     assertThat(resent.getStatus()).isEqualTo(200);
     assertThat(accept(owner, code(resent))).isEqualTo(200);
@@ -345,7 +337,7 @@ class PartnerIT extends ShopIT {
         .isEqualTo("0905555666");
     assertThat(text(as(rival, get(LIST), null))).isEqualTo("[]");
 
-    // Gửi lại yêu cầu mở quán không ghi đè, và đại lý không vào được đường của quán.
+    // Gửi lại yêu cầu mở cửa hàng không ghi đè, và đại lý không vào được đường của cửa hàng.
     as(mine, put(SHOPS + id), body.replace("Bà Lan", "Người khác"));
     var asShop =
         send(
@@ -404,7 +396,7 @@ class PartnerIT extends ShopIT {
     return new Partner(id, person);
   }
 
-  /** Từ đây {@code shop} là quán do đại lý mở, chủ quán đã nhận. */
+  /** Từ đây {@code shop} là cửa hàng do đại lý mở, chủ cửa hàng đã nhận. */
   private void openByPartner(Partner partner) throws Exception {
     var id = UUID.randomUUID();
     var owner = UUID.randomUUID();

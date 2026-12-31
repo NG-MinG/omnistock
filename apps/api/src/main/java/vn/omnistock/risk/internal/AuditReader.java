@@ -25,8 +25,8 @@ import vn.omnistock.tenancy.StaffDirectory;
 import vn.omnistock.tenancy.StoreDirectory;
 
 /**
- * Chủ quán đọc nhật ký (docs/specs/RSK-4). Ở đây chứ không ở module audit, vì cần hỏi tenancy tên
- * người và tên cửa hàng, mà tenancy đã dùng audit.
+ * Chủ cửa hàng đọc nhật ký (docs/specs/RSK-4). Ở đây chứ không ở module audit, vì cần hỏi tenancy
+ * tên người và tên cửa hàng, mà tenancy đã dùng audit.
  */
 @Service
 @RequiredArgsConstructor
@@ -41,7 +41,7 @@ class AuditReader {
   record AuditEntry(
       long seq,
       Instant at,
-      /* Trống: người ngoài quán, như Omnistock hay đại lý. */ @Nullable String actorName,
+      /* Trống: người ngoài cửa hàng, như Omnistock hay đại lý. */ @Nullable String actorName,
       AuditAction action,
       @Nullable String subject,
       @Nullable String storeName,

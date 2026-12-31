@@ -1,7 +1,7 @@
 const KEY = 'xem.quan-gan-day'
 const MOST = 20
 
-/** Quán mở gần đây trên máy này, mới nhất trước. Chỉ giữ mã quán, không giữ tên, giờ hay dữ liệu. */
+/** Cửa hàng mở gần đây trên máy này, mới nhất trước. Chỉ giữ mã cửa hàng, không giữ tên, giờ hay dữ liệu. */
 export function recentShops(): string[] {
   try {
     return (localStorage.getItem(KEY) ?? '').split(',').filter(Boolean)

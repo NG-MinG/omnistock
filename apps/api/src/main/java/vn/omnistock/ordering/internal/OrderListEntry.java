@@ -10,8 +10,6 @@ import vn.omnistock.catalog.SalesChannel;
  * Một dòng ở danh sách đơn.
  *
  * @param items số phần chưa hủy
- * @param waiting số phần bếp chưa xong
- * @param ready số phần bếp đã xong, chưa giao
  * @param due âm nghĩa là đã thu dư
  */
 record OrderListEntry(
@@ -27,8 +25,6 @@ record OrderListEntry(
     @Nullable Instant closedAt,
     String openedBy,
     long items,
-    long waiting,
-    long ready,
     long pendingCancels,
     boolean billPrinted,
     boolean awaitingReturn,

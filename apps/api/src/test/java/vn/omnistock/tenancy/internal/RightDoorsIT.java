@@ -42,33 +42,14 @@ class RightDoorsIT extends ShopIT {
    */
   private static final String DOORS =
       """
-      TABLE PUT /stores/{storeId}/sessions/{id} {"tableId": $id}
-      TABLE PUT /stores/{storeId}/sessions/{id}/bills/{orderId}/closed
-      TABLE PUT /stores/{storeId}/sessions/{id}/clocks/{clockId}/resumed
-      TABLE PUT /stores/{storeId}/sessions/{id}/clocks/{clockId}/stopped
-      TABLE PUT /stores/{storeId}/sessions/{id}/closed
-      TABLE PUT /stores/{storeId}/sessions/{id}/guests {"guests": 2}
-      TABLE PUT /stores/{storeId}/sessions/{id}/separated {"orderId": $id}
-      TABLE PUT /stores/{storeId}/sessions/{id}/table {"tableId": $id}
-      TABLE PUT /stores/{storeId}/sessions/{id}/tables/{tableId} {"oneBill": true}
       ORDER PUT /stores/{storeId}/orders/{id}/rounds/{roundId} {"lines": [$dish]}
-      ORDER PUT /stores/{storeId}/orders/{id}/buffet-sales/{saleId} {"planId": $id, "tickets": [{"itemId": $id, "quantity": 1}], "guests": 1}
-      ORDER PUT /stores/{storeId}/orders/{id}/buffet-changes/{changeId} {"planId": $id, "tickets": [{"itemId": $id, "quantity": 1}]}
-      BUFFET_EXTEND PUT /stores/{storeId}/orders/{id}/buffet-extensions/{extensionId} {"minutes": 30, "reason": "Bếp chậm"}
       ORDER PUT /stores/{storeId}/takeaways/{id} {"lines": [$dish]}
       ORDER PUT /stores/{storeId}/takeaways/{id}/handed-over
       ORDER PUT /stores/{storeId}/deliveries/{id}/handed-over
       COUNTER PUT /stores/{storeId}/counter-sales/{id} {"lines": [$dish]}
       COUNTER PUT /stores/{storeId}/counter-sales/{id}/handed-over
       BILL PUT /stores/{storeId}/prints/{id} {"kind": "BILL", "documentId": $id}
-      BILL PUT /stores/{storeId}/orders/{id}/moves/{moveId} {"lines": [{"lineId": $id, "quantity": 1}]}
-      SERVED PUT /stores/{storeId}/order-lines/{id}/status {"status": "SERVED"}
-      SERVED PUT /stores/{storeId}/orders/{id}/line-statuses {"lineIds": [$id], "status": "SERVED"}
-      COOK PUT /stores/{storeId}/order-lines/{id}/status {"status": "PREPARING"}
-      COOK PUT /stores/{storeId}/orders/{id}/line-statuses {"lineIds": [$id], "status": "READY"}
-      COOK PUT /stores/{storeId}/order-lines/{id}/ready-undo {"readyAt": $now}
-      GUEST_ROUND PUT /stores/{storeId}/guest-rounds/{id}/decision {"approve": true}
-      GUEST_ROUND PUT /stores/{storeId}/table-calls/{id}/done
+      WEB_ORDER PUT /stores/{storeId}/web-orders/{id} {"channel": "ZALO", "name": "Lan", "phone": "0901234567", "deliveryFee": 0, "lines": [{"itemId": $id, "optionIds": [], "quantity": 1}]}
       WEB_ORDER PUT /stores/{storeId}/web-orders/{id}/accepted
       WEB_ORDER PUT /stores/{storeId}/web-orders/{id}/started
       WEB_ORDER PUT /stores/{storeId}/web-orders/{id}/rejected {"reason": "Hết hàng"}
@@ -76,12 +57,6 @@ class RightDoorsIT extends ShopIT {
       WEB_ORDER GET /stores/{storeId}/web-orders/deliverers
       DELIVERED PUT /stores/{storeId}/web-orders/{id}/delivered
       DELIVERED PUT /stores/{storeId}/web-orders/{id}/returned {"reason": "Khách đi vắng"}
-      SEAT PUT /stores/{storeId}/bookings/{id}/seated {"tableId": $id}
-      BOOKING PUT /stores/{storeId}/bookings/{id} {"guestName": "Lan", "guests": 2, "startsAt": $soon, "minutes": 90}
-      BOOKING PUT /stores/{storeId}/bookings/{id}/ended {}
-      APPOINTMENT PUT /stores/{storeId}/appointments/{id} {"guestName": "Lan", "startsAt": $soon, "minutes": 60, "serviceIds": []}
-      APPOINTMENT PUT /stores/{storeId}/appointments/{id}/arrived
-      APPOINTMENT PUT /stores/{storeId}/appointments/{id}/ended {}
       QUOTE PUT /stores/{storeId}/quotes/{id} {"title": "Báo giá", "validUntil": $today, "lines": [{"itemId": $id, "quantity": 1}]}
       QUOTE PUT /stores/{storeId}/quotes/{id}/closed
       QUOTE/MANAGER PUT /stores/{storeId}/quotes/{id}/valid-until {"validUntil": $today}
@@ -89,7 +64,6 @@ class RightDoorsIT extends ShopIT {
       CANCEL_ASK PUT /stores/{storeId}/order-lines/{id}/cancel-requests/{requestId} {"quantity": 1, "reason": "WRONG_ORDER"}
       CANCEL_ASK PUT /stores/{storeId}/cancel-requests/{id}/applied
       CANCEL_DECIDE PUT /stores/{storeId}/cancel-requests/{id}/decision {"approve": true}
-      CLOCK PUT /stores/{storeId}/sessions/{id}/clocks/{clockId}/ended {"endedAt": $now, "reason": "Quên bấm"}
       SHIFT PUT /stores/{storeId}/shifts/{id} {"drawerId": $id, "openingCash": 0}
       SHIFT PUT /stores/{storeId}/orders/{orderId}/payments/{id} {"amount": 1000, "tendered": 1000}
       SHIFT PUT /stores/{storeId}/orders/{orderId}/channel-payments/{id} {"amount": 1000}
@@ -129,11 +103,10 @@ class RightDoorsIT extends ShopIT {
       BILL PUT /stores/{storeId}/orders/{orderId}/invoice-code
       SOLD_OUT PUT /stores/{storeId}/menu/items/{id}/sold-out {"soldOut": true}
       SOLD_OUT PUT /stores/{storeId}/menu/options/{id}/sold-out {"soldOut": true}
-      MENU PUT /buffet-plans/{id} {"name": "$name", "minutes": 90, "lastOrderMinutes": 15, "categoryIds": [$id], "tickets": [{"itemId": $id, "name": "Vé", "price": 1000}], "active": true}
       MENU PUT /menu/categories/{id} {"name": "$name", "position": 0, "active": true}
       MENU PUT /menu/channel-listings {"itemIds": [$id], "channels": ["WEB"], "listed": true}
       MENU PUT /menu/channel-items/SHOPEE {"items": [{"code": "sku:A", "label": "Áo", "itemId": $id, "quantity": 1}]}
-      MENU PUT /menu/items/{id} {"categoryId": $id, "name": "$name", "price": 1000, "position": 0, "active": true, "optionGroupIds": []}
+      MENU PUT /menu/items/{id} {"categoryId": $id, "name": "$name", "price": 1000, "position": 0, "active": true, "optionGroupIds": [], "goods": {"unit": "cái", "barcodes": []}}
       MENU PUT /menu/items/{id}/channel-prices/SHOPEE {"price": 1000}
       MENU PUT /menu/option-groups/{id} {"name": "$name", "minSelect": 0, "maxSelect": 1, "options": [{"id": $id, "name": "Lớn", "price": 0, "notSoldOn": []}]}
       MENU PUT /menu/price-groups/{id} {"name": "$name", "percent": 5, "prices": [], "active": true}
@@ -172,16 +145,11 @@ class RightDoorsIT extends ShopIT {
       ALERTS GET /stores/{storeId}/risk-alerts
       STAFF GET /members
       STAFF GET /invitations
-      STAFF POST /invitations {"email": "$name@x.vn", "role": "KITCHEN", "storeIds": [$store1]}
-      WORKER_PAY PUT /stores/{storeId}/worker-payments/{id} {"workerId": $id, "from": $today, "to": $today, "amount": 1000}
-      WORKER_PAY PUT /stores/{storeId}/worker-payments/{id}/voided
-      WORKER_PAY PUT /stores/{storeId}/workers/{id} {"name": "$name", "active": true}
-      TABLE_SETUP PUT /stores/{storeId}/tables/{id} {"area": "A", "name": "$name", "position": 0, "active": true}
-      TABLE_SETUP PUT /stores/{storeId}/tables/{id}/qr-code {}
+      STAFF POST /invitations {"email": "$name@x.vn", "role": "SELLER", "storeIds": [$store1]}
       PRINT_SETUP PUT /stores/{storeId}/print-templates/BILL {"paper": "MM80", "hidden": [], "version": 0}
       DAY GET /stores/{storeId}/prints
       WEB_SHOP GET /stores/{storeId}/web-shop
-      WEB_SHOP PUT /stores/{storeId}/web-shop {"accepting": false, "opensAt": 480, "closesAt": 1200, "pickup": true, "delivery": false, "leadMinutes": 30, "minTotal": 0, "checkStock": false, "booking": false, "zones": [], "feeBy": "ZONE", "distanceFees": []}
+      WEB_SHOP PUT /stores/{storeId}/web-shop {"accepting": false, "opensAt": 480, "closesAt": 1200, "pickup": true, "delivery": false, "leadMinutes": 30, "minTotal": 0, "checkStock": false, "zones": [], "feeBy": "ZONE", "distanceFees": []}
       WEB_SHOP POST /stores/{storeId}/web-shop/places {"text": "12 Lý Thường Kiệt"}
       WEB_SHOP POST /stores/{storeId}/web-shop/place {"placeId": "khong-co"}
       WEB_SHOP POST /stores/{storeId}/web-shop/distance-checks {"from": {"label": "Quán", "region": "Hà Nội", "latitude": 21000000, "longitude": 105000000}, "placeId": "khong-co"}
@@ -189,7 +157,7 @@ class RightDoorsIT extends ShopIT {
       WEB_SHOP PUT /couriers/{id} {"name": "$name", "active": true}
       """;
 
-  /** Chỉ chủ quán, hoặc người của đại lý: không có công tắc. */
+  /** Chỉ chủ cửa hàng, hoặc người của đại lý: không có công tắc. */
   private static final String NO_SWITCH =
       """
       /config-copies/preview
@@ -214,7 +182,6 @@ class RightDoorsIT extends ShopIT {
       /stores/{id}
       /stores/{storeId}/cash-rounding
       /stores/{storeId}/discount-policy
-      /stores/{storeId}/service-charge
       /stores/{storeId}/suppliers/{id}/adjustments/{adjustmentId}
       /support-access/{id}
       /support-access/{id}/ended
@@ -238,7 +205,6 @@ class RightDoorsIT extends ShopIT {
       /members/{userId}/photo
       /members/{userId}/profile
       /photos
-      /stores/{storeId}/order-lines/{id}/worker
       /stores/{storeId}/orders/{orderId}/warranties/{id}
       /stores/{storeId}/shifts/{id}/count
       /stores/{storeId}/stock-photos
@@ -277,9 +243,9 @@ class RightDoorsIT extends ShopIT {
     var closed = Right.withDependents(Set.of(off));
     for (var job : jobsWith(off)) {
       var full = member(job.name(), shop.store1(), shop.store2());
-      // Tắt hết việc thì máy chủ không nhận, nên người chỉ có một việc được giao thêm việc bếp.
+      // Tắt hết việc thì máy chủ không nhận, nên người chỉ có một việc được giao thêm việc kho.
       boolean single = Stream.of(Right.values()).filter(r -> r.heldBy(Set.of(job))).count() == 1;
-      var less = holder(single ? job + "\", \"KITCHEN" : job.name(), off.name());
+      var less = holder(single ? job + "\", \"WAREHOUSE" : job.name(), off.name());
       for (var door : doors(off)) {
         if (door.only() != null && door.only() != job) {
           continue;
@@ -346,14 +312,7 @@ class RightDoorsIT extends ShopIT {
     var none = holder("CASHIER", "LOOKUP,CREDIT,DEBT");
     assertThat(send("POST", "/api/v1/customers/lookup", none, lookup)).isEqualTo(403);
 
-    var bookings = inStore("/bookings?date=" + BusinessDay.of(Instant.now()));
-    assertThat(send("GET", bookings, holder("CASHIER", "SEAT"), null)).isEqualTo(200);
-    assertThat(send("GET", bookings, holder("CASHIER", "SEAT,BOOKING"), null)).isEqualTo(403);
-
-    var worker = inStore("/order-lines/" + UUID.randomUUID() + "/worker");
     var warranty = inStore("/warranties/" + UUID.randomUUID() + "/voided");
-    assertThat(send("PUT", worker, holder("CASHIER", "COUNTER"), "{}")).isEqualTo(404);
-    assertThat(send("PUT", worker, holder("CASHIER", "ORDER"), "{}")).isEqualTo(403);
     assertThat(send("PUT", warranty, holder("CASHIER", "COUNTER"), null)).isEqualTo(404);
     assertThat(send("PUT", warranty, holder("CASHIER", "ORDER"), null)).isEqualTo(403);
   }
@@ -361,9 +320,9 @@ class RightDoorsIT extends ShopIT {
   /** Dữ liệu việc khác cần thì vẫn đọc được (quy tắc 12). */
   @Test
   void whatOtherDutiesReadStaysReadable() throws Exception {
-    var waiter = holder("WAITER", "TABLE,GUEST_ROUND,WEB_ORDER");
-    for (var path : List.of("/floor", "/orders/open", "/web-orders", "/menu", "/guest-requests")) {
-      assertThat(send("GET", inStore(path), waiter, null)).as(path).isEqualTo(200);
+    var seller = holder("SELLER", "WEB_ORDER");
+    for (var path : List.of("/orders/open", "/web-orders", "/menu")) {
+      assertThat(send("GET", inStore(path), seller, null)).as(path).isEqualTo(200);
     }
     var keeper = holder("MANAGER", "STOCK_VIEW");
     ok(
@@ -501,11 +460,11 @@ class RightDoorsIT extends ShopIT {
                 role,
                 job,
                 Stream.of(denied.split(",")).map(d -> quoted(d)).collect(Collectors.joining(","))));
-    var person = member("WAITER", shop.store1(), shop.store2());
+    var person = member("SELLER", shop.store1(), shop.store2());
     ok(
         put("/api/v1/members/" + person + "/access"),
         shop.owner(),
-        "{\"role\": \"WAITER\", \"shopRoleId\": \"%s\", \"storeIds\": [\"%s\", \"%s\"]}"
+        "{\"role\": \"SELLER\", \"shopRoleId\": \"%s\", \"storeIds\": [\"%s\", \"%s\"]}"
             .formatted(role, shop.store1(), shop.store2()));
     return person;
   }

@@ -38,7 +38,7 @@ public class AuditLog {
 
   @Transactional(propagation = Propagation.MANDATORY)
   public void record(UUID actorId, String action, Map<String, ?> payload) {
-    // Đẩy hết thay đổi nghiệp vụ xuống trước: ghi nhật ký giữ khóa của cả quán tới lúc commit.
+    // Đẩy hết thay đổi nghiệp vụ xuống trước: ghi nhật ký giữ khóa của cả cửa hàng tới lúc commit.
     entityManager.flush();
     entityManager
         .createNativeQuery(

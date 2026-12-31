@@ -23,7 +23,7 @@ const NONE = 'none'
 
 export function OpenShop({ onClose }: { onClose: () => void }) {
   const queries = useQueryClient()
-  // Giữ nguyên mã khi gửi lại: máy chủ nhận ra và không tạo quán thứ hai.
+  // Giữ nguyên mã khi gửi lại: máy chủ nhận ra và không tạo cửa hàng thứ hai.
   const [id] = useState(() => crypto.randomUUID())
   const [problem, setProblem] = useState<string | null>(null)
   const [sent, setSent] = useState<{ email: string; issued: Issued } | null>(null)
@@ -65,7 +65,10 @@ export function OpenShop({ onClose }: { onClose: () => void }) {
     >
       {templates.length > 0 && (
         <FormSection>
-          <LabeledField label="Mẫu quán" hint="Có sẵn món, bàn và nhịp làm việc, chủ quán sửa sau.">
+          <LabeledField
+            label="Mẫu cửa hàng"
+            hint="Có sẵn hàng và nhịp làm việc, chủ cửa hàng sửa sau."
+          >
             {(c) => (
               <PickOne
                 {...c}
@@ -80,7 +83,7 @@ export function OpenShop({ onClose }: { onClose: () => void }) {
                   ...templates.map((t) => ({
                     value: t.id,
                     label: t.name,
-                    detail: `${countOf(t.content).dishes} món, ${countOf(t.content).tables} bàn`,
+                    detail: `${countOf(t.content)} mặt hàng`,
                   })),
                 ]}
               />

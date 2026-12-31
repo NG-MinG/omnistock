@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.hibernate.annotations.TenantId;
 
 /**
- * Gốc của mọi entity thuộc một quán. Hibernate tự điền và tự lọc {@code tenant_id}; RLS trong
+ * Gốc của mọi entity thuộc một cửa hàng. Hibernate tự điền và tự lọc {@code tenant_id}; RLS trong
  * database là lớp chặn thứ hai, có hiệu lực cả với SQL viết tay.
  */
 @MappedSuperclass

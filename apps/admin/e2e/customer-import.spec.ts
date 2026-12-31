@@ -83,7 +83,7 @@ test('quản lý nhập được khách nhưng không nhập được nợ cũ',
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel('Dán bảng').fill('Chú Hùng\t0901234567\t350.000\nChị Mai\t0912000111')
   await sheet.getByRole('button', { name: 'Xem trước' }).click()
-  await expect(sheet.getByText('Chỉ chủ quán ghi được nợ cũ')).toBeVisible()
+  await expect(sheet.getByText('Chỉ chủ cửa hàng ghi được nợ cũ')).toBeVisible()
   await sheet.getByRole('button', { name: 'Thêm 1 khách' }).click()
   await expect(sheet.getByText('Đã thêm')).toBeVisible()
 })

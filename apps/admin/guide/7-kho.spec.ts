@@ -6,27 +6,26 @@ import { sampleShop, shot } from './shots'
 test('kho', async ({ page, browser }) => {
   const shop = await sampleShop()
   const keeper = await hire(shop, 'WAREHOUSE')
-  const { items } = await shop.api<{ items: { id: string; name: string }[] }>('GET', '/menu')
-  const pho = items.find((i) => i.name === 'Phở bò')?.id
-  const stock = { beef: randomUUID(), noodle: randomUUID(), beer: randomUUID() }
+  const gift = await shop.addGift()
+  const stock = { nuts: randomUUID(), paper: randomUUID(), beer: shop.beer }
   const add = (id: string, name: string, unit: string, lowAt: number) =>
     shop.api('PUT', `/stock-items/${id}`, { name, unit, lowAt, active: true })
-  await add(stock.beef, 'Thịt bò', 'g', 2_000)
-  await add(stock.noodle, 'Bánh phở', 'g', 1_000)
-  await add(stock.beer, 'Bia Hà Nội', 'lon', 24)
+  await add(stock.nuts, 'Hạt điều rang', 'g', 2_000)
+  await add(stock.paper, 'Giấy gói quà', 'g', 1_000)
+  await shop.setStock(stock.beer, { lowAt: 24 })
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/stock`)
-  await act(page, 'Thêm nguyên liệu')
+  await act(page, 'Thêm vật tư')
   const sheet = page.getByRole('dialog')
-  await sheet.getByLabel('Tên').fill('Trân châu')
-  await sheet.getByLabel('Thêm ảnh').setInputFiles('preview/anh-mon.jpg')
+  await sheet.getByLabel('Tên').fill('Túi giấy')
+  await sheet.getByLabel('Thêm ảnh').setInputFiles('preview/anh-hang.jpg')
   await shot(page, '7-1-them-nguyen-lieu', [
     sheet.getByText('Đổi ảnh'),
     sheet.getByLabel('Tên'),
     sheet.getByRole('group', { name: /Tính theo/ }),
     sheet.getByLabel(/Nhắc khi còn/),
   ])
-  await sheet.getByRole('button', { name: 'Lưu nguyên liệu' }).click()
+  await sheet.getByRole('button', { name: 'Lưu vật tư' }).click()
   await expect(sheet).toHaveCount(0)
 
   await act(page, 'Nhập tồn từ Excel')
@@ -35,7 +34,7 @@ test('kho', async ({ page, browser }) => {
     .fill(
       [
         'Tên\tĐơn vị\tTồn\tNhắc khi còn dưới\tGiá vốn\tHạn dùng',
-        'Tôm sú\tkg\t12,5\t2\t320.000\t31/12/2030',
+        'Gạo ST25\tkg\t12,5\t2\t320.000\t31/12/2030',
         'Nước mắm\tlít\t20\t\t45.000',
         'Khăn giấy\tgói\t1.200\t100',
         'Đường\tkg\t1.250\t',
@@ -45,17 +44,17 @@ test('kho', async ({ page, browser }) => {
   await shot(page, '7-1b-nhap-ton', [
     sheet.getByRole('button', { name: 'Sửa bảng' }),
     sheet.getByRole('region', { name: 'Tồn đầu kỳ' }),
-    sheet.getByRole('button', { name: 'Ghi 3 nguyên liệu' }),
+    sheet.getByRole('button', { name: 'Ghi 3 vật tư' }),
   ])
   // Chỉ chụp bản xem trước: các ảnh sau cần kho ít mặt hàng cho dễ nhìn.
   await page.goto(`/shops/${shop.id}/stock`)
 
   await page.getByRole('button', { name: 'Định lượng' }).click()
-  await page.getByRole('button', { name: /^Phở bò/ }).click()
-  await sheet.getByLabel('Số lượng Thịt bò').fill('100')
-  await sheet.getByLabel('Số lượng Bánh phở').fill('200')
+  await page.getByRole('button', { name: /^Giỏ quà gia đình/ }).click()
+  await sheet.getByLabel('Số lượng Hạt điều rang').fill('100')
+  await sheet.getByLabel('Số lượng Giấy gói quà').fill('200')
   await shot(page, '7-2-dinh-luong', [
-    sheet.getByRole('listitem').filter({ hasText: 'Thịt bò' }),
+    sheet.getByRole('listitem').filter({ hasText: 'Hạt điều rang' }),
     sheet.getByRole('button', { name: 'Lưu định lượng' }),
   ])
   await sheet.getByRole('button', { name: 'Lưu định lượng' }).click()
@@ -68,21 +67,26 @@ test('kho', async ({ page, browser }) => {
       lines: lines.map(([stockItemId, quantity]) => ({ stockItemId, quantity })),
     })
   await paper('RECEIPT', [
-    [stock.beef, 5_000],
-    [stock.noodle, 6_000],
+    [stock.nuts, 5_000],
+    [stock.paper, 6_000],
     [stock.beer, 20],
+    [shop.soap, 40],
+    [shop.tissue, 40],
   ])
-  expect(pho).toBeTruthy()
   // Ghi giá để hao hụt ra được tiền.
   const [receipt] = await shop.api<{ id: string }[]>('GET', `${shop.at}/stock-documents`)
   await shop.api('PUT', `${shop.at}/stock-documents/${receipt?.id}/bills/${randomUUID()}`, {
     lines: [
-      { stockItemId: stock.beef, amount: 1_250_000 },
-      { stockItemId: stock.noodle, amount: 120_000 },
+      { stockItemId: stock.nuts, amount: 1_250_000 },
+      { stockItemId: stock.paper, amount: 120_000 },
       { stockItemId: stock.beer, amount: 220_000 },
+      { stockItemId: shop.soap, amount: 1_200_000 },
+      { stockItemId: shop.tissue, amount: 1_100_000 },
     ],
   })
-  await shop.seat(4)
+  await shop.api('PUT', `${shop.at}/takeaways/${randomUUID()}`, {
+    lines: [{ itemId: gift, optionIds: [], quantity: 4 }],
+  })
 
   const keeperPage = await (
     await browser.newContext({
@@ -103,20 +107,20 @@ test('kho', async ({ page, browser }) => {
   await keeperPage.getByRole('button', { name: 'Xuất', exact: true }).click()
   const form = keeperPage.getByRole('dialog')
   await form.getByRole('radio', { name: 'Hỏng' }).check()
-  await form.getByLabel('Số lượng Thịt bò').fill('0,4')
-  await form.getByLabel('Chụp ảnh hàng').setInputFiles('preview/anh-mon.jpg')
+  await form.getByLabel('Số lượng Hạt điều rang').fill('0,4')
+  await form.getByLabel('Chụp ảnh hàng').setInputFiles('preview/anh-hang.jpg')
   await expect(form.getByText('Chụp lại')).toBeVisible()
-  await form.getByLabel(/Ghi chú/).fill('Tủ mát mất điện')
+  await form.getByLabel(/Ghi chú/).fill('Bao bì rách, hàng ẩm')
   await shot(keeperPage, '7-4-xuat-kho', [
     form.getByRole('group', { name: 'Lý do' }),
-    form.getByRole('listitem').filter({ hasText: 'Thịt bò' }),
+    form.getByRole('listitem').filter({ hasText: 'Hạt điều rang' }),
     form.getByText('Chụp lại'),
     form.getByRole('button', { name: 'Xuất kho' }),
   ])
   await form.getByRole('button', { name: 'Xuất kho' }).click()
   await expect(form).toHaveCount(0)
   await paper('COUNT', [
-    [stock.noodle, 5_000],
+    [stock.paper, 5_000],
     [stock.beer, 20],
   ])
 
@@ -134,34 +138,34 @@ test('kho', async ({ page, browser }) => {
   await expect(page.getByText('Không có việc nào đang chờ')).toBeVisible()
 
   await page.goto(`/shops/${shop.id}/stock?view=movements`)
-  await expect(page.getByRole('cell', { name: 'Thịt bò' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Hạt điều rang' })).toBeVisible()
   await shot(page, '7-6-xuat-nhap', [
     page.getByLabel('Khoảng thời gian'),
     page.getByRole('columnheader', { name: 'Hao hụt' }),
     page.getByRole('columnheader', { name: 'Lệch đếm' }),
   ])
   await page.getByRole('button', { name: 'Tồn' }).click()
-  await page.getByRole('button', { name: /^Thịt bò/ }).click()
-  await expect(sheet.getByText('Tủ mát mất điện')).toBeVisible()
+  await page.getByRole('button', { name: /^Hạt điều rang/ }).click()
+  await expect(sheet.getByText('Bao bì rách, hàng ẩm')).toBeVisible()
   await shot(page, '7-7-the-kho', [sheet.getByRole('listitem').first()])
   await page.keyboard.press('Escape')
 
-  // Hai người bếp khai thêm, để có người mà so.
+  // Hai người kho khai thêm, để có người mà so.
   const lose = async (send: (path: string, body: unknown) => Promise<unknown>, grams: number) => {
     const id = randomUUID()
-    const lines = [{ stockItemId: stock.beef, quantity: grams }]
+    const lines = [{ stockItemId: stock.nuts, quantity: grams }]
     await send(`${shop.at}/stock-documents/${id}`, { kind: 'ISSUE', reason: 'SPOILED', lines })
     await shop.api('PUT', `${shop.at}/stock-documents/${id}/decision`, { approve: true })
   }
   for (const grams of [120, 160]) {
-    const cook = await newPerson('bep')
+    const helper = await newPerson('kho')
     const { code } = await shop.api<{ code: string }>('POST', '/invitations', {
-      email: cook.email,
-      role: 'KITCHEN',
+      email: helper.email,
+      role: 'WAREHOUSE',
       storeIds: [shop.store],
     })
-    await sendAs(cook, shop.id, 'POST', '/invitations/accept', { code })
-    await lose((path, body) => sendAs(cook, shop.id, 'PUT', path, body), grams)
+    await sendAs(helper, shop.id, 'POST', '/invitations/accept', { code })
+    await lose((path, body) => sendAs(helper, shop.id, 'PUT', path, body), grams)
   }
   for (const grams of [100, 150]) await lose((path, body) => keeper('PUT', path, body), grams)
   await page.reload()
@@ -190,34 +194,29 @@ test('chuyển kho', async ({ page, browser }) => {
   const second = randomUUID()
   await shop.api('PUT', `/stores/${second}`, { name: 'Chi nhánh 2' })
   await hire({ ...shop, store: second }, 'WAREHOUSE')
-  const stock = { beef: randomUUID(), beer: randomUUID() }
-  await shop.api('PUT', `/stock-items/${stock.beef}`, {
-    name: 'Thịt bò',
+  const stock = { nuts: randomUUID(), beer: shop.beer }
+  await shop.api('PUT', `/stock-items/${stock.nuts}`, {
+    name: 'Hạt điều rang',
     unit: 'g',
     lowAt: 2_000,
     active: true,
   })
-  await shop.api('PUT', `/stock-items/${stock.beer}`, {
-    name: 'Bia Hà Nội',
-    unit: 'lon',
-    lowAt: 24,
-    active: true,
-  })
+  await shop.setStock(stock.beer, { lowAt: 24 })
   await shop.api('PUT', `${shop.at}/stock-documents/${randomUUID()}`, {
     kind: 'RECEIPT',
     lines: [
-      { stockItemId: stock.beef, quantity: 12_000 },
+      { stockItemId: stock.nuts, quantity: 12_000 },
       { stockItemId: stock.beer, quantity: 96 },
     ],
   })
   await signIn(page, 'chu.quan', `/shops/${shop.id}/stock?store=${shop.store}`)
   await act(page, 'Chuyển kho')
-  await page.getByLabel('Số lượng Thịt bò').fill('5')
+  await page.getByLabel('Số lượng Hạt điều rang').fill('5')
   await page.getByLabel('Số lượng Bia Hà Nội').fill('48')
   const send = page.getByRole('button', { name: 'Chuyển đi', exact: true })
   await shot(page, '7-10-chuyen-di', [
     page.getByLabel('Chuyển đến'),
-    page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Thịt bò' }),
+    page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Hạt điều rang' }),
     send,
   ])
   await send.click()
@@ -233,11 +232,11 @@ test('chuyển kho', async ({ page, browser }) => {
   ).newPage()
   await signIn(keeper, 'thu.ngan', `/shops/${shop.id}/stock?view=transfers`)
   await keeper.getByRole('button', { name: 'Từ Chi nhánh 1' }).click()
-  await keeper.getByLabel('Số lượng Thịt bò').fill('4,8')
+  await keeper.getByLabel('Số lượng Hạt điều rang').fill('4,8')
   await keeper.getByLabel('Số lượng Bia Hà Nội').fill('48')
   const take = keeper.getByRole('button', { name: 'Nhận vào kho' })
   await shot(keeper, '7-11-nhan-hang-chuyen', [
-    keeper.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Thịt bò' }),
+    keeper.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Hạt điều rang' }),
     take,
   ])
   await take.click()
@@ -264,7 +263,7 @@ test('hạn dùng', async ({ page }) => {
     new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-CA', {
       timeZone: 'Asia/Ho_Chi_Minh',
     })
-  const stock = { milk: randomUUID(), beer: randomUUID() }
+  const stock = { milk: randomUUID(), beer: shop.beer }
   await shop.api('PUT', `/stock-items/${stock.milk}`, {
     name: 'Sữa tươi',
     unit: 'hộp',
@@ -272,13 +271,7 @@ test('hạn dùng', async ({ page }) => {
     active: true,
     tracksExpiry: true,
   })
-  await shop.api('PUT', `/stock-items/${stock.beer}`, {
-    name: 'Bia Hà Nội',
-    unit: 'lon',
-    lowAt: 24,
-    active: true,
-    tracksExpiry: true,
-  })
+  await shop.setStock(stock.beer, { lowAt: 24, tracksExpiry: true })
   const receive = (stockItemId: string, quantity: number, expiresOn: string, lot?: string) =>
     shop.api('PUT', `${shop.at}/stock-documents/${randomUUID()}`, {
       kind: 'RECEIPT',
@@ -328,31 +321,17 @@ test('hạn dùng', async ({ page }) => {
 
 test('hết theo kho', async ({ page }) => {
   const shop = await sampleShop()
-  const { items } = await shop.api<{ items: { id: string; name: string }[] }>('GET', '/menu')
-  const pho = items.find((i) => i.name === 'Phở bò')?.id
-  const beef = randomUUID()
-  await shop.api('PUT', `/stock-items/${beef}`, {
-    name: 'Thịt bò',
-    unit: 'g',
-    lowAt: 0,
-    active: true,
-  })
-  await shop.api('PUT', `/recipes/${pho}`, {
-    target: 'ITEM',
-    otherCost: 0,
-    lines: [{ stockItemId: beef, quantity: 100 }],
-  })
   await shop.api('PUT', `${shop.at}/stock-documents/${randomUUID()}`, {
     kind: 'RECEIPT',
-    lines: [{ stockItemId: beef, quantity: 60 }],
+    lines: [{ stockItemId: shop.soap, quantity: 1 }],
   })
   await shop.api('PUT', '/settings', {
     storeId: null,
     changes: [{ name: 'SOLD_OUT_BY_STOCK', value: 1 }],
   })
-  const { session } = await shop.seat(1)
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/tables/${session}?view=add-items`)
-  const tile = page.getByRole('button', { name: /Phở bò.*Kho báo hết/ })
+  const { orderId } = await shop.order(1)
+  await signIn(page, 'chu.quan', `/shops/${shop.id}/orders/${orderId}?view=add-items`)
+  const tile = page.getByRole('button', { name: /Nước rửa chén.*Kho báo hết/ })
   await expect(tile).toBeVisible()
   await shot(page, '7-15-kho-bao-het', [tile])
 })

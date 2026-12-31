@@ -14,23 +14,19 @@ import { CASH_KIND } from '@/features/cash/approvals-page'
 import { shiftRows } from '@/features/cash/shift-result'
 import { CONDITIONS, RETURN_REASONS } from '@/features/returns/labels'
 import { balance } from '@/features/returns/return-lines'
-import { discountName, surchargeName } from '@/features/selling/labels'
-import { QrCode } from '@/features/selling/qr-code'
+import { discountName, SURCHARGE } from '@/features/selling/labels'
 import { documentTitle } from '@/features/stock/documents'
+import { QrCode } from '@/features/web-orders/qr-code'
 import { channelOf } from '@/lib/channels'
-import { formatDateTime, formatDay, formatDigits, formatTime, formatVnd } from '@/lib/format'
+import { formatDateTime, formatDay, formatDigits, formatVnd } from '@/lib/format'
 import { pointsText } from '@/lib/points'
 import { formatQuantity } from '@/lib/quantity'
-import { say } from '@/lib/wording'
 import type { Values } from './layout'
 import { SlipBlock, SlipLayout, SlipRow, SlipSigns, SlipTitle } from './slip'
 
 /** Mọi số tiền dưới đây do máy chủ tính; ở đây chỉ trình bày (docs/specs/PRN-1, quy tắc 8). */
 
 const sold = (order: OrderView) => order.lines.filter((l) => l.status !== 'VOIDED')
-
-/** Món theo vé không tính tiền thì gộp một dòng; món có tùy chọn tính tiền vẫn in riêng. */
-const inTicket = (l: OrderView['lines'][number]) => l.listPrice != null && l.amount === 0
 
 function OrderFacts({ order }: { order: OrderView }) {
   return (
@@ -46,54 +42,41 @@ function OrderFacts({ order }: { order: OrderView }) {
 
 function Goods({ order }: { order: OrderView }) {
   const lines = sold(order)
-  const free = lines.filter(inTicket).reduce((sum, l) => sum + l.quantity, 0)
   return (
     <SlipBlock>
-      {lines
-        .filter((l) => !inTicket(l))
-        .map((l) => (
-          <SlipRow
-            key={l.id}
-            label={
-              <>
-                {l.quantity}× {l.name}
-                {l.giftId && ' (tặng)'}
-                {l.options.length > 0 && <span className="slip-small">{l.options.join(', ')}</span>}
-                {(l.quantity > 1 || order.priceGroup) && (
-                  <span className="slip-small">{formatVnd(l.rate ?? l.unitPrice)}</span>
-                )}
-              </>
-            }
-          >
-            {formatVnd(l.amount)}
-          </SlipRow>
-        ))}
-      {free > 0 && <SlipRow label={say(`Món theo vé: ${free} phần`)}>{formatVnd(0)}</SlipRow>}
+      {lines.map((l) => (
+        <SlipRow
+          key={l.id}
+          label={
+            <>
+              {l.quantity}× {l.name}
+              {l.giftId && ' (tặng)'}
+              {l.options.length > 0 && <span className="slip-small">{l.options.join(', ')}</span>}
+              {(l.quantity > 1 || order.priceGroup) && (
+                <span className="slip-small">{formatVnd(l.rate ?? l.unitPrice)}</span>
+              )}
+            </>
+          }
+        >
+          {formatVnd(l.amount)}
+        </SlipRow>
+      ))}
     </SlipBlock>
   )
 }
 
 function Sums({ order }: { order: OrderView }) {
   const discounts = order.discounts.filter((d) => !d.pending)
-  const extra =
-    discounts.length > 0 || order.serviceFee > 0 || order.surcharge > 0 || order.timeCharge > 0
+  const extra = discounts.length > 0 || order.surcharge > 0
   return (
     <SlipBlock>
-      {extra && <SlipRow label={say('Cộng món')}>{formatVnd(order.subtotal)}</SlipRow>}
+      {extra && <SlipRow label="Cộng hàng">{formatVnd(order.subtotal)}</SlipRow>}
       {discounts.map((d) => (
         <SlipRow key={d.id} label={discountName(order, d)}>
           −{formatVnd(d.value)}
         </SlipRow>
       ))}
-      {order.serviceFee > 0 && (
-        <SlipRow label={`Phí dịch vụ ${order.servicePercent}%`}>
-          {formatVnd(order.serviceFee)}
-        </SlipRow>
-      )}
-      {order.surcharge > 0 && (
-        <SlipRow label={surchargeName(order)}>{formatVnd(order.surcharge)}</SlipRow>
-      )}
-      {order.timeCharge > 0 && <SlipRow label="Tiền giờ">{formatVnd(order.timeCharge)}</SlipRow>}
+      {order.surcharge > 0 && <SlipRow label={SURCHARGE}>{formatVnd(order.surcharge)}</SlipRow>}
       <SlipRow label="Tổng" strong>
         {formatVnd(order.total)}
       </SlipRow>
@@ -183,7 +166,7 @@ export function BillSlip({ order, member, invoice }: BillProps) {
 type ReceiptProps = {
   order: OrderView
   member?: SlipMember | undefined
-  /** Phục vụ không xem được từng khoản thu; phiếu vẫn có tổng đã thu. */
+  /** Người bán hàng không xem được từng khoản thu; phiếu vẫn có tổng đã thu. */
   payments?: PaymentView[] | undefined
   machines?: TrackedItem[] | undefined
   invoice?: InvoiceLink | undefined
@@ -262,45 +245,6 @@ function Paid(props: { payment: PaymentView; order: OrderView; named: boolean })
           {formatVnd(p.change)}
         </SlipRow>
       )}
-    </>
-  )
-}
-
-export type KitchenItem = {
-  id: string
-  name: string
-  options: string[]
-  quantity: number
-  note?: string | null
-}
-
-type KitchenProps = {
-  label: string
-  sentAt: string
-  station?: string | undefined
-  lines: KitchenItem[]
-}
-
-/** Người nấu đọc từ xa: chữ lớn, không có giá, ghi chú không cắt. */
-export function KitchenSlip({ label, sentAt, station, lines }: KitchenProps) {
-  return (
-    <>
-      <SlipTitle detail={<p>Gọi lúc {formatTime(sentAt)}</p>}>
-        {label}
-        {station && <span className="slip-station">{station}</span>}
-      </SlipTitle>
-      <ul className="slip-kitchen">
-        {lines.map((l) => (
-          <li key={l.id}>
-            <span>{l.quantity}×</span>
-            <span>
-              {l.name}
-              {l.options.length > 0 && <span className="slip-options">{l.options.join(', ')}</span>}
-              {l.note && <strong className="slip-note">{l.note}</strong>}
-            </span>
-          </li>
-        ))}
-      </ul>
     </>
   )
 }

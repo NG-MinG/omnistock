@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { LayoutGrid, Plus, ScanBarcode, ShoppingBag } from 'lucide-react'
+import { Plus, ScanBarcode, ShoppingBag } from 'lucide-react'
 import type { MyTenant } from '@/api/generated/api'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -8,18 +8,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { servesFood } from '@/lib/wording'
 import { can } from './rights'
 import { useMyPages } from './rules'
 
 const WAYS = [
-  {
-    to: '/shops/$tenantId/tables',
-    page: '/shops/$tenantId/tables',
-    label: 'Khách ngồi bàn',
-    icon: LayoutGrid,
-    needs: 'TABLE',
-  },
   {
     to: '/shops/$tenantId/takeaway',
     page: '/shops/$tenantId/orders',
@@ -39,13 +31,7 @@ const WAYS = [
 /** Bắt đầu một đơn từ bất kỳ trang nào. Vai trò không bán hàng thì không có. */
 export function NewOrderMenu({ tenant, store }: { tenant: MyTenant; store: string | undefined }) {
   const pages = new Set<string>(useMyPages(store).map((p) => p.to))
-  // Bán lẻ bán ở quầy; khách đặt trước thì quầy cũng giữ lại được.
-  const ways = WAYS.filter(
-    (w) =>
-      can(tenant, w.needs) &&
-      pages.has(w.page) &&
-      (servesFood(tenant.trade) || w.page.endsWith('/counter')),
-  )
+  const ways = WAYS.filter((w) => can(tenant, w.needs) && pages.has(w.page))
   const [only, ...others] = ways
   if (!only) return null
   const search = store ? { store: store } : {}

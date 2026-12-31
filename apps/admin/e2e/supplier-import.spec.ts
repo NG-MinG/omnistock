@@ -69,7 +69,7 @@ test('quản lý nhập được danh sách nhưng không nhập được nợ c
   await page.getByRole('button', { name: 'Nhập từ Excel' }).click()
   await page.getByLabel('Dán bảng').fill(TABLE)
   await page.getByRole('button', { name: 'Xem trước' }).click()
-  await expect(page.getByText('Chỉ chủ quán ghi được nợ cũ')).toBeVisible()
+  await expect(page.getByText('Chỉ chủ cửa hàng ghi được nợ cũ')).toBeVisible()
   await page.getByRole('button', { name: 'Thêm 1 nhà cung cấp' }).click()
   await expect(page.getByRole('dialog').getByText('Đã thêm')).toBeVisible()
 })

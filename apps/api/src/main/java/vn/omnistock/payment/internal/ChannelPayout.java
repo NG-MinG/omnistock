@@ -17,7 +17,8 @@ import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.tenancy.TenantEntity;
 
 /**
- * Một lần quán ghi là sàn hoặc đơn vị giao hàng đã trả tiền. Ghi sai thì thêm bản ghi ngược dấu.
+ * Một lần cửa hàng ghi là sàn hoặc đơn vị giao hàng đã trả tiền. Ghi sai thì thêm bản ghi ngược
+ * dấu.
  */
 @Entity
 @Immutable
@@ -32,7 +33,7 @@ class ChannelPayout extends TenantEntity {
 
   private @Nullable UUID courierId;
 
-  /** Tổng các đơn theo sổ của quán; phần hơn số nhận được là phí họ giữ lại. */
+  /** Tổng các đơn theo sổ của cửa hàng; phần hơn số nhận được là phí họ giữ lại. */
   private long owed;
 
   private long received;

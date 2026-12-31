@@ -6,6 +6,7 @@ import {
   newTaxCode,
   openForSale,
   openShop,
+  openWebShop,
   signIn,
   test,
 } from './support'
@@ -13,7 +14,7 @@ import {
 test('đăng nhập xong về đúng trang, token không nằm trong bộ nhớ trình duyệt', async ({ page }) => {
   const shop = await openShop('Quán Phiên')
   await signIn(page, 'chu.quan', `/shops/${shop.id}/stores`)
-  await expect(page.getByRole('heading', { name: 'Cửa hàng' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Chi nhánh' })).toBeVisible()
   const stored = await page.evaluate(
     () => JSON.stringify(localStorage) + JSON.stringify(sessionStorage),
   )
@@ -22,7 +23,7 @@ test('đăng nhập xong về đúng trang, token không nằm trong bộ nhớ 
   await expectAccessible(page)
 
   await page.reload() // còn phiên Keycloak nên vào thẳng, không hỏi lại mật khẩu
-  await expect(page.getByRole('heading', { name: 'Cửa hàng' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Chi nhánh' })).toBeVisible()
 })
 
 test('đăng xuất ở một tab thì tab kia cũng ra, bấm Quay lại không thấy dữ liệu', async ({
@@ -74,7 +75,7 @@ test('vận hành mở quán, chủ quán nhận lời mời bằng liên kết'
   await expect(page.getByText('Nhập tên cửa hàng')).toBeVisible()
   await expect(page.getByLabel('Tên cửa hàng')).toBeFocused()
   await page.getByLabel('Tên cửa hàng').fill('Quán Mới Mở')
-  await page.getByRole('radio', { name: 'Quán ăn, nhà hàng' }).check()
+  await page.getByRole('radio', { name: 'Tạp hóa, siêu thị nhỏ' }).check()
   await page.getByLabel('Mã số thuế').fill(newTaxCode())
   await page.getByLabel('Email chủ cửa hàng').fill('chu.quan@omnistock.localhost')
   await page.getByLabel('Tên chi nhánh đầu tiên').fill('Chi nhánh 1')
@@ -89,8 +90,8 @@ test('vận hành mở quán, chủ quán nhận lời mời bằng liên kết'
   await owner.getByRole('button', { name: 'Nhận lời mời' }).click()
   await expect(owner.getByRole('button', { name: /Quán Mới Mở/ })).toBeVisible()
   await expect(owner.getByText('Chưa có đơn nào trong ngày này.')).toBeVisible()
-  await owner.getByRole('main').getByRole('link', { name: 'Nhập thực đơn' }).click()
-  await expect(owner.getByText('Thực đơn còn trống.')).toBeVisible()
+  await owner.getByRole('main').getByRole('link', { name: 'Nhập hàng hóa' }).click()
+  await expect(owner.getByText(/^Chưa có mặt hàng nào/)).toBeVisible()
 })
 
 test('vận hành tạm khóa quán: nhân viên và khách bị chặn ngay, mở lại thì làm tiếp', async ({
@@ -99,14 +100,10 @@ test('vận hành tạm khóa quán: nhân viên và khách bị chặn ngay, m�
 }) => {
   const name = `Quán Tranh Chấp ${crypto.randomUUID().slice(0, 8)}`
   const shop = await openForSale(name)
-  const { code } = await shop.api<{ code: string }>(
-    'PUT',
-    `${shop.at}/tables/${shop.table}/qr-code`,
-    {},
-  )
+  const { code } = await openWebShop(shop)
   const owner = await (await browser.newContext()).newPage()
-  await signIn(owner, 'chu.quan', `/shops/${shop.id}/tables`)
-  await expect(owner.getByRole('button', { name: /^Bàn 1/ })).toBeVisible()
+  await signIn(owner, 'chu.quan', `/shops/${shop.id}/orders`)
+  await expect(owner.getByText('Không có đơn nào đang bán.')).toBeVisible()
 
   await signIn(page, 'van.hanh', '/platform')
   await page.getByLabel('Tên, mã số thuế').fill(name.toUpperCase())
@@ -122,19 +119,21 @@ test('vận hành tạm khóa quán: nhân viên và khách bị chặn ngay, m�
   await expectNoSidewaysScroll(page)
 
   await owner.reload()
-  await expect(owner.getByText('Quán đang tạm khóa')).toBeVisible()
+  await expect(owner.getByText('Cửa hàng đang tạm khóa')).toBeVisible()
   await expect(owner.getByText('Hai người cùng nhận')).toHaveCount(0)
   await expectAccessible(owner)
   const guest = await (await browser.newContext()).newPage()
-  await guest.goto(`http://localhost:5174/#${code}`)
-  await expect(guest.getByRole('heading', { name: 'Mã này không dùng được nữa' })).toBeVisible()
+  await guest.goto(`http://localhost:5174/#shop=${code}`)
+  await expect(
+    guest.getByRole('heading', { name: 'Đường dẫn này không dùng được nữa' }),
+  ).toBeVisible()
   await guest.context().close()
 
   await act(page, 'Mở lại', `Việc với ${name}`)
   await page.getByLabel('Lý do').fill('Đã xem giấy tờ gốc')
   await page.getByRole('button', { name: 'Mở lại cửa hàng' }).click()
   await expect(page.getByText('Đang khóa')).toHaveCount(0)
-  await owner.goto(`/shops/${shop.id}/tables`)
-  await expect(owner.getByRole('button', { name: /^Bàn 1/ })).toBeVisible()
+  await owner.goto(`/shops/${shop.id}/orders`)
+  await expect(owner.getByText('Không có đơn nào đang bán.')).toBeVisible()
   await owner.context().close()
 })

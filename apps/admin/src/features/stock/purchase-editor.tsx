@@ -14,7 +14,6 @@ import { Problem } from '@/components/problem'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { useSaving } from '@/lib/use-saving'
-import { say } from '@/lib/wording'
 import { QuantityList, useQuantityList } from './quantity-list'
 
 type Props = {
@@ -39,7 +38,7 @@ export function PurchaseEditor({ store, suppliers, stock, onClose }: Props) {
     if (!supplierId) return 'Chọn nhà cung cấp'
     const { lines, wrong } = list.read()
     if (wrong.length > 0) return `Xem lại số lượng: ${wrong.join(', ')}`
-    if (lines.length === 0) return say('Nhập số lượng ít nhất một nguyên liệu')
+    if (lines.length === 0) return 'Nhập số lượng ít nhất một vật tư'
     await putPurchaseOrder(store.id, id, {
       supplierId,
       note: note.trim() || null,

@@ -34,12 +34,11 @@ const ORDER = [
 type Field = (typeof ORDER)[number]
 const HEADINGS: Record<string, Field> = {
   nhóm: 'group',
-  'nhóm món': 'group',
+  'nhóm hàng': 'group',
   'danh mục': 'group',
   tên: 'name',
-  'tên món': 'name',
   'tên hàng': 'name',
-  món: 'name',
+  hàng: 'name',
   giá: 'price',
   'giá bán': 'price',
   'đơn giá': 'price',
@@ -88,13 +87,13 @@ export type NewItem = {
   name: string
   price: number
   description: string
-  goods: Goods | null
+  goods: Goods
   /** Có thì giá là giá một kg, mét, lít. */
   measure?: Measure
 }
 export type Plan = {
   items: NewItem[]
-  /** Nhóm chưa có trong thực đơn, theo thứ tự xuất hiện. */
+  /** Nhóm chưa có, theo thứ tự xuất hiện. */
   newGroups: string[]
   skipped: Left[]
   wrong: Left[]
@@ -115,7 +114,7 @@ export function priceOf(text: string): number | null {
   return amount <= MAX_PRICE ? amount : null
 }
 
-/** "10: 45000; 50: 42k" -> các mức giá sỉ, hoặc lý do không nhận. Quy tắc như phiếu sửa món. */
+/** "10: 45000; 50: 42k" -> các mức giá sỉ, hoặc lý do không nhận. Quy tắc như phiếu sửa hàng. */
 function tiersOf(text: string, price: number): Tier[] | string {
   const tiers: Tier[] = []
   for (const part of text.split(/[;|]/).filter((p) => p.trim())) {
@@ -136,11 +135,11 @@ function tiersOf(text: string, price: number): Tier[] | string {
   return tiers
 }
 
-type Sold = { goods: Goods | null; measure?: Measure }
+type Sold = { goods: Goods; measure?: Measure }
 type Cells = Record<'unit' | 'barcode' | 'kind' | 'tiers' | 'warranty', string>
 
-/** Bán kiểu gì: món nấu, hàng, dịch vụ hay theo cân. Trả lý do nếu các ô không khớp nhau. */
-function soldAs(cells: Cells, price: number, retail: boolean): Sold | string {
+/** Bán kiểu gì: hàng, dịch vụ hay theo cân. Trả lý do nếu các ô không khớp nhau. */
+function soldAs(cells: Cells, price: number): Sold | string {
   const kind = cells.kind ? KINDS[sameKey(cells.kind)] : undefined
   if (cells.kind && !kind) {
     return `Không hiểu kiểu bán “${short(cells.kind)}”. Để trống, hoặc ghi: dịch vụ, cân`
@@ -152,15 +151,7 @@ function soldAs(cells: Cells, price: number, retail: boolean): Sold | string {
     if (cells.tiers || cells.warranty) return 'Hàng bán theo cân không có giá sỉ, bảo hành'
     return { goods: { unit: MEASURES[measure].unit, barcodes }, measure }
   }
-  const unit = cells.unit || (kind === 'service' ? 'lần' : retail ? 'cái' : '')
-  if (!unit) {
-    const missing = cells.barcode
-      ? 'mã vạch'
-      : cells.tiers
-        ? 'giá sỉ'
-        : cells.warranty && 'bảo hành'
-    return missing ? `Hàng có ${missing} cần thêm Đơn vị` : { goods: null }
-  }
+  const unit = cells.unit || (kind === 'service' ? 'lần' : 'cái')
   const tiers = tiersOf(cells.tiers, price)
   if (typeof tiers === 'string') return tiers
   const months = /^(\d{1,3})( tháng)?$/i.exec(cells.warranty)?.[1]
@@ -179,14 +170,14 @@ function soldAs(cells: Cells, price: number, retail: boolean): Sold | string {
   }
 }
 
-/** Đọc bảng và so với thực đơn đang có. Trả một câu nếu cả bảng không dùng được. */
-export function planOf(text: string, menu: Menu, retail = false): Plan | string {
+/** Đọc bảng và so với hàng đang có. Trả một câu nếu cả bảng không dùng được. */
+export function planOf(text: string, menu: Menu): Plan | string {
   const table = tableOf(text, {
     headings: HEADINGS,
     order: ORDER,
     labels: COLUMNS,
     required: ['group', 'name', 'price'],
-    things: 'món',
+    things: 'hàng',
   })
   if (typeof table === 'string') return table
   const { fields, body } = table
@@ -240,7 +231,6 @@ export function planOf(text: string, menu: Menu, retail = false): Plan | string 
           warranty: at('warranty'),
         },
         price,
-        retail,
       )
       if (typeof sold === 'string') {
         wrong(sold)
@@ -267,13 +257,6 @@ export function planOf(text: string, menu: Menu, retail = false): Plan | string 
 }
 
 export const SAMPLE = [
-  [...COLUMNS],
-  ['Món chính', 'Phở bò', '50000', 'Bò tái, nạm', '', ''],
-  ['Món chính', 'Bún chả', '45000', '', '', ''],
-  ['Cà phê', 'Cà phê sữa đá', '25000', '', '', ''],
-  ['Đồ uống', 'Nước suối', '10000', '', 'chai', '', '', '24: 8000', ''],
-]
-export const RETAIL_SAMPLE = [
   [...COLUMNS],
   ['Áo', 'Áo thun trắng cỡ M', '159000', 'Cotton', 'cái', '8938505970012', '', '', ''],
   ['Phụ kiện', 'Tất cổ ngắn', '25000', '', 'đôi', '', '', '10: 22000; 50: 20000', ''],

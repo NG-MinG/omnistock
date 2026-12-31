@@ -18,9 +18,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import vn.omnistock.tenancy.PublicCode;
 
 /**
- * Chặn một tài khoản hay một quán gọi dồn dập làm chậm mọi quán khác. Đứng trước khi chạm database.
- * Khách quét QR được đếm ở {@link GuestAccessFilter}; người chưa đăng nhập khác do Traefik giới
- * hạn.
+ * Chặn một tài khoản hay một cửa hàng gọi dồn dập làm chậm mọi cửa hàng khác. Đứng trước khi chạm
+ * database. Khách quét QR được đếm ở {@link GuestAccessFilter}; người chưa đăng nhập khác do
+ * Traefik giới hạn.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -41,7 +41,7 @@ class RequestLimitFilter extends OncePerRequestFilter {
     if (SecurityContextHolder.getContext().getAuthentication()
         instanceof JwtAuthenticationToken authentication) {
       var user = authentication.getName();
-      // Đoán mã mời là việc duy nhất dò được mà không cần thuộc quán nào.
+      // Đoán mã mời là việc duy nhất dò được mà không cần thuộc cửa hàng nào.
       boolean accepting = request.getRequestURI().equals("/api/v1/invitations/accept");
       if (!limits.allow("user:" + user, properties.userPerMinute())
           || (accepting && !limits.allow("accept:" + user, properties.acceptPerMinute()))) {
@@ -52,12 +52,14 @@ class RequestLimitFilter extends OncePerRequestFilter {
     chain.doFilter(request, response);
   }
 
-  /** Gọi sau khi đã biết người này thuộc quán, để người ngoài không dùng hết phần của quán. */
+  /**
+   * Gọi sau khi đã biết người này thuộc cửa hàng, để người ngoài không dùng hết phần của cửa hàng.
+   */
   boolean allowTenant(UUID tenantId, HttpServletResponse response) throws IOException {
     if (limits.allow("tenant:" + tenantId, properties.tenantPerMinute())) {
       return true;
     }
-    refuse(response, "quán", tenantId);
+    refuse(response, "cửa hàng", tenantId);
     return false;
   }
 
@@ -75,11 +77,6 @@ class RequestLimitFilter extends OncePerRequestFilter {
     }
     refuse(response, "người gửi", "đăng ký thí điểm");
     return false;
-  }
-
-  boolean allowTable(PublicCode code, HttpServletResponse response) throws IOException {
-    return allowGuest(
-        "table:" + code.text(), properties.tablePerMinute(), code.tenantId(), response);
   }
 
   boolean allowBill(PublicCode code, HttpServletResponse response) throws IOException {
@@ -102,7 +99,7 @@ class RequestLimitFilter extends OncePerRequestFilter {
     if (limits.allow(key, perMinute)) {
       return true;
     }
-    refuse(response, "khách của quán", tenant); // không ghi mã bàn hay địa chỉ vào log
+    refuse(response, "khách của cửa hàng", tenant); // không ghi mã hay địa chỉ vào log
     return false;
   }
 

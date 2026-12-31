@@ -2,11 +2,8 @@ package vn.omnistock.catalog.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -52,19 +49,12 @@ class RunningSchedulesTest {
 
   /** AC14. */
   @Test
-  void oneFixedPriceNeverRaisesAnItemButSetsTheHourlyRate() {
+  void oneFixedPriceNeverRaisesAnItem() {
     var flat = schedule("Đồng giá", 0).fixed(29_000).build();
     assertThat(RunningSchedules.itemPrice(45_000, flat)).isEqualTo(29_000);
     assertThat(RunningSchedules.itemPrice(15_000, flat)).isEqualTo(15_000);
     assertThat(RunningSchedules.itemPrice(0, flat)).isZero();
     assertThat(price(List.of(flat))).isEqualTo("Đồng giá 29000");
-
-    var evening = schedule("Tối", 0).fixed(99_000).clock("18:00", "22:00").build();
-    assertThat(rates(at(21, 12, 0), 1, evening))
-        .containsExactly("21 12:00 60000", "21 18:00 99000", "21 22:00 60000");
-    var hourly = new RunningSchedules(List.of(flat), STORE, MONDAY_NOON);
-    assertThat(hourly.hourly(60_000)).isEqualTo(29_000);
-    assertThat(hourly.hourly(0)).as("bàn không tính giờ").isZero();
   }
 
   @Test
@@ -138,49 +128,6 @@ class RunningSchedulesTest {
 
   private static Draft schedule(String name, int percent) {
     return new Draft(name, percent);
-  }
-
-  /** AC1, AC3, AC5 của docs/specs/DIN-6. */
-  @Test
-  void hourlyRatesChangeAtTheMinuteTheScheduleTurns() {
-    var evening = schedule("Tối", 50).clock("18:00", "02:00").days(1, 2).build();
-    assertThat(rates(at(21, 17, 0), 2, evening))
-        .as("thứ Hai, thứ Ba; khung giờ qua đêm thuộc ngày bắt đầu")
-        .containsExactly(
-            "21 17:00 60000",
-            "21 18:00 90000",
-            "22 02:00 60000",
-            "22 18:00 90000",
-            "23 02:00 60000");
-    assertThat(rates(at(21, 19, 30), 1, evening))
-        .containsExactly("21 19:30 90000", "22 02:00 60000", "22 18:00 90000", "22 19:30 60000");
-  }
-
-  @Test
-  void hourlyRatesFollowDatesPriorityAndStore() {
-    var everyDay = schedule("Cả ngày", -50).build();
-    var holiday = schedule("Lễ", 100).dates(22, 22).build();
-    assertThat(rates(at(21, 12, 0), 2, everyDay, holiday))
-        .containsExactly("21 12:00 30000", "22 00:00 120000", "23 00:00 30000", "23 12:00 60000");
-    assertThat(rates(at(21, 12, 0), 2, schedule("Nơi khác", 10).at(UUID.randomUUID()).build()))
-        .isEmpty();
-    assertThat(rates(at(21, 12, 0), 2, schedule("Đã tắt", 10).off().build())).isEmpty();
-    assertThat(rates(at(21, 12, 0), 2)).isEmpty();
-  }
-
-  private static List<String> rates(LocalDateTime from, int days, PriceScheduleView... all) {
-    return ScheduledTimePricing.rates(
-            List.of(all), STORE, 60_000, instant(from), instant(from.plusDays(days)))
-        .stream()
-        .map(r ->
-            DateTimeFormatter.ofPattern("dd HH:mm").withZone(ZoneOffset.ofHours(7)).format(r.at())
-                + " "
-                + r.hourlyRate())
-        .toList();
-  }
-
-  private static Instant instant(LocalDateTime time) {
-    return time.toInstant(ZoneOffset.ofHours(7));
   }
 
   private static final class Draft {
@@ -267,7 +214,6 @@ class RunningSchedulesTest {
           to,
           days,
           online,
-          false,
           active,
           0);
     }

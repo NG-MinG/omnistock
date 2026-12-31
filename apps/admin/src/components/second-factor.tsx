@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button'
-import { say } from '@/lib/wording'
 import { confirmSecondFactor } from '@/session/session'
 
 /** Hiện khi API đòi lớp thứ hai (TEN-1 AC8). returnTo: nơi quay về, mặc định là trang đang mở. */
@@ -7,9 +6,8 @@ export function SecondFactorNotice({ returnTo }: { returnTo?: string }) {
   return (
     <div className="flex flex-col items-start gap-4">
       <p className="text-muted-foreground">
-        {say(
-          'Chủ quán và người vận hành đăng nhập bằng mật khẩu kèm mã trên điện thoại. Có người biết mật khẩu của bạn thì họ vẫn không vào được quán.',
-        )}
+        Chủ cửa hàng và người vận hành đăng nhập bằng mật khẩu kèm mã trên điện thoại. Có người biết
+        mật khẩu của bạn thì họ vẫn không vào được cửa hàng.
       </p>
       <ol className="flex list-decimal flex-col gap-2 pl-5">
         <li>Cài ứng dụng Google Authenticator hoặc Microsoft Authenticator trên điện thoại.</li>

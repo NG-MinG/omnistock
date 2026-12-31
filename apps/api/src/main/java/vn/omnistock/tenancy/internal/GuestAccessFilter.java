@@ -23,24 +23,30 @@ import vn.omnistock.tenancy.PublicCode;
 import vn.omnistock.tenancy.TenantContext;
 
 /**
- * Cửa vào duy nhất của khách không đăng nhập (docs/specs/DIN-2). Mã bàn chỉ mở phạm vi một quán;
- * module nhận request vẫn phải tự tìm bàn theo mã trước khi trả bất cứ gì.
+ * Cửa vào duy nhất của khách không đăng nhập (docs/specs/ORD-3). Mã chỉ mở phạm vi một cửa hàng;
+ * module nhận request vẫn phải tự tìm theo mã trước khi trả bất cứ gì.
  */
 @RequiredArgsConstructor
 class GuestAccessFilter extends OncePerRequestFilter {
   static final String PUBLIC_PATH = "/api/v1/public/";
 
   /**
-   * Ảnh món (docs/specs/CAT-4): không cần mã bàn và không mở phạm vi quán. Lọt nhầm đường khác vào
-   * đây cũng không sao, vì thiếu {@link Guest} thì controller từ chối.
+   * Ảnh mặt hàng (docs/specs/CAT-4): không cần mã và không mở phạm vi cửa hàng. Lọt nhầm đường khác
+   * vào đây cũng không sao, vì thiếu {@link Guest} thì controller từ chối.
    */
   private static final String PHOTOS = PUBLIC_PATH + "photos/";
 
-  /** Đăng ký chạy thí điểm (docs/specs/LND-1): người gửi chưa thuộc quán nào. */
+  /** Đăng ký chạy thí điểm (docs/specs/LND-1): người gửi chưa thuộc cửa hàng nào. */
   private static final String PILOT = PUBLIC_PATH + "pilot-requests/";
 
   /** Trang đặt hàng (docs/specs/ORD-3): một mã cho mọi khách nên không đếm theo mã. */
   private static final String SHOP = PUBLIC_PATH + "shop";
+
+  /**
+   * Thẻ xem trước khi dán đường dẫn lên Facebook, Zalo (docs/specs/CHN-9). Máy của họ không gửi
+   * header nào nên mã nằm trên đường dẫn; chỉ đọc, và chỉ trả thứ ai mở trang cũng thấy.
+   */
+  private static final String SHARE = PUBLIC_PATH + "share/";
 
   /** Khách tự điền thông tin hóa đơn (docs/specs/EIN-1): mã nằm trên phiếu của một bill. */
   private static final String BILL = PUBLIC_PATH + "invoice";
@@ -49,6 +55,10 @@ class GuestAccessFilter extends OncePerRequestFilter {
   private static final Set<String> MAPS = Set.of(SHOP + "/places", SHOP + "/delivery-quotes");
 
   static final String GUEST = Guest.class.getName();
+
+  /** Không trùng băm nào, nên không thấy đơn của ai. */
+  private static final String NO_DEVICE = "";
+
   private static final Pattern DEVICE_KEY = Pattern.compile("[A-Za-z0-9_-]{22,64}");
 
   private final TenantRepository tenants;
@@ -79,16 +89,23 @@ class GuestAccessFilter extends OncePerRequestFilter {
     if (!limits.allowAddress(request.getRemoteAddr(), response)) {
       return;
     }
+    if (request.getRequestURI().startsWith(SHARE)) {
+      share(request, response, chain);
+      return;
+    }
     boolean atShop = request.getRequestURI().startsWith(SHOP);
     boolean atBill = request.getRequestURI().startsWith(BILL);
-    var code = code(request, atShop ? "X-Shop-Code" : atBill ? "X-Bill-Code" : "X-Table-Code");
+    if (!atShop && !atBill) {
+      errors.resolveException(request, response, null, BusinessException.notFound());
+      return;
+    }
+    var code = code(request, atShop ? "X-Shop-Code" : "X-Bill-Code");
     var key = request.getHeader("X-Guest-Key");
     if (code == null || key == null || !DEVICE_KEY.matcher(key).matches()) {
       refuse(request, response);
       return;
     }
-    if (!atShop
-        && !(atBill ? limits.allowBill(code, response) : limits.allowTable(code, response))) {
+    if (atBill && !limits.allowBill(code, response)) {
       return;
     }
     var phone = sha256(key);
@@ -119,6 +136,37 @@ class GuestAccessFilter extends OncePerRequestFilter {
     }
   }
 
+  /** Không mở được thì đưa sang trang đặt hàng, ở đó có câu báo cho người đọc. */
+  private void share(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      throws ServletException, IOException {
+    var text = request.getRequestURI().substring(SHARE.length());
+    var code = PublicCode.parse(text).orElse(null);
+    if (code == null) {
+      response.setStatus(HttpServletResponse.SC_FOUND);
+      response.setHeader("Location", "/");
+      return;
+    }
+    try {
+      TenantContext.callAs(
+          code.tenantId(),
+          dayClosesAt(code.tenantId()),
+          () -> {
+            if (!tenants.isOpenToGuests(code.tenantId())) {
+              response.setStatus(HttpServletResponse.SC_FOUND);
+              response.setHeader("Location", "/#shop=" + code.text());
+            } else if (limits.allowGuests(code.tenantId(), response)) {
+              request.setAttribute(GUEST, new Guest(code.secret(), NO_DEVICE));
+              chain.doFilter(request, response);
+            }
+            return null;
+          });
+    } catch (ServletException | IOException | RuntimeException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new ServletException(e);
+    }
+  }
+
   private int dayClosesAt(UUID tenantId) {
     return TenantContext.<Optional<Integer>, RuntimeException>callAs(
             tenantId, () -> tenants.findDayClosesAt(tenantId))
@@ -133,9 +181,7 @@ class GuestAccessFilter extends OncePerRequestFilter {
         null,
         path.startsWith(SHOP)
             ? BusinessException.unknownShopCode()
-            : path.startsWith(BILL)
-                ? BusinessException.unknownBillCode()
-                : BusinessException.unknownTableCode());
+            : BusinessException.unknownBillCode());
   }
 
   private static @Nullable PublicCode code(HttpServletRequest request, String header) {

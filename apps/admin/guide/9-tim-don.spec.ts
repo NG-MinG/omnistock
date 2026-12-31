@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { expect, hire, scan, signIn, test } from '../e2e/support'
 import { sampleShop, shot } from './shots'
 
-test('khách mất bill: tìm đơn theo món', async ({ page }) => {
+test('khách mất bill: tìm đơn theo hàng', async ({ page }) => {
   const shop = await sampleShop()
   const retail = randomUUID()
   await shop.api('PUT', `/menu/categories/${retail}`, {
-    name: 'Hàng bán lẻ',
+    name: 'Hàng khác',
     position: 3,
     active: true,
   })
@@ -28,7 +28,7 @@ test('khách mất bill: tìm đơn theo món', async ({ page }) => {
     })
     return id
   }
-  const medium = await goods('Áo thun Quán Bà Lan (Đen, M)', 150_000, '8930000000109')
+  const medium = await goods('Áo thun cổ tròn (Đen, M)', 150_000, '8930000000109')
   const cookies = await goods('Bánh quy bơ', 45_000, '8930000000024')
   const sell = async (amount: number, ...lines: [string, number][]) => {
     const order = randomUUID()
@@ -46,13 +46,13 @@ test('khách mất bill: tìm đơn theo món', async ({ page }) => {
   await sell(345_000, [medium, 2], [cookies, 1])
 
   await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders`)
-  await page.getByRole('button', { name: 'Tìm theo món' }).click()
+  await page.getByRole('button', { name: 'Tìm theo hàng' }).click()
   await scan(page, '8930000000109')
   const back = page.getByRole('link', { name: 'Đổi, trả Quầy 3' })
   await expect(back).toBeVisible()
   await shot(page, '9-5-tim-theo-mon', [
-    page.getByRole('button', { name: 'Tìm theo món' }),
-    page.getByLabel('Tên món, mã vạch'),
+    page.getByRole('button', { name: 'Tìm theo hàng' }),
+    page.getByLabel('Tên hàng, mã vạch'),
     page.getByRole('combobox', { name: 'Khoảng ngày' }),
     page.getByRole('link', { name: 'Quầy 3', exact: true }),
     back,

@@ -8,61 +8,37 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.catalog.GuestMenu;
 import vn.omnistock.catalog.Measure;
 import vn.omnistock.catalog.MenuQuotes.QuotedPart;
 import vn.omnistock.catalog.SalesChannel;
 
-/** Thực đơn để bán tại một cửa hàng: giá đang áp dụng, bỏ món ngừng bán, đánh dấu món hết. */
+/**
+ * Danh sách hàng để bán tại một cửa hàng: giá đang áp dụng, bỏ mặt hàng ngừng bán, đánh dấu mặt
+ * hàng hết.
+ */
 record StoreMenu(
-    List<Category> categories,
-    List<OptionGroup> optionGroups,
-    List<Product> products,
-    List<BuffetOffer> buffets) {
-  /**
-   * Loại vé đang bán; {@code ticketIds} là các món vé, giá đọc ở món (docs/specs/DIN-9). {@code
-   * minutes} trống là không giới hạn giờ.
-   */
-  record BuffetOffer(
-      UUID id,
-      String name,
-      @Nullable Integer minutes,
-      int lastOrderMinutes,
-      List<UUID> categoryIds,
-      List<UUID> ticketIds) {}
-
-  /**
-   * {@code serving}: đang trong giờ bán. Chỉ chặn khách tự gọi, nhân viên vẫn bán được. {@code
-   * ticketOnly}: chỉ gọi được ở bàn có vé kèm nhóm này. {@code tickets}: nhóm chứa vé, không gọi
-   * như món được.
-   */
+    List<Category> categories, List<OptionGroup> optionGroups, List<Product> products) {
+  /** {@code serving}: đang trong giờ bán. Chỉ chặn khách tự gọi, nhân viên vẫn bán được. */
   record Category(
-      UUID id,
-      String name,
-      Menu.@Nullable Hours hours,
-      boolean serving,
-      boolean ticketOnly,
-      boolean tickets,
-      List<Item> items) {}
+      UUID id, String name, Menu.@Nullable Hours hours, boolean serving, List<Item> items) {}
 
   /**
-   * {@code price} là giá phải bán tại quán lúc này; {@code usualPrice} là giá khi không có lịch nào
-   * chạy, {@code schedule} là tên lịch đang đổi giá (docs/specs/CAT-8). {@code soldOutByOptions}:
-   * hết vì một nhóm bắt buộc không còn đủ tùy chọn. {@code soldOutPart}: hết vì món này trong combo
-   * đã hết. Cả hai trường hợp, bấm "còn hàng" ở món không có tác dụng. {@code shortOfStock}: sổ kho
-   * không đủ cho một phần, chỉ chặn khách tự gọi (docs/specs/INV-9). {@code service}: không có gì
-   * để trả về kho (docs/specs/CAT-9). {@code notSoldOn}: các kênh không bán món này ở cửa hàng này
-   * (docs/specs/CHN-0). {@code lacksOptionsOn}: các kênh không bán đủ tùy chọn cho một nhóm bắt
-   * buộc, nên món cũng không bán được ở đó. {@code measure}: giá là cho một kg, mét, lít
-   * (docs/specs/CAT-12).
+   * {@code price} là giá phải bán tại cửa hàng lúc này; {@code usualPrice} là giá khi không có lịch
+   * nào chạy, {@code schedule} là tên lịch đang đổi giá (docs/specs/CAT-8). {@code
+   * soldOutByOptions}: hết vì một nhóm bắt buộc không còn đủ tùy chọn. {@code soldOutPart}: hết vì
+   * mặt hàng này trong combo đã hết. Cả hai trường hợp, bấm "còn hàng" ở mặt hàng không có tác
+   * dụng. {@code shortOfStock}: sổ kho không đủ cho một phần, chỉ chặn khách tự gọi
+   * (docs/specs/INV-9). {@code service}: không có gì để trả về kho (docs/specs/CAT-9). {@code
+   * notSoldOn}: các kênh không bán mặt hàng này ở cửa hàng này (docs/specs/CHN-0). {@code
+   * lacksOptionsOn}: các kênh không bán đủ tùy chọn cho một nhóm bắt buộc, nên mặt hàng cũng không
+   * bán được ở đó. {@code measure}: giá là cho một kg, mét, lít (docs/specs/CAT-12).
    */
   record Item(
       UUID id,
@@ -80,16 +56,13 @@ record StoreMenu(
       boolean soldOutByOptions,
       @Nullable String soldOutPart,
       boolean shortOfStock,
-      boolean needsKitchen,
       boolean service,
       List<UUID> optionGroupIds,
       @Nullable UUID photoId,
       Menu.@Nullable Goods goods,
       @Nullable UUID productId,
       List<QuotedPart> parts,
-      @Nullable String station,
       @Nullable Measure measure) {
-    /** Không bán tại quán thì khách quét QR cũng không gọi được. */
     boolean soldOn(SalesChannel channel) {
       return sold(channel, notSoldOn) && !lacksOptionsOn.contains(channel);
     }
@@ -102,10 +75,10 @@ record StoreMenu(
     }
   }
 
-  /** Chỉ các kênh bán khác giá tại quán. {@code schedule}: lịch đang đổi giá ở kênh đó. */
+  /** Chỉ các kênh bán khác giá tại cửa hàng. {@code schedule}: lịch đang đổi giá ở kênh đó. */
   record PriceOn(SalesChannel channel, long price, @Nullable String schedule) {}
 
-  /** Để gom các biến thể thành một ô. {@code variants} theo thứ tự chủ quán đặt. */
+  /** Để gom các biến thể thành một ô. {@code variants} theo thứ tự chủ cửa hàng đặt. */
   record Product(
       UUID id, String name, @Nullable UUID photoId, List<String> axes, List<Variant> variants) {}
 
@@ -137,8 +110,7 @@ record StoreMenu(
   }
 
   private static boolean sold(SalesChannel channel, List<SalesChannel> notSoldOn) {
-    return !notSoldOn.contains(channel)
-        && (channel != SalesChannel.QR || !notSoldOn.contains(SalesChannel.DIRECT));
+    return !notSoldOn.contains(channel);
   }
 
   private static Set<UUID> optionsThat(List<StoreOption> all, Predicate<StoreOption> state) {
@@ -153,8 +125,6 @@ record StoreMenu(
       List<StoreOption> storeOptions,
       Set<UUID> shortages,
       RunningSchedules schedules,
-      List<BuffetPlan> plans,
-      List<BuffetTicket> tickets,
       LocalDateTime now) {
     var overrides =
         storeItems.stream().collect(Collectors.toMap(StoreItem::itemId, Function.identity()));
@@ -182,7 +152,7 @@ record StoreMenu(
                                 shortages.contains(o.id())))
                         .toList()))
             .toList();
-    // Khách không thể chọn đủ một nhóm bắt buộc thì món đó coi như hết.
+    // Khách không thể chọn đủ một nhóm bắt buộc thì mặt hàng đó coi như hết.
     var unavailable = groupsLacking(groups, o -> !o.soldOut());
     var shortOfStock = new HashSet<>(shortages);
     shortOfStock.addAll(groupsLacking(groups, Option::guestsMayPick));
@@ -204,7 +174,6 @@ record StoreMenu(
         .forEach((category, items) ->
             itemsByCategory.put(
                 category, items.stream().map(i -> forSale(i, shelf, notSoldOn, lacking)).toList()));
-    var ticketShelves = tickets.stream().map(BuffetTicket::planId).collect(Collectors.toSet());
     var categories =
         menu.categories().stream()
             .filter(c -> c.active() && itemsByCategory.containsKey(c.id()))
@@ -214,25 +183,9 @@ record StoreMenu(
                     c.name(),
                     c.hours(),
                     c.hours() == null || c.hours().contains(now),
-                    Boolean.TRUE.equals(c.ticketOnly()),
-                    ticketShelves.contains(c.id()),
                     itemsByCategory.getOrDefault(c.id(), List.of())))
             .toList();
-    var buffets =
-        plans.stream()
-            .map(p ->
-                new BuffetOffer(
-                    p.id(),
-                    p.name(),
-                    p.minutes(),
-                    p.lastOrderMinutes(),
-                    p.categoryIds(),
-                    itemsByCategory.getOrDefault(p.id(), List.of()).stream()
-                        .map(Item::id)
-                        .toList()))
-            .filter(b -> !b.ticketIds().isEmpty())
-            .toList();
-    return new StoreMenu(categories, groups, products, buffets);
+    return new StoreMenu(categories, groups, products);
   }
 
   private static Set<UUID> groupsLacking(List<OptionGroup> groups, Predicate<Option> usable) {
@@ -254,16 +207,15 @@ record StoreMenu(
             .toList());
   }
 
-  /** Tình trạng từng món ở cửa hàng này, để combo suy ra từ các món bên trong. */
+  /** Tình trạng từng mặt hàng ở cửa hàng này, để combo suy ra từ các mặt hàng bên trong. */
   private static final class Shelf {
     private final Map<UUID, Menu.ItemView> items;
-    private final Map<UUID, String> stations = new HashMap<>();
     private final Map<UUID, StoreItem> overrides;
     private final Map<UUID, Map<SalesChannel, Long>> channelPrices;
     private final RunningSchedules schedules;
     private final Set<UUID> unavailableGroups;
 
-    /** Món thiếu hàng, và nhóm tùy chọn không còn đủ thứ để khách chọn. */
+    /** Mặt hàng thiếu hàng, và nhóm tùy chọn không còn đủ thứ để khách chọn. */
     private final Set<UUID> shortOfStock;
 
     private final Set<UUID> activeProducts;
@@ -278,11 +230,6 @@ record StoreMenu(
         Set<UUID> activeProducts) {
       items =
           menu.items().stream().collect(Collectors.toMap(Menu.ItemView::id, Function.identity()));
-      for (var category : menu.categories()) {
-        if (category.station() != null) {
-          stations.put(category.id(), category.station());
-        }
-      }
       this.overrides = overrides;
       this.channelPrices = channelPrices;
       this.schedules = schedules;
@@ -296,7 +243,9 @@ record StoreMenu(
           && (item.productId() == null || activeProducts.contains(item.productId()));
     }
 
-    /** Giá riêng của kênh đứng trên mọi lịch; kênh không có thì theo lịch áp cho bán ngoài quán. */
+    /**
+     * Giá riêng của kênh đứng trên mọi lịch; kênh không có thì theo lịch áp cho bán ngoài cửa hàng.
+     */
     List<PriceOn> channelPrices(Menu.ItemView item, long usual, RunningSchedules.Priced direct) {
       var own = channelPrices.getOrDefault(item.id(), Map.of());
       var remote = schedules.price(usual, item.categoryId(), true);
@@ -326,27 +275,11 @@ record StoreMenu(
       return override != null && override.soldOut();
     }
 
-    /** Khóa ngoại bảo đảm món bên trong có thật. */
+    /** Khóa ngoại bảo đảm mặt hàng bên trong có thật. */
     List<QuotedPart> parts(Menu.ItemView item) {
       return Objects.requireNonNullElse(item.parts(), List.<Menu.Part>of()).stream()
           .map(p -> new QuotedPart(p.itemId(), item(p.itemId()).name(), p.quantity()))
           .toList();
-    }
-
-    /** Combo không có nơi làm riêng thì theo món bên trong, miễn là chúng cùng một nơi. */
-    @Nullable String station(Menu.ItemView item, List<QuotedPart> parts) {
-      var own = stations.get(item.categoryId());
-      if (own != null || parts.isEmpty()) {
-        return own;
-      }
-      var inside =
-          parts.stream()
-              .map(p -> item(p.itemId()))
-              .filter(p -> p.goods() == null)
-              .map(p -> Optional.ofNullable(stations.get(p.categoryId())))
-              .distinct()
-              .toList();
-      return inside.size() == 1 ? inside.getFirst().orElse(null) : null;
     }
 
     Menu.ItemView item(UUID id) {
@@ -393,9 +326,6 @@ record StoreMenu(
         shelf.shortOfStock(item)
             || parts.stream().anyMatch(p -> shelf.shortOfStock(shelf.item(p.itemId()))),
         parts.isEmpty()
-            ? item.goods() == null
-            : parts.stream().anyMatch(p -> shelf.item(p.itemId()).goods() == null),
-        parts.isEmpty()
             ? serves(item)
             : parts.stream().allMatch(p -> serves(shelf.item(p.itemId()))),
         item.optionGroupIds(),
@@ -403,7 +333,6 @@ record StoreMenu(
         item.goods(),
         item.productId(),
         parts,
-        shelf.station(item, parts),
         item.measure());
   }
 
@@ -412,21 +341,18 @@ record StoreMenu(
   }
 
   /**
-   * Bỏ món và tùy chọn không bán ở kênh, món phải cân, giá chung, dấu hiệu nội bộ và nhóm tùy chọn
-   * không món nào dùng tới.
+   * Bỏ mặt hàng và tùy chọn không bán ở kênh, mặt hàng phải cân, giá chung, dấu hiệu nội bộ và nhóm
+   * tùy chọn không mặt hàng nào dùng tới.
    */
   GuestMenu forGuests(UUID tenantId, SalesChannel channel) {
     var categories =
         this.categories.stream()
-            .filter(c -> !c.tickets() && (channel == SalesChannel.QR || !c.ticketOnly()))
             .map(c ->
                 new Category(
                     c.id(),
                     c.name(),
                     c.hours(),
                     c.serving(),
-                    c.ticketOnly(),
-                    false,
                     c.items().stream()
                         .filter(i -> i.measure() == null && i.soldOn(channel))
                         .toList()))
@@ -449,29 +375,9 @@ record StoreMenu(
                     c.name(),
                     c.hours() == null ? null : c.hours().label(),
                     c.serving(),
-                    c.ticketOnly(),
                     c.items().stream().map(i -> forGuest(i, channel, unavailable)).toList()))
             .toList(),
-        groups.stream().map(StoreMenu::forGuest).toList(),
-        channel == SalesChannel.QR
-            ? buffets.stream().map(b -> forGuest(b, channel)).toList()
-            : List.of());
-  }
-
-  private GuestMenu.GuestBuffet forGuest(BuffetOffer buffet, SalesChannel channel) {
-    return new GuestMenu.GuestBuffet(
-        buffet.id(),
-        buffet.name(),
-        buffet.minutes(),
-        ticketsOf(buffet)
-            .map(i -> new GuestMenu.GuestTicket(i.name(), i.on(channel).price()))
-            .toList());
-  }
-
-  Stream<Item> ticketsOf(BuffetOffer buffet) {
-    return categories.stream()
-        .filter(c -> c.id().equals(buffet.id()))
-        .flatMap(c -> c.items().stream());
+        groups.stream().map(StoreMenu::forGuest).toList());
   }
 
   private static GuestMenu.GuestItem forGuest(
@@ -489,7 +395,7 @@ record StoreMenu(
             || item.optionGroupIds().stream().anyMatch(unavailable::contains),
         item.optionGroupIds(),
         item.parts().stream().map(QuotedPart::label).toList(),
-        !item.needsKitchen(),
+        item.service(),
         item.photoId());
   }
 

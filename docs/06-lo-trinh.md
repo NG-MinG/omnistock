@@ -4,21 +4,21 @@ Không ghi ngày vì chưa biết số người cụ thể và ngân sách (Q4).
 
 ## 1. Vì sao theo thứ tự này
 
-Quán ăn trước vì không phụ thuộc bên nào duyệt và tạo ra lõi đơn, tiền, ca mà mọi phần sau cần. Tiếp theo là đặt online, khách thân thiết và cổng partner, vì partner là người mang quán tới. Bán lẻ và kho đi trước sàn, vì đồng bộ sàn mà tồn kho chưa đúng chỉ làm lan sai số nhanh hơn. Hồ sơ xin API sàn vẫn nộp từ P0.
+Bán ở quầy trước vì không phụ thuộc bên nào duyệt và tạo ra lõi đơn, tiền, ca mà mọi phần sau cần. Tiếp theo là đặt online, khách thân thiết và cổng partner, vì partner là người mang cửa hàng tới. Kho đi trước sàn, vì đồng bộ sàn mà tồn kho chưa đúng chỉ làm lan sai số nhanh hơn. Hồ sơ xin API sàn vẫn nộp từ P0.
 
 ## 2. Giai đoạn
 
 | GĐ | Nội dung | Điều kiện hoàn thành |
 |---|---|---|
 | **P0 Nền móng** | Khung dự án, CI, đăng nhập, tenant, RLS, nhật ký, staging; nộp hồ sơ sàn; hỏi luật sư, kế toán | Bộ test RLS/nhật ký đạt; test hai tenant chạy trong CI; khôi phục được từ bản sao lưu; spike có kết luận |
-| **P1 Lõi quán ăn** | Thực đơn, POS, bàn, QR, bếp, ca, VietQR tự xác nhận, hóa đơn, **chốt ngày ba chiều**, cảnh báo R1–R8, kênh báo tin của nhân viên | 3 quán thật chạy 4 tuần; 100% chênh lệch tiền giải thích được; bán khi mất mạng không mất và không trùng đơn; L3–L6 và L8 đã trả lời |
+| **P1 Lõi bán hàng** | Hàng hóa, POS, ca, VietQR tự xác nhận, hóa đơn, **chốt ngày ba chiều**, cảnh báo R1–R8, kênh báo tin của nhân viên | 3 quán thật chạy 4 tuần; 100% chênh lệch tiền giải thích được; bán khi mất mạng không mất và không trùng đơn; L3–L6 và L8 đã trả lời |
 | **P2 Online, khách hàng, partner** | Giá vốn ước tính (**xong**: [INV-5](specs/INV-5-nhap-hang-cong-no-gia-von.md)), web đặt hàng, giao hàng, tài xế thu hộ (**xong**: [ORD-3](specs/ORD-3-web-dat-hang-va-giao.md)), Zalo Mini App, ZBS, đối soát bên giao hàng ngoài (**xong**, ghi tay: [PAY-7](specs/PAY-7-don-vi-giao-hang.md)), khách nợ (**xong**: [PAY-5](specs/PAY-5-khach-no.md)), điểm, voucher (**xong**: [CRM-2](specs/CRM-2-diem-hang-voucher.md)), gói cước (**xong**: [TEN-4](specs/TEN-4-goi-cuoc.md)), cổng partner (**xong**: [PAR-1](specs/PAR-1-cong-dai-ly.md), [PAR-2](specs/PAR-2-dai-ly-ho-tro.md)) | 10 quán, ít nhất 2 partner; COD và công nợ khớp 100%; kiểm thử xâm nhập xong; L1, L2, L9 đã trả lời |
-| **P3 Bán lẻ và kho** | Hàng hóa, biến thể, mã vạch, bán ở quầy (**xong, làm trước**: [CAT-1](specs/CAT-1-hang-hoa-bien-the-ma-vach.md)), sổ kho và định lượng (**xong, làm trước**: [INV-1](specs/INV-1-xuat-nhap-ton.md)), mua hàng và giá vốn (**xong**: [INV-5](specs/INV-5-nhap-hang-cong-no-gia-von.md)), đổi, trả hàng (**xong**: [ORD-6](specs/ORD-6-doi-tra-hang.md)), hạn dùng (**xong**: [INV-4](specs/INV-4-han-dung.md)), đặt bàn trước | 5 cửa hàng bán lẻ; tồn sổ so với kiểm kê lệch < 1% |
+| **P3 Bán lẻ và kho** | Hàng hóa, biến thể, mã vạch, bán ở quầy (**xong, làm trước**: [CAT-1](specs/CAT-1-hang-hoa-bien-the-ma-vach.md)), sổ kho và định lượng (**xong, làm trước**: [INV-1](specs/INV-1-xuat-nhap-ton.md)), mua hàng và giá vốn (**xong**: [INV-5](specs/INV-5-nhap-hang-cong-no-gia-von.md)), đổi, trả hàng (**xong**: [ORD-6](specs/ORD-6-doi-tra-hang.md)), hạn dùng (**xong**: [INV-4](specs/INV-4-han-dung.md)) | 5 cửa hàng bán lẻ; tồn sổ so với kiểm kê lệch < 1% |
 | **P4 Sàn** | TikTok Shop, Shopee, đối soát tiền sàn | 10 shop; không sót đơn khi so với sàn trong 30 ngày; tồn mới lên sàn < 1 phút (p95) |
 | **P5 Facebook và hoa hồng** | Hội thoại Facebook; tự tính hoa hồng partner (**xong, làm trước**: [PAR-3](specs/PAR-3-hoa-hong-dai-ly.md)) | Hoa hồng khớp với tiền thuê bao đã thu trong 2 kỳ. Trước đó tính tay từ báo cáo |
 | **P6 Mở rộng** | AI, dự báo nhập hàng; cân nhắc app chung nhiều quán | Quyết định riêng, có luật sư |
 
-Đội nhỏ thì chỉ mở **một** giai đoạn tại một thời điểm. Đã dời combo và thực đơn theo giờ sang P2. Có thể cắt tiếp khỏi P1: tách/gộp bàn phức tạp, tự in lại QR. **Không cắt:** RLS, nhật ký, đếm mù, chống trùng, hóa đơn.
+Đội nhỏ thì chỉ mở **một** giai đoạn tại một thời điểm. Phần quán ăn đã bỏ hẳn ngày 31/12/2026 ([ADR-0015](adr/0015-chi-ban-le-da-kenh.md)). **Không cắt:** RLS, nhật ký, đếm mù, chống trùng, hóa đơn.
 
 ## 3. Rủi ro lớn nhất
 
@@ -44,10 +44,10 @@ Làm theo thứ tự; việc cùng nhóm có thể song song.
   apps/api        Spring Boot (API và worker)
   apps/admin      React: quản trị, partner
   apps/landing    Astro: trang giới thiệu, HTML tĩnh
-  apps/storefront React: đặt hàng, QR bàn
-  apps/pos        Flutter: POS, KDS
+  apps/storefront React: đặt hàng
+  apps/pos        Flutter: POS
   apps/zalo       Mini App (P2)
-  packages/shared giỏ món, định dạng tiền, gọi API, bảng màu dùng chung
+  packages/shared giỏ hàng, định dạng tiền, gọi API, bảng màu dùng chung
   infra/          docker compose local, Ansible role
   ```
 - [x] P0-04 Môi trường local: PostgreSQL 18, Keycloak, hộp thư thử, Grafana ([10](10-devops.md)). Valkey, kho S3 thêm cùng tính năng đầu tiên cần tới
@@ -85,9 +85,6 @@ Mỗi việc có đặc tả riêng. Việc có dấu ◆ chỉ code sau khi qua
 - [x] Combo, thực đơn theo giờ, kéo lên từ P2 ([CAT-6](specs/CAT-6-combo-thuc-don-theo-gio.md)). **Chưa có người review**; thuế của combo chờ kế toán
 - [x] Nhập thực đơn từ Excel, CSV ([CAT-7](specs/CAT-7-nhap-thuc-don-tu-file.md)). **Chưa có người review**
 - [x] Nhập nguyên liệu, tồn, giá vốn, hạn dùng, nợ nhà cung cấp đầu kỳ từ Excel, CSV ([INV-8](specs/INV-8-ton-dau-ky-tu-file.md)). **Chưa có người review**
-- [x] P1-02 Bàn, đơn, hủy món ([DIN-1](specs/DIN-1-ban-don-huy-mon.md)): API và giao diện, gồm bếp hoàn tác "Nấu xong". Giảm giá, món tặng: [ORD-7](specs/ORD-7-giam-gia-mon-tang.md). Gộp bàn, tách bill, đóng riêng từng bill: [phần 2](specs/DIN-1-gop-ban-tach-bill.md). **Chưa có người review**
-- [x] Phí dịch vụ tại bàn ([DIN-5](specs/DIN-5-phi-dich-vu.md)). **Chưa có người review**; phụ thu bàn cũng xong ([đặc tả](specs/DIN-5-phu-thu-ban.md)), tính phòng, bàn theo giờ cũng xong ([đặc tả](specs/DIN-5-tinh-gio.md)); giá theo khung giờ cũng xong, **mức Đỏ, chưa có người review** ([DIN-6](specs/DIN-6-gia-gio-theo-lich.md)); thuế suất của phí chờ kế toán
-- [x] Chia món về bếp, bar ([DIN-3](specs/DIN-3-khu-che-bien.md)). **Chưa có người review**; in phiếu từng khu chờ máy in thật (P0-12)
 - [x] Đơn mang đi, số đơn trong ngày, màn Đơn hàng ([ORD-1](specs/ORD-1-don-mang-di-va-so-don.md)). **Chưa có người review**
 - [x] Báo cáo bán hàng: tổng quan, món, nhân viên, ca, so kỳ trước, tải CSV ([RPT-1](specs/RPT-1-bao-cao-ban-hang.md)). **Chưa có người review**
 - [x] Nhà cung cấp, đặt và nhận hàng, công nợ, giá vốn, lãi gộp ([INV-5](specs/INV-5-nhap-hang-cong-no-gia-von.md)). **Chưa có người review**; bình quân gia quyền chờ kế toán xác nhận
@@ -105,32 +102,29 @@ Mỗi việc có đặc tả riêng. Việc có dấu ◆ chỉ code sau khi qua
 - [x] Bán qua sàn và mạng xã hội ghi tay, chọn hàng bán và giá theo kênh, đối soát, kéo lên từ P2 ([CHN-0](specs/CHN-0-ban-qua-kenh.md)). **Mức Đỏ, chưa có người review**; mốc 15 ngày chưa xác minh, thuế sàn khấu trừ chờ kế toán
 - [x] Nhập đơn từ file sàn, đợt 1: ghép hàng, ghi đơn, trừ kho, sàn thu hộ, cảnh báo R16, chỉ ở máy chủ ([CHN-7](specs/CHN-7-nhap-don-tu-file-san.md)). **Mức Đỏ, chưa có người review**
 - [x] Nhập đơn từ file sàn, đợt 2: đọc file Shopee, TikTok Shop và màn hình nhập. Cấu trúc file lấy từ [nguồn công khai](specs/CHN-7-nhap-don-tu-file-san.md#cấu-trúc-file-tìm-ngày-30122026), **chưa thử với file thật**
+- [x] Bán qua Facebook, Zalo khi chưa nối API, cho mọi ngành ([CHN-9](specs/CHN-9-ban-qua-chat.md)). **Mức Đỏ, chưa có người review**
+- [ ] Trước khi quảng bá CHN-9: dán đường dẫn vào Facebook, Zalo thật, xem thẻ và đặt thử một đơn trong trình duyệt của từng ứng dụng
 - [ ] Trước khi phát hành CHN-7: một quán nhập file thật của từng sàn, so số đơn và tổng tiền với trang bán hàng của sàn; người review từng dòng
-- [x] Đặt bàn trước, kéo lên từ P3 ([DIN-4](specs/DIN-4-dat-ban-truoc.md)). **Mức Đỏ, chưa có người review**
-- [x] Khách tự đặt bàn qua web ([đặc tả](specs/DIN-4-khach-tu-dat-ban.md)). **Mức Đỏ, chưa có người review**
 - [x] Tiền cọc bằng tiền mặt ([PAY-7](specs/PAY-7-tien-coc.md)). **Mức Đỏ, chưa có người review**; hạch toán cọc bị giữ, hóa đơn lúc nhận cọc chờ kế toán
 - [x] Phí giao theo km, chọn địa chỉ có gợi ý ([ORD-5](specs/ORD-5-phi-giao-theo-km.md)), bản đồ TrackAsia. **Mức Đỏ, chờ người đọc từng dòng.** Muốn bật phải có khóa TrackAsia và ý kiến luật sư ([kiểm thử 76](kiem-thu/76-phi-giao-theo-km.md))
 - [x] Đơn vị giao hàng ngoài, đối soát tiền thu hộ ([PAY-7](specs/PAY-7-don-vi-giao-hang.md)). **Mức Đỏ, chưa có người review**; mốc 15 ngày là giả định, chia sẻ thông tin người nhận chờ luật sư
-- [x] Khách báo "bill này sai", kéo lên từ P2 ([RSK-3](specs/RSK-3-khach-bao-bill-sai.md)). Mức Vàng, chưa có người review; 2 giờ sau khi đóng bàn là giả định
+- [x] Khách báo "bill này sai", kéo lên từ P2 ([RSK-3](specs/RSK-3-khach-bao-bill-sai.md)). Mức Vàng, chưa có người review; 2 giờ sau khi đóng đơn là giả định
 - [x] Chế độ tập huấn: quán riêng chép từ quán thật ([TEN-5](specs/TEN-5-tap-huan.md), [ADR-0012](adr/0012-tap-huan-la-quan-rieng.md)). Mức Đỏ, chưa có người review; 30 ngày là giả định
 - [x] Thiết lập theo quán, theo cửa hàng: 83 mức, phần đang dùng, giờ chốt ngày, hủy trước duyệt sau, quyền nhân viên ([TEN-9](specs/TEN-9-cau-hinh.md)). **Mức Đỏ, chưa có người review**
 - [x] Vai trò riêng của quán: gộp việc, bớt quyền ([TEN-11](specs/TEN-11-vai-tro-rieng.md)). **Mức Đỏ, chưa có người review**
 - [x] Vai trò riêng, đợt 2: bật tắt từng việc trong 47 việc ([TEN-11](specs/TEN-11-vai-tro-rieng.md#đợt-2-bật-tắt-từng-việc)). **Mức Đỏ, chưa có người review**
-- [x] Nhịp làm việc khi đông: phiếu bếp theo lượt, thu đủ tự đóng bàn, ba mẫu thiết lập ([TEN-12](specs/TEN-12-nhip-lam-viec.md)); rà soát chung ở [tài liệu 12](12-ra-soat-van-hanh.md)
+- [x] Nhịp làm việc khi đông: thu đủ tự đóng đơn ([TEN-12](specs/TEN-12-nhip-lam-viec.md)); rà soát chung ở [tài liệu 12](12-ra-soat-van-hanh.md)
 - [x] Hồ sơ đầy đủ của khách, nhà cung cấp, nhân viên, quán ([TEN-13](specs/TEN-13-ho-so-day-du.md)). **Mức Đỏ, chưa có người review**; thời hạn lưu chờ luật sư
-- [x] Giá theo lịch (phần trăm, số tiền, đồng giá): giờ vàng, cuối tuần, phụ thu ngày lễ ([CAT-8](specs/CAT-8-gia-theo-lich.md)). **Mức Đỏ, chưa có người review**; quy định khuyến mại, niêm yết phụ thu chờ luật sư
+- [x] Giá theo lịch (phần trăm, số tiền, đồng giá): giờ vàng, cuối tuần, ngày lễ ([CAT-8](specs/CAT-8-gia-theo-lich.md)). **Mức Đỏ, chưa có người review**; quy định khuyến mại, niêm yết phụ thu chờ luật sư
 - [x] Lý do riêng của quán khi hủy, giảm giá, trả hàng, xuất kho, chi tiền ([TEN-10](specs/TEN-10-ly-do-rieng.md)). Mức Vàng, chưa có người review
-- [x] Đa ngành: dịch vụ không tồn ([CAT-9](specs/CAT-9-dich-vu.md)), giá sỉ theo số lượng ([CAT-10](specs/CAT-10-gia-si-theo-so-luong.md)), 11 ngành cụ thể ([TEN-8](specs/TEN-8-nganh-hang.md)), serial và bảo hành ([INV-11](specs/INV-11-serial-bao-hanh.md)). **Mức Đỏ, chưa có người review**; việc còn thiếu theo ngành và thứ tự làm: [11](11-nghiep-vu-da-nganh.md)
+- [x] Hủy hàng trong đơn đang mở ([ORD-2](specs/ORD-2-huy-hang.md)). **Mức Đỏ, chưa có người review**
+- [ ] Trang giới thiệu, xưởng phim còn nói về quán ăn, salon: sửa trước khi công khai ([ADR-0015](adr/0015-chi-ban-le-da-kenh.md))
+- [x] Đa ngành: dịch vụ không tồn ([CAT-9](specs/CAT-9-dich-vu.md)), giá sỉ theo số lượng ([CAT-10](specs/CAT-10-gia-si-theo-so-luong.md)), 6 ngành ([TEN-8](specs/TEN-8-nganh-hang.md)), serial và bảo hành ([INV-11](specs/INV-11-serial-bao-hanh.md)). **Mức Đỏ, chưa có người review**; việc còn thiếu theo ngành và thứ tự làm: [11](11-nghiep-vu-da-nganh.md)
 - [x] Số lô, tra lô khi thu hồi; nhập và xem tồn theo hộp, vỉ ([INV-12](specs/INV-12-so-lo-va-don-vi-nhieu-bac.md)). **Mức Đỏ, chưa có người review**
 - [x] Khách không gọi được món đã hết theo kho, mặc định tắt ([INV-9](specs/INV-9-tu-bao-het-theo-kho.md)). Mức Vàng, chưa có người review
 - [x] Bán theo kg, mét, lít; tem cân ([CAT-12](specs/CAT-12-ban-theo-can.md)). **Mức Đỏ, chưa có người review**; chưa thử với cân thật
 - [x] Giá theo nhóm khách ở Quầy ([CAT-11](specs/CAT-11-gia-theo-nhom-khach.md)). **Mức Đỏ, chưa có người review**
-- [x] Lịch hẹn theo người làm ([SVC-1](specs/SVC-1-lich-hen.md)). **Mức Đỏ, chưa có người review**
 - [x] Báo giá, giao nhiều chuyến theo giá đã hứa ([ORD-9](specs/ORD-9-bao-gia-giao-nhieu-lan.md)). **Mức Đỏ, chưa có người review**
-- [x] Mức hoa hồng theo dịch vụ, chốt hoa hồng, ngày nghỉ của thợ ([SVC-4](specs/SVC-4-tra-hoa-hong-ngay-nghi.md)). **Mức Đỏ, chưa có người review**
-- [x] Số khách mỗi bàn, tiền bình quân mỗi khách ([DIN-7](specs/DIN-7-so-khach-moi-ban.md)). Mức Vàng, chưa có người review
-- [x] Vé buffet, đợt 1 ([DIN-9](specs/DIN-9-ve-buffet.md)). **Mức Đỏ, chưa có người review**; mức giờ và ngưỡng cảnh báo là giả định, chưa hỏi quán buffet thật
-- [x] Ai làm dịch vụ, hoa hồng theo người ([SVC-2](specs/SVC-2-nguoi-lam-hoa-hong.md)). **Mức Đỏ, chưa có người review**
 - [x] Hạn trả riêng từng nhà cung cấp, nhắc khi tới hạn ([INV-10](specs/INV-10-han-tra-nha-cung-cap.md)). Mức Vàng, chưa có người review; mức nhắc trước 3 ngày là giả định
 - [x] Doanh thu cả năm, mức cần nhắc do chủ quán đặt ([EIN-5](specs/EIN-5-doanh-thu-ca-nam.md)). **Chưa có người review**; mức của luật chờ kế toán (L5)
 - [x] Đại lý vào xem để hỗ trợ ([PAR-2](specs/PAR-2-dai-ly-ho-tro.md)). **Mức Đỏ, chưa có người review**; điều khoản bảo mật chờ luật sư
@@ -150,6 +144,5 @@ Mỗi việc có đặc tả riêng. Việc có dấu ◆ chỉ code sau khi qua
 - [x] Lịch sử cấu hình, trả về bản trước ([TEN-18](specs/TEN-18-lich-su-cau-hinh.md)). **Mức Đỏ, chưa có người review**
 - [x] Chép cấu hình giữa cửa hàng ([TEN-17](specs/TEN-17-chep-cau-hinh.md)). **Mức Đỏ, chưa có người review**
 - [ ] P1-05 ◆ Chốt ngày ba chiều
-- [x] P1-06 Màn hình bếp; khách quét QR gọi món ([DIN-2](specs/DIN-2-khach-quet-qr-goi-mon.md)): API, `apps/storefront`, in và đổi mã. **Chưa có người review**. Phải chốt tên miền trang khách trước khi in QR cho quán thật
 - [ ] P1-07 POS và bán khi mất mạng (chờ P0-12)
-- [ ] P1-08 R1–R4, R9–R15 và kênh báo tin xong ([RSK-2](specs/RSK-2-canh-bao-va-bao-tin.md)), chưa có người review. Còn: R5–R8, chờ dữ liệu nguồn
+- [ ] P1-08 R1–R4, R9–R11, R14, R16 và kênh báo tin xong ([RSK-2](specs/RSK-2-canh-bao-va-bao-tin.md)), chưa có người review. Còn: R5–R8, chờ dữ liệu nguồn

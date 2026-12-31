@@ -2,17 +2,16 @@ import { type CartLine, lineAmount } from '@omnistock/shared/cart'
 import { formatVnd } from '@omnistock/shared/format'
 import { ShoppingBasket } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { GuestMenu } from '@/api/generated/api'
 import { Photo } from '@/components/photo'
 import { Sheet } from '@/components/sheet'
 import { Stepper } from '@/components/stepper'
 import { MAX_QUANTITY } from './limits'
-import type { TableMenu } from './table-menu'
 import type { Basket } from './use-basket'
-import { nounOf } from './words'
 
 type Props = {
   title: string
-  menu: TableMenu
+  menu: GuestMenu
   basket: Pick<Basket, 'cart' | 'change' | 'annotate'>
   /** Tổng tiền và nút chốt. */
   footer: ReactNode
@@ -25,7 +24,7 @@ export const CartSheet = ({ onClose, ...props }: Props & { onClose: () => void }
   </Sheet>
 )
 
-/** Màn rộng: giỏ luôn mở bên phải thực đơn. */
+/** Màn rộng: giỏ luôn mở bên phải danh sách hàng. */
 export function CartAside(props: Props) {
   return (
     <aside
@@ -36,7 +35,7 @@ export function CartAside(props: Props) {
       {props.basket.cart.length === 0 ? (
         <div className="grid justify-items-center gap-3 px-4 pt-10 pb-14 text-center text-muted-foreground">
           <ShoppingBasket aria-hidden className="size-10 text-primary" strokeWidth={1.5} />
-          <p>Chưa chọn {nounOf(props.menu)} nào.</p>
+          <p>Chưa chọn hàng nào.</p>
         </div>
       ) : (
         <>
@@ -53,9 +52,6 @@ export function CartAside(props: Props) {
 function Lines({ menu, basket: { cart, change, annotate } }: Props) {
   const photoOf = new Map(
     menu.categories.flatMap((c) => c.items.map((i) => [i.id, i.photoId] as const)),
-  )
-  const inTicket = new Set(
-    menu.categories.flatMap((c) => c.items.flatMap((i) => (i.inTicket ? [i.id] : []))),
   )
   return (
     <ul className="divide-y">
@@ -78,9 +74,7 @@ function Lines({ menu, basket: { cart, change, annotate } }: Props) {
               )}
             </div>
             <p className="shrink-0 whitespace-nowrap font-medium tabular-nums">
-              {inTicket.has(l.item.id) && lineAmount(l) === 0
-                ? 'Trong vé'
-                : formatVnd(lineAmount(l))}
+              {formatVnd(lineAmount(l))}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -110,7 +104,7 @@ function Lines({ menu, basket: { cart, change, annotate } }: Props) {
 
 type FootProps = {
   cart: CartLine[]
-  /** Khoản sẽ cộng thêm ngoài tiền món, ví dụ "phí dịch vụ 5%". */
+  /** Khoản sẽ cộng thêm ngoài tiền mặt hàng, ví dụ "phí giao". */
   extras: string
   warning: string | undefined
   problem: string | undefined

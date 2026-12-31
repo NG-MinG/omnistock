@@ -24,8 +24,8 @@ Chọn theo hai tiêu chí: hợp với nghiệp vụ tiền bạc và **tận d
 | Đăng nhập nhân viên, partner | Keycloak (OIDC, MFA) | Khách mua hàng dùng OTP/Zalo, không nằm trong Keycloak |
 | Web quản trị, cổng partner | React 19, TypeScript 7, Vite 8, TanStack Query + Router + Table, Tailwind 4, shadcn/ui, Vitest, Playwright | Chưa có code. Đã thử bộ này chạy cùng nhau ([ADR-0007](adr/0007-nen-tang-frontend.md)) |
 | Trang giới thiệu sản phẩm | Astro 7 xuất HTML tĩnh, Tailwind 4 | Nhanh, dễ được tìm thấy, không cần máy chủ Node ([ADR-0007](adr/0007-nen-tang-frontend.md)) |
-| Trang đặt hàng, thực đơn QR | React + Vite, chung mã giao diện với Zalo Mini App | Không dùng Next.js: đội nhỏ, mạnh Java, không nên nuôi thêm một máy chủ Node. Thẻ chia sẻ/SEO cơ bản do Spring trả sẵn trong HTML |
-| POS, màn hình bếp | Flutter (Android trước), SQLite qua Drift | In ESC/POS, ngăn kéo tiền, bán khi mất mạng |
+| Trang đặt hàng | React + Vite, chung mã giao diện với Zalo Mini App | Không dùng Next.js: đội nhỏ, mạnh Java, không nên nuôi thêm một máy chủ Node. Thẻ chia sẻ/SEO cơ bản do Spring trả sẵn trong HTML |
+| POS | Flutter (Android trước), SQLite qua Drift | In ESC/POS, ngăn kéo tiền, bán khi mất mạng |
 | Zalo | Mini App bằng React + `zmp-sdk` | Dùng lại kinh nghiệm hai Mini App đang có |
 | Thời gian thực | SSE cho khách, WebSocket cho POS/KDS | Luôn có đường tải lại trạng thái đầy đủ khi kết nối lại |
 | File | Kho S3 tương thích, đặt tại Việt Nam | Ảnh qua CDN, tài liệu nhạy cảm qua URL ký ngắn hạn |
@@ -46,9 +46,9 @@ Chọn theo hai tiêu chí: hợp với nghiệp vụ tiền bạc và **tận d
 ```mermaid
 flowchart TB
   subgraph Client
-    POS[POS / KDS<br/>Flutter]
+    POS[POS<br/>Flutter]
     WEB[Quản trị, Partner<br/>React]
-    SHOP[Đặt hàng, QR bàn<br/>React]
+    SHOP[Đặt hàng<br/>React]
     ZMA[Zalo Mini App]
   end
   EXT[Shopee, TikTok Shop,<br/>Zalo, Facebook]
@@ -83,21 +83,19 @@ API và worker chạy từ cùng một bản build nhưng tách tiến trình, �
 | `tenancy` | tenant, brand, store, thiết bị, vai trò, gói cước; đại lý, quyền hỗ trợ, hoa hồng ([ADR-0011](adr/0011-dai-ly-la-mot-loai-tenant.md)) | — |
 | `audit` | nhật ký, chuỗi băm, neo băm ra kho ngoài | storage |
 | `storage` | kết nối kho chuẩn S3, không có dữ liệu riêng | — |
-| `catalog` | sản phẩm, món, giá, tình trạng còn/hết | tenancy |
-| `stock` | sổ kho, định lượng (đã có); giữ hàng (chưa) | catalog, ordering (nghe sự kiện gửi bếp, hủy món) |
+| `catalog` | hàng hóa, combo, giá, tình trạng còn/hết | tenancy |
+| `stock` | sổ kho, định lượng (đã có); giữ hàng (chưa) | catalog, ordering (nghe sự kiện thêm hàng, hủy hàng) |
 | `promotion` | voucher, điểm, hạng khách, khách của bill | customer, catalog, ordering (khoản giảm của đơn; nghe sự kiện đóng bill, hoàn tiền, bỏ khoản giảm) |
 | `customer` | khách, đồng ý, sổ nợ | tenancy, ordering (tên bill, ngày kinh doanh) |
 | `ordering` | đơn, báo giá, hủy, trả, mọi khoản giảm của đơn | catalog. Không biết gì về khách hay voucher |
-| `dining` | bàn, phiên bàn, phiếu bếp | ordering |
-| `appointment` | người làm và mức hoa hồng, lịch hẹn dịch vụ | catalog (dịch vụ đang bán), ordering (ngày kinh doanh, cài `ServicePeople`), customer (che số điện thoại) |
 | `payment` | giao dịch, ca, đối soát | ordering, customer (ghi và trừ nợ) |
 | `printing` | sổ phiếu đã in, mẫu in theo cửa hàng | không gọi module nào; `ordering`, `payment`, `stock` cài `PrintSource` để kiểm quyền in và cho tên chứng từ |
-| `einvoice` | yêu cầu xuất hóa đơn, số hóa đơn đã xuất ở nơi khác (đã có); gửi nhà cung cấp (chưa) | ordering (đơn đã bán; nghe sự kiện đóng bill, gộp bill), promotion (khách của bill), customer (thông tin xuất hóa đơn; nghe sự kiện xóa khách) |
+| `einvoice` | yêu cầu xuất hóa đơn, số hóa đơn đã xuất ở nơi khác (đã có); gửi nhà cung cấp (chưa) | ordering (đơn đã bán; nghe sự kiện đóng bill), promotion (khách của bill), customer (thông tin xuất hóa đơn; nghe sự kiện xóa khách) |
 | `channel` | kết nối, ghép SKU, đồng bộ | catalog, stock, ordering |
 | `risk` | luật, cảnh báo, báo tin | nghe sự kiện của ordering, payment rồi hỏi lại hai module đó |
 | `reporting` | bảng tổng hợp | chỉ nghe sự kiện, đọc bản sao |
 
-Mọi module được gọi `tenancy` và `audit`. Không module nào đọc bảng của module khác. Đã có code: `tenancy`, `audit`, `catalog`, `ordering`, `dining`, `appointment`, `payment`, `customer`, `promotion`, `stock`, `risk`, `printing`, `einvoice`, `media`, `storage`, `error`. Test của Spring Modulith (`ApplicationModules.verify()`) chặn vi phạm và vòng lặp phụ thuộc trong CI.
+Mọi module được gọi `tenancy` và `audit`. Không module nào đọc bảng của module khác. Đã có code: `tenancy`, `audit`, `catalog`, `ordering`, `webshop`, `payment`, `customer`, `promotion`, `stock`, `risk`, `printing`, `einvoice`, `media`, `storage`, `error`. Test của Spring Modulith (`ApplicationModules.verify()`) chặn vi phạm và vòng lặp phụ thuộc trong CI.
 
 ## 4. Cách ly tenant
 
@@ -132,7 +130,6 @@ Tenant lớn có thể được chuyển sang database riêng sau này vì mọi
 | `risk_alert` | Sự việc cần xem lại; kết luận ghi một lần, không xóa |
 | `stock_entry` | Sổ kho chỉ ghi thêm; `stock_level` là số dư suy ra và dựng lại được |
 | `stock_reservation` | Có hạn; hết hạn tự nhả |
-| `table_session` | Một lượt khách ngồi bàn; đơn gắn vào phiên chứ không gắn vào bàn |
 | `cash_shift`, `cash_movement` | Ca theo ngăn tiền: đầu ca, thu/chi khác, nộp két, tiền đếm, chênh lệch |
 | `invoice_request`, `invoice_record` | Yêu cầu của một đơn; số hóa đơn chỉ ghi thêm, đính chính là dòng mới. Trạng thái gửi, mã cơ quan thuế thêm ở đợt 2 |
 | `invoice_code` | Mã QR trên phiếu để khách tự điền, chỉ cho đúng một đơn |
@@ -149,23 +146,20 @@ Quy tắc chung: tiền là `bigint` VND; thời gian lưu UTC, "ngày kinh doan
 - **Không gọi mạng trong transaction.** Lưu ý định → commit → gọi ngoài → lưu kết quả. Hết giờ chờ là "chưa biết", phải hỏi lại trạng thái trước khi thử lại.
 - **Đối soát là một phần của thiết kế**, không phải công cụ sửa lỗi: đơn với tiền, đơn với hóa đơn, tồn nội bộ với tồn sàn chạy hằng ngày.
 
-## 7. Bán tại bàn bằng QR
+## 7. Đường công khai cho khách
 
-- QR in trên bàn chứa mã ngẫu nhiên dài, không chứa số bàn đoán được, và **không** chứa thông tin chuyển khoản.
-- Lượt gọi đầu của mỗi điện thoại chờ nhân viên xác nhận. Bàn chưa mở thì xác nhận cũng là mở bàn.
-- Mỗi điện thoại tự sinh một khóa, gửi qua header; không dùng cookie. Đóng bàn thì mọi điện thoại hết quyền. Ảnh chụp QR mang về nhà chỉ gửi được lượt chờ xác nhận, không tới bếp.
-- Giới hạn số lượt gọi, số lượng mỗi món và tổng tiền trước khi cần nhân viên xác nhận.
-- QR có thể đổi mã từng bàn từ trang quản trị.
-- Đường công khai nằm riêng ở `/api/v1/public/`, hạn mức tách khỏi nhân viên; tên miền của khách chỉ tới được đường này. Quy tắc đầy đủ: [DIN-2](specs/DIN-2-khach-quet-qr-goi-mon.md).
+- Khách đặt hàng, xem đơn, tự điền hóa đơn qua `/api/v1/public/`, không đăng nhập. Hạn mức tách khỏi nhân viên; tên miền của khách chỉ tới được đường này.
+- Đường dẫn của đơn và mã trên phiếu là chuỗi ngẫu nhiên dài, chỉ mở được đúng một đơn, có hạn.
+- Giới hạn số đơn đang chờ mỗi khách và mỗi cửa hàng. Quy tắc đầy đủ: [ORD-3](specs/ORD-3-web-dat-hang-va-giao.md), [EIN-1](specs/EIN-1-quan-ly-hoa-don.md).
 
 ## 8. POS khi mất mạng
 
-- Thực đơn, giá, quyền và khuyến mãi được đồng bộ về SQLite có mã hóa.
+- Hàng hóa, giá, quyền và khuyến mãi được đồng bộ về SQLite có mã hóa.
 - Đơn tạo tại máy với UUIDv7 và số thứ tự riêng theo thiết bị. Khi có mạng, gửi lên theo thứ tự với chính ID đó, gửi lại bao nhiêu lần cũng không trùng.
 - Khi mất mạng chỉ nhận tiền mặt, hoặc thẻ qua máy quẹt độc lập. Không xác nhận chuyển khoản bằng ảnh chụp.
 - Voucher dùng một lần, trừ điểm, hoàn tiền: khóa khi mất mạng.
 - Máy mất mạng quá 24 giờ hoặc lệch đồng hồ thì yêu cầu đồng bộ. Số thứ tự bị hụt sinh cảnh báo, vì có thể đơn đã bị xóa tại máy.
-- Nhiều POS trong cùng quán khi mất internet: P1 chấp nhận mỗi máy độc lập và in phiếu bếp qua LAN. Đồng bộ nội bộ giữa các máy là việc sau, cần spike.
+- Nhiều POS trong cùng quán khi mất internet: P1 chấp nhận mỗi máy độc lập. Đồng bộ nội bộ giữa các máy là việc sau, cần spike.
 
 ## 9. AI trong sản phẩm
 

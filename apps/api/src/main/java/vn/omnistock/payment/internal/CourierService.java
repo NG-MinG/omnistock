@@ -36,8 +36,8 @@ class CourierService implements Couriers {
 
   @Transactional(readOnly = true)
   public List<CourierView> list(CurrentUser user) {
-    user.require(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.WAITER);
-    boolean calls = user.role() != Role.WAITER;
+    user.require(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.SELLER);
+    boolean calls = user.role() != Role.SELLER;
     return couriers.findAll(Sort.by("name", "id")).stream()
         .map(Courier::view)
         .map(c -> calls ? c : new CourierView(c.id(), c.name(), null, c.active(), c.version()))
@@ -105,9 +105,9 @@ class CourierService implements Couriers {
       }
       throw BusinessException.conflict("PAYMENT_REUSED", "Lần ghi này đã có với nội dung khác");
     }
-    if (account.atTable() || account.channel().marketplace()) {
+    if (account.channel().marketplace()) {
       throw BusinessException.conflict(
-          "COURIER_NOT_ALLOWED", "Đơn tại bàn và đơn trên sàn không gửi đơn vị giao hàng thu hộ");
+          "COURIER_NOT_ALLOWED", "Đơn tại quầy và đơn trên sàn không gửi đơn vị giao hàng thu hộ");
     }
     PaymentService.requirePayable(account, amount);
     requireActive(courierId);

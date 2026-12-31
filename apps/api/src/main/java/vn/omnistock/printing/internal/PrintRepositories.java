@@ -24,10 +24,9 @@ interface PrintEntryRepository extends JpaRepository<PrintEntry, UUID> {
   @Query(
       """
       select coalesce(max(e.number), 0) from PrintEntry e
-      where e.kind = :kind and e.documentId = :documentId
-        and coalesce(e.part, '') = coalesce(:part, '')\
+      where e.kind = :kind and e.documentId = :documentId\
       """)
-  int lastNumber(PrintKind kind, UUID documentId, @Nullable String part);
+  int lastNumber(PrintKind kind, UUID documentId);
 
   @Query(
       """

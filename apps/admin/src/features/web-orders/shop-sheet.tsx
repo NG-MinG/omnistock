@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-import { Copy, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import {
   putWebShop,
@@ -21,12 +20,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { UnitInput } from '@/components/unit-input'
-import { QrCode } from '@/features/selling/qr-code'
-import { readConfig } from '@/lib/config'
 import { useSaving } from '@/lib/use-saving'
-import { sayFor, servesFood } from '@/lib/wording'
-import { useTenant } from '@/session/tenant'
 import { DistanceFees } from './distance-fees'
+import { ShareSection } from './share-section'
 import { FURTHEST_KM, feesOf, newTier, tierForms, wrongTiers } from './tiers'
 
 type Props = { store: StoreView; shop: WebShopView; onClose: () => void }
@@ -46,7 +42,6 @@ const newZone = (): ZoneForm => ({ id: crypto.randomUUID(), name: '', fee: null 
 /** Cài trang đặt hàng của một cửa hàng: nhận đơn lúc nào, giao tới đâu, phí bao nhiêu. */
 export function ShopSheet({ store, shop, onClose }: Props) {
   const { settings: s } = shop
-  const { trade } = useTenant()
   const [before] = useState(() => ({
     accepting: shop.code ? s.accepting : true,
     opens: clock(s.opensAt),
@@ -57,7 +52,6 @@ export function ShopSheet({ store, shop, onClose }: Props) {
     minTotal: s.minTotal || null,
     freeShipFrom: s.freeShipFrom ?? null,
     checkStock: s.checkStock,
-    booking: s.booking,
     zones: s.zones as ZoneForm[],
     feeBy: s.feeBy as FeeBy,
     place: s.place ?? null,
@@ -120,7 +114,6 @@ export function ShopSheet({ store, shop, onClose }: Props) {
       minTotal: form.minTotal ?? 0,
       freeShipFrom: form.freeShipFrom || null,
       checkStock: form.checkStock,
-      booking: form.booking,
       zones: form.zones.map((z) => ({ id: z.id, name: z.name.trim(), fee: z.fee ?? 0 })),
       feeBy: form.feeBy,
       ...(form.place && { place: form.place }),
@@ -203,7 +196,9 @@ export function ShopSheet({ store, shop, onClose }: Props) {
         notice={problem && <Problem>{problem}</Problem>}
         aside={
           <>
-            {shop.code && <ShareSection code={shop.code} onReplace={() => setReplacing(true)} />}
+            {shop.code && (
+              <ShareSection store={store} code={shop.code} onReplace={() => setReplacing(true)} />
+            )}
             <FormSection title="Trạng thái">
               <ActiveField
                 label="Đang nhận đơn"
@@ -213,21 +208,10 @@ export function ShopSheet({ store, shop, onClose }: Props) {
               />
               <ActiveField
                 label="Chặn đặt quá tồn"
-                hint={sayFor(
-                  'Chỉ với hàng không qua bếp, có theo dõi tồn. Khách đặt là giữ hàng.',
-                  'Chỉ với hàng có theo dõi tồn. Khách đặt là giữ hàng.',
-                )}
+                hint="Chỉ với hàng có theo dõi tồn. Khách đặt là giữ hàng."
                 checked={form.checkStock}
                 onChange={(checkStock) => set({ checkStock })}
               />
-              {servesFood(trade) && (
-                <ActiveField
-                  label="Nhận đặt bàn"
-                  hint="Khách gửi yêu cầu, bạn trả lời ở mục Đặt bàn."
-                  checked={form.booking}
-                  onChange={(booking) => set({ booking })}
-                />
-              )}
             </FormSection>
           </>
         }
@@ -267,7 +251,7 @@ export function ShopSheet({ store, shop, onClose }: Props) {
               />
             )}
           </LabeledField>
-          <LabeledField label={sayFor('Tiền món tối thiểu', 'Tiền hàng tối thiểu')}>
+          <LabeledField label="Tiền hàng tối thiểu">
             {(c) => (
               <MoneyInput
                 {...c}
@@ -380,41 +364,5 @@ export function ShopSheet({ store, shop, onClose }: Props) {
         />
       )}
     </>
-  )
-}
-
-function ShareSection({ code, onReplace }: { code: string; onReplace: () => void }) {
-  const config = useQuery({ queryKey: ['config'], queryFn: readConfig, staleTime: Infinity })
-  const link = config.data && `${config.data.orderingUrl}/#shop=${code}`
-  return (
-    <FormSection title="Đường dẫn">
-      {link && (
-        <>
-          <span className="block w-40 justify-self-center">
-            <QrCode text={link} label="Mã QR trang đặt hàng" />
-          </span>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(link)
-                  toast.add({ type: 'success', title: 'Đã chép đường dẫn' })
-                } catch {
-                  toast.add({ type: 'error', title: 'Chưa chép được', description: link })
-                }
-              }}
-            >
-              <Copy aria-hidden />
-              Chép
-            </Button>
-            <Button type="button" variant="ghost" onClick={onReplace}>
-              Đổi đường dẫn
-            </Button>
-          </div>
-        </>
-      )}
-    </FormSection>
   )
 }

@@ -83,17 +83,18 @@ test('đại lý: vận hành mở, đại lý mở quán và mời lại, theo 
 
   const category = crypto.randomUUID()
   await call('chu.quan', 'PUT', `/menu/categories/${category}`, shopId, {
-    name: 'Món',
+    name: 'Gia dụng',
     position: 0,
     active: true,
   })
   await call('chu.quan', 'PUT', `/menu/items/${crypto.randomUUID()}`, shopId, {
     categoryId: category,
-    name: 'Phở',
+    name: 'Nước rửa chén',
     price: 50_000,
     position: 0,
     active: true,
     optionGroupIds: [],
+    goods: { unit: 'chai', barcodes: [] },
   })
   await person.goto(agencyPage)
   await expect(person.getByRole('listitem').filter({ hasText: shopName })).toContainText(

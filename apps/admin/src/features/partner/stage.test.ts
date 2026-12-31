@@ -8,18 +8,17 @@ const shop = {
   suspended: false,
   openedAt: AT,
   contact: {},
-  trade: 'FOOD' as const,
 }
 const joined = { ...shop, ownerJoinedAt: AT }
 const withMenu = { ...joined, menuAddedAt: AT }
 const sold = { ...withMenu, shiftOpenedAt: AT, firstSoldAt: AT }
 
-test('quán kẹt ở mốc đầu tiên chưa đạt', () => {
+test('cửa hàng kẹt ở mốc đầu tiên chưa đạt', () => {
   expect(stageOf(shop)).toBe('OWNER')
   expect(stageOf(joined)).toBe('MENU')
   expect(stageOf(withMenu)).toBe('SHIFT')
   expect(stageOf({ ...withMenu, shiftOpenedAt: AT })).toBe('SALE')
-  // Mở ca trước khi có món: vẫn thiếu món.
+  // Mở ca trước khi có hàng: vẫn thiếu hàng.
   expect(stageOf({ ...joined, shiftOpenedAt: AT })).toBe('MENU')
 })
 
@@ -28,9 +27,8 @@ test('quá 7 ngày không bán là nghỉ', () => {
   expect(stageOf({ ...sold, lastSoldOn: '2026-12-16' }, '2026-12-24')).toBe('QUIET')
 })
 
-test('bán lẻ không có việc xếp bàn', () => {
-  expect(stepsOf(shop)).toHaveLength(6)
-  expect(stepsOf({ ...shop, trade: 'RETAIL' }).map((s) => s.label)).not.toContain('Có bàn')
+test('danh sách việc đi theo mốc, việc chưa làm thì trống', () => {
+  expect(stepsOf(sold).map((s) => !!s.at)).toEqual([true, true, false, true, true])
 })
 
 test('tới hẹn từ đúng ngày hẹn trở đi', () => {

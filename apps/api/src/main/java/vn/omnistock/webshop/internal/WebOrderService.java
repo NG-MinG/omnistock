@@ -33,12 +33,12 @@ import vn.omnistock.webshop.internal.WebOrder.Status;
 @Service
 @RequiredArgsConstructor
 class WebOrderService {
-  private static final Role[] DESK = {Role.OWNER, Role.MANAGER, Role.CASHIER, Role.WAITER};
+  private static final Role[] DESK = {Role.OWNER, Role.MANAGER, Role.CASHIER, Role.SELLER};
   private static final Role[] CARRIERS = {
-    Role.OWNER, Role.MANAGER, Role.CASHIER, Role.WAITER, Role.DRIVER
+    Role.OWNER, Role.MANAGER, Role.CASHIER, Role.SELLER, Role.DRIVER
   };
   private static final Duration SHOWN_AFTER_END = Duration.ofHours(24);
-  private static final Duration HOLD_AFTER_DUE = Duration.ofDays(1);
+  static final Duration HOLD_AFTER_DUE = Duration.ofDays(1);
   private static final int MOST_LISTED = 300;
 
   private final WebOrderRepository orders;
@@ -109,7 +109,8 @@ class WebOrderService {
     if (order.status() == Status.REJECTED) {
       return view(order);
     }
-    order.require("Đơn này đã làm rồi, hãy hủy từng món ở đơn", Status.WAITING, Status.ACCEPTED);
+    order.require(
+        "Đơn này đã làm rồi, hãy hủy từng mặt hàng ở đơn", Status.WAITING, Status.ACCEPTED);
     order.reject(user.userId(), reason);
     holds.holdUntil(id, Instant.now());
     audit.record(user.userId(), "WEB_ORDER_REJECTED", Map.of("orderId", id, "reason", reason));
@@ -130,12 +131,8 @@ class WebOrderService {
     requireUsable(storeId, id, carrier);
     order.require(
         "Đơn này không còn chờ giao", Status.PREPARING, Status.RETURNED, Status.DELIVERING);
-    var account = sales.summaries(List.of(id)).get(id);
-    if (account == null) {
+    if (!sales.openDues(List.of(id)).containsKey(id)) {
       throw BusinessException.conflict("WEB_ORDER_CHANGED", "Đơn này đã đóng");
-    }
-    if (account.waiting() > 0) {
-      throw BusinessException.conflict("NOT_READY", "Bếp chưa làm xong đơn này");
     }
     var before = order.carrier();
     order.dispatch(carrier);
@@ -165,8 +162,8 @@ class WebOrderService {
   }
 
   /**
-   * Người của quán giao xong thì còn giữ tiền tới khi nộp. Đơn vị giao hàng thì giữ tiền tới kỳ đối
-   * soát, nên bill chuyển sang sổ của họ và đơn đóng luôn.
+   * Người của cửa hàng giao xong thì còn giữ tiền tới khi nộp. Đơn vị giao hàng thì giữ tiền tới kỳ
+   * đối soát, nên bill chuyển sang sổ của họ và đơn đóng luôn.
    */
   @Transactional
   public WebOrderView deliver(CurrentUser user, UUID storeId, UUID id) {
@@ -223,13 +220,14 @@ class WebOrderService {
         .ifPresent(o -> o.close(event.completed()));
   }
 
-  private void prepare(CurrentUser user, WebOrder order) {
+  void prepare(CurrentUser user, WebOrder order) {
     holds.holdUntil(order.id(), Instant.now());
     sales.openWeb(
         user,
         new Orders.WebSale(
             order.storeId(),
             order.id(),
+            order.channel().sales(),
             order.delivery(),
             Objects.requireNonNullElse(order.guestName(), "Khách"),
             order.deliveryFee(),
@@ -261,19 +259,19 @@ class WebOrderService {
     return Stream.of(CARRIERS).anyMatch(c.roles()::contains);
   }
 
-  private void requireDesk(CurrentUser user, UUID storeId) {
+  void requireDesk(CurrentUser user, UUID storeId) {
     user.require(DESK);
     user.requireRight(Right.WEB_ORDER);
     stores.requireAccess(user, storeId);
   }
 
-  private WebOrderView view(WebOrder order) {
+  WebOrderView view(WebOrder order) {
     return views(List.of(order)).getFirst();
   }
 
   private List<WebOrderView> views(List<WebOrder> found) {
-    var accounts =
-        sales.summaries(
+    var dues =
+        sales.openDues(
             found.stream().filter(WebOrderService::inTheMaking).map(WebOrder::id).toList());
     var names =
         staff.displayNames(
@@ -285,7 +283,7 @@ class WebOrderService {
         .map(o ->
             WebOrderView.of(
                 o,
-                accounts.get(o.id()),
+                dues.get(o.id()),
                 o.driverId() == null ? null : names.get(o.driverId()),
                 o.courierId() == null ? null : carriers.get(o.courierId())))
         .toList();

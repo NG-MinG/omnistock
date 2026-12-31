@@ -8,10 +8,9 @@ import { MoreMenu } from '@/components/more-menu'
 import { StatusPill } from '@/components/status-pill'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatDate } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { useReloadTenant } from '@/session/tenant'
 
-/** Quán tập huấn (docs/specs/TEN-5-tap-huan): tạo, vào, làm mới, dừng. */
+/** Cửa hàng tập huấn (docs/specs/TEN-5-tap-huan): tạo, vào, làm mới, dừng. */
 export function TrainingRow() {
   const training = useGetTraining()
   const [asking, setAsking] = useState<'start' | 'stop' | null>(null)
@@ -73,9 +72,7 @@ function StartDialog({ again, onClose }: { again: boolean; onClose: () => void }
       description={
         again
           ? 'Đơn đã tập sẽ đóng lại, không xem được nữa. Bắt đầu lại từ thiết lập và nhân viên hiện nay.'
-          : say(
-              'Chép thực đơn, bàn, két và nhân viên sang một quán riêng, tự đóng sau 30 ngày. Không chép khách hàng và số liệu.',
-            )
+          : 'Chép hàng hóa, két và nhân viên sang một cửa hàng riêng, tự đóng sau 30 ngày. Không chép khách hàng và số liệu.'
       }
       submitLabel={again ? 'Làm mới' : 'Tạo chỗ tập'}
       onClose={onClose}

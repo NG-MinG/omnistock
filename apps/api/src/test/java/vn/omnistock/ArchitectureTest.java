@@ -45,7 +45,7 @@ class ArchitectureTest {
         .areAnnotatedWith(Entity.class)
         .and()
         .doNotHaveFullyQualifiedName("vn.omnistock.tenancy.internal.Tenant")
-        .and() // người đăng ký chưa có quán, docs/adr/0014
+        .and() // người đăng ký chưa có cửa hàng, docs/adr/0014
         .doNotHaveFullyQualifiedName("vn.omnistock.tenancy.internal.PilotRequest")
         .should()
         .beAssignableTo(TenantEntity.class)

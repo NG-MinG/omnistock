@@ -28,7 +28,7 @@ class RiskIT extends ShopIT {
   UUID order;
 
   @BeforeEach
-  void openTable() throws Exception {
+  void openAnOrder() throws Exception {
     cashier = member("CASHIER", shop.store1());
     manager = member("MANAGER", shop.store1());
     otherManager = member("MANAGER", shop.store1());
@@ -36,17 +36,7 @@ class RiskIT extends ShopIT {
     ok(put(inStore("/drawers/" + drawer)), manager, "{\"name\": \"Quầy\", \"active\": true}");
     dear = addItem("Lẩu", 60_000);
     cheap = addItem("Phở", 50_000);
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        manager,
-        "{\"area\": \"Trệt\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    var session =
-        ok(
-            put(inStore("/sessions/" + UUID.randomUUID())),
-            cashier,
-            "{\"tableId\": \"" + table + "\"}");
-    order = UUID.fromString(JsonPath.read(session, "$.orderId"));
+    order = openOrder(cashier);
   }
 
   @Test
@@ -64,7 +54,7 @@ class RiskIT extends ShopIT {
     var list = read(alerts(), shop.owner());
     assertThat(number(list, "$.length()")).isEqualTo(1);
     assertThat(JsonPath.<String>read(list, "$[0].rule")).isEqualTo("CANCEL_AFTER_BILL");
-    assertThat(JsonPath.<String>read(list, "$[0].orderLabel")).isEqualTo("Bàn 1");
+    assertThat(JsonPath.<String>read(list, "$[0].orderLabel")).isEqualTo("Mang đi 1");
     assertThat(number(list, "$[0].amount")).isEqualTo(110_000);
     assertThat(JsonPath.<List<String>>read(list, "$[0].people"))
         .containsExactly(cashier.toString(), manager.toString(), otherManager.toString());
@@ -128,15 +118,15 @@ class RiskIT extends ShopIT {
 
   @Test
   void onlySomeoneCancellingThreeTimesTheUsualIsFlagged() throws Exception {
-    var normal = member("WAITER", shop.store1());
-    var tooFewOrders = member("WAITER", shop.store1());
+    var normal = member("SELLER", shop.store1());
+    var tooFewOrders = member("SELLER", shop.store1());
     sold(cashier, 20, 6); // 300‰
     sold(normal, 40, 4); // 100‰
     sold(tooFewOrders, 19, 19);
     closeShift(0);
     assertThat(open(shop.owner())).as("mới có hai người so được").isEmpty();
 
-    var third = member("WAITER", shop.store1());
+    var third = member("SELLER", shop.store1());
     sold(third, 20, 2); // 100‰, trung vị 100‰
     sold(cashier, 1, 0); // 285‰
     closeShift(0);
@@ -190,7 +180,7 @@ class RiskIT extends ShopIT {
     assertThat(number(list, "$.length()")).isEqualTo(1);
     assertThat(JsonPath.<String>read(list, "$[0].rule")).isEqualTo("DISCOUNT_AFTER_BILL");
     assertThat(number(list, "$[0].amount")).isEqualTo(110_000);
-    assertThat(JsonPath.<String>read(list, "$[0].orderLabel")).isEqualTo("Bàn 1");
+    assertThat(JsonPath.<String>read(list, "$[0].orderLabel")).isEqualTo("Mang đi 1");
     assertThat(JsonPath.<List<String>>read(list, "$[0].people"))
         .containsExactly(cashier.toString(), manager.toString(), otherManager.toString());
     assertThat(open(manager)).isEmpty();
@@ -217,7 +207,7 @@ class RiskIT extends ShopIT {
     ok(
         put("/api/v1/recipes/" + cheap),
         shop.owner(),
-        "{\"target\": \"ITEM\", \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 100}]}"
+        "{\"target\": \"ITEM\", \"version\": 0, \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 100}]}"
             .formatted(beef));
     document(keeper, null, "RECEIPT", null, beef, 10_000);
     sell(cheap, 49);
@@ -261,7 +251,7 @@ class RiskIT extends ShopIT {
     ok(
         put("/api/v1/recipes/" + cheap),
         shop.owner(),
-        "{\"target\": \"ITEM\", \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 100}]}"
+        "{\"target\": \"ITEM\", \"version\": 0, \"lines\": [{\"stockItemId\": \"%s\", \"quantity\": 100}]}"
             .formatted(beef));
     document(keeper, null, "RECEIPT", null, beef, 10_000);
     var line = orderLine(cheap);
@@ -421,7 +411,7 @@ class RiskIT extends ShopIT {
                     insert into sales_order (tenant_id, id, store_id, label, status, business_date,
                       paid, refunded, opened_by, opened_at, bill_prints, closed_at, version, kind,
                       channel, number)
-                    values (?, ?, ?, 'Bàn', 'COMPLETED', ?, 0, 0, ?, now(), 0, now(), 0, 'DINE_IN',
+                    values (?, ?, ?, 'Đơn', 'COMPLETED', ?, 0, 0, ?, now(), 0, now(), 0, 'TAKEAWAY',
                       'DIRECT', (select coalesce(max(number), 0) + 1 from sales_order))\
                     """)
                 .params(shop.id(), id, shop.store1(), BusinessDay.of(Instant.now()), person)
@@ -454,8 +444,8 @@ class RiskIT extends ShopIT {
     jdbc.sql(
             """
             insert into order_line (tenant_id, id, order_id, store_id, round_id, position, item_id,
-              name, unit_price, quantity, status, wasted, sent_at, updated_at, version)
-            values (?, ?, ?, ?, ?, 0, ?, 'Phở', 1, 1, 'VOIDED', false, now(), now(), 0)\
+              name, unit_price, quantity, status, sent_at, updated_at, version)
+            values (?, ?, ?, ?, ?, 0, ?, 'Phở', 1, 1, 'VOIDED', now(), now(), 0)\
             """)
         .params(shop.id(), line, orderId, shop.store1(), round, cheap)
         .update();

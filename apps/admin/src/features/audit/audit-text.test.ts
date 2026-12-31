@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { AuditEntryAction, type Change, ChangeField } from '@/api/generated/api'
-import { speakAs } from '@/lib/wording'
 import { briefOf, changesOf, titleOf } from './audit-text'
 
 const entry = (action: AuditEntryAction, ...changes: Change[]) => ({
@@ -12,17 +11,11 @@ const entry = (action: AuditEntryAction, ...changes: Change[]) => ({
 const brief = (action: AuditEntryAction, ...changes: Change[]) =>
   briefOf(entry(action, ...changes), []).replaceAll('\u00a0', ' ')
 
-afterEach(() => speakAs('FOOD'))
-
 describe('lời của nhật ký', () => {
-  it('việc nào cũng có tên, bán lẻ không nói lời quán ăn', () => {
-    for (const trade of ['FOOD', 'RETAIL'] as const) {
-      speakAs(trade)
-      for (const action of Object.values(AuditEntryAction)) {
-        expect(titleOf({ action }), action).not.toBe('')
-        if (trade === 'RETAIL')
-          expect(titleOf({ action }), action).not.toMatch(/món|quán|thực đơn/i)
-      }
+  it('việc nào cũng có tên, không nói lời quán ăn', () => {
+    for (const action of Object.values(AuditEntryAction)) {
+      expect(titleOf({ action }), action).not.toBe('')
+      expect(titleOf({ action }), action).not.toMatch(/món|quán|thực đơn/i)
     }
   })
 
@@ -40,8 +33,8 @@ describe('lời của nhật ký', () => {
       'Lý do: Khách quen',
     )
     expect(brief('REFUND_APPROVED', { field: 'REASON', to: 'Thu nhầm' })).toBe('Lý do: Thu nhầm')
-    expect(brief('MEMBER_ACCESS_CHANGED', { field: 'ROLE', from: 'WAITER', to: 'MANAGER' })).toBe(
-      'Vai trò: Phục vụ → Quản lý',
+    expect(brief('MEMBER_ACCESS_CHANGED', { field: 'ROLE', from: 'SELLER', to: 'MANAGER' })).toBe(
+      'Vai trò: Bán hàng → Quản lý',
     )
     expect(brief('SHOP_ROLE_CHANGED', { field: 'DENIED', to: 'DISCOUNT, RETURN' })).not.toMatch(
       /DISCOUNT|RETURN/,
@@ -54,9 +47,9 @@ describe('lời của nhật ký', () => {
   })
 
   it('kỳ là khoảng ngày, không phải đổi ngày', () => {
-    expect(brief('WORKER_PAID', { field: 'PERIOD', from: '2026-12-01', to: '2026-12-15' })).toBe(
-      'Kỳ: 01/12/2026 – 15/12/2026',
-    )
+    expect(
+      brief('INVOICES_EXPORTED', { field: 'PERIOD', from: '2026-12-01', to: '2026-12-15' }),
+    ).toBe('Kỳ: 01/12/2026 – 15/12/2026')
   })
 
   it('giá trị lạ không làm hỏng trang', () => {

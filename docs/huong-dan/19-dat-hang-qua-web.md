@@ -1,14 +1,14 @@
 # 19. Khách đặt hàng qua web
 
-Khách mở đường dẫn của cửa hàng, tự chọn hàng rồi đến lấy hoặc chờ giao. Khách trả tiền mặt khi nhận.
+Khách mở đường dẫn của chi nhánh, tự chọn hàng rồi đến lấy hoặc chờ giao. Khách trả tiền mặt khi nhận.
 
 ## Quy trình
 
 | Bước | Ai làm |
 |---|---|
-| Mở trang, đặt giờ, phí giao | Chủ quán, quản lý |
-| Nhận hoặc từ chối đơn, giao cho người mang đi | Thêm thu ngân, phục vụ |
-| Báo đã giao, không giao được | Người được giao; chủ quán, quản lý, thu ngân |
+| Mở trang, đặt giờ, phí giao | Chủ cửa hàng, quản lý |
+| Nhận hoặc từ chối đơn, giao cho người mang đi | Thêm thu ngân, nhân viên bán hàng |
+| Báo đã giao, không giao được | Người được giao; chủ cửa hàng, quản lý, thu ngân |
 | Nhận tiền tài xế nộp | Người đang mở ca |
 
 **Quy tắc**
@@ -24,8 +24,10 @@ Vào **Đơn web**, bấm **Trang đặt hàng**.
 
 1. Giờ nhận đơn, thời gian chuẩn bị và số tiền tối thiểu.
 2. Bật **Giao tận nơi** rồi ghi từng khu vực kèm phí, hoặc tính theo km (mục 7). Có thể miễn phí giao từ một mức tiền.
-3. **Chặn đặt quá tồn**: chỉ áp dụng cho hàng không qua bếp, có theo dõi tồn. Khách đặt là giữ hàng.
+3. **Chặn đặt quá tồn**: dùng khi số tồn đã đúng. Khách đặt là giữ hàng.
 4. Bấm **Lưu**, rồi **Chép** đường dẫn hoặc lưu mã QR để gửi khách.
+
+Đăng lên Facebook, Zalo thì chọn đúng nơi ở **Đăng ở đâu**, xem [bài 32](32-ban-qua-chat.md).
 
 Quá đông thì tắt **Đang nhận đơn**. Đường dẫn bị phá thì bấm **Đổi đường dẫn**; đường dẫn cũ hết dùng ngay.
 
@@ -46,7 +48,7 @@ Quá đông thì tắt **Đang nhận đơn**. Đường dẫn bị phá thì b�
 ![Khách theo dõi đơn](anh/19-4-khach-theo-doi.png)
 
 1. Đơn đang tới bước nào.
-2. Khách tự hủy được khi cửa hàng chưa nhận. Sau đó thì phải gọi cửa hàng.
+2. Khách tự hủy được khi chi nhánh chưa nhận. Sau đó thì phải gọi chi nhánh.
 
 ## 3. Nhận đơn
 Có đơn mới thì máy báo ở góc màn hình, mục **Đơn web** hiện số đơn chờ. Bấm **Xem, nhận**.
@@ -55,10 +57,10 @@ Có đơn mới thì máy báo ở góc màn hình, mục **Đơn web** hiện s
 
 1. Đơn lạ hoặc đơn lớn thì gọi khách trước. Số điện thoại chưa được xác thực.
 2. **Từ chối**: chọn lý do, khách thấy đúng lý do đó.
-3. **Nhận đơn**: món xuống bếp ngay. Đơn hẹn giờ thì nằm ở **Hẹn giờ**, tới lúc bấm **Làm đơn**.
+3. **Nhận đơn**: đơn chuyển sang **Chờ giao**. Đơn hẹn giờ thì nằm ở **Hẹn giờ**, tới lúc bấm **Làm đơn**.
 
 ## 4. Giao hàng
-Bếp xong hết món, đơn chuyển sang **Chờ giao**. Bấm **Giao đi**. Khách đến lấy thì bấm **Thu tiền**.
+Soạn đủ hàng thì bấm **Giao đi**. Khách đến lấy thì bấm **Thu tiền**.
 
 ![Chọn người giao](anh/19-6-chon-nguoi-giao.png)
 
@@ -71,7 +73,7 @@ Mời nhân viên với vai trò **Tài xế**. Họ mở Omnistock trên điệ
 ![Màn hình tài xế](anh/19-7-tai-xe.png)
 
 1. Gọi cho khách.
-2. **Không giao được**: chọn lý do rồi mang hàng về cửa hàng.
+2. **Không giao được**: chọn lý do rồi mang hàng về chi nhánh.
 3. Thu đủ tiền mặt rồi mới bấm **Đã giao**.
 
 Bên dưới là tổng tiền tài xế đang giữ, phải nộp thu ngân.
@@ -85,12 +87,12 @@ Mở ca trước, rồi bấm **Nhận tiền** ở cột **Chờ nộp tiền**
 2. Đếm đủ rồi bấm **Đã nhận**. Tiền vào ca của bạn, các đơn đóng lại.
 
 ## 7. Phí giao theo km
-Khách chọn địa chỉ, Omnistock đo đường đi xe máy từ cửa hàng rồi tính phí. Chưa thấy ô **Theo km** nghĩa là Omnistock chưa bật bản đồ cho hệ thống.
+Khách chọn địa chỉ, Omnistock đo đường đi xe máy từ chi nhánh rồi tính phí. Chưa thấy ô **Theo km** nghĩa là Omnistock chưa bật bản đồ cho hệ thống.
 
 ![Đặt phí theo km](anh/19-9-phi-theo-km.png)
 
 1. Chọn **Theo km**.
-2. Vị trí cửa hàng: gõ địa chỉ rồi chọn trong gợi ý. Dời chỗ thì bấm **Đổi vị trí**.
+2. Vị trí chi nhánh: gõ địa chỉ rồi chọn trong gợi ý. Dời chỗ thì bấm **Đổi vị trí**.
 3. Mỗi bậc là "tới bao nhiêu km" và phí. Xa hơn bậc cuối thì không giao.
 4. Gõ một địa chỉ quen để thử trước khi **Lưu**.
 
@@ -115,7 +117,7 @@ Phí báo cho khách giữ trong 30 phút, trừ khi bạn đổi bậc phí hay
 |---|---|
 | Khách báo giá vừa thay đổi | Giá mới đổi lúc khách đang chọn. Khách tải lại trang rồi gửi lại |
 | Khách không chọn được giờ | Giờ đó ngoài giờ nhận đơn, hoặc sớm hơn thời gian chuẩn bị |
-| Không giao được | Bấm **Giao lại**, hoặc mở đơn, hủy từng món. Hủy cần người duyệt |
+| Không giao được | Bấm **Giao lại**, hoặc mở đơn, hủy từng mặt hàng. Hủy cần người duyệt |
 | Đơn ghi "chưa đo được quãng đường" | Lúc đó bản đồ không trả lời, khách tự chọn khu vực. Xem địa chỉ rồi hãy nhận |
 | Khách trong hẻm không tìm ra nhà | Chọn tên đường gần nhất, rồi ghi số nhà ở ô bên dưới |
 | Khách trả thiếu | Mở đơn, thu đúng số đã nhận. Đơn còn mở tới khi đủ |

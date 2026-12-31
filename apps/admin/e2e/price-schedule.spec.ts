@@ -3,13 +3,14 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   openForSale,
+  openWebShop,
   signIn,
   test,
 } from './support'
 
 const WEEK = [1, 2, 3, 4, 5, 6, 7]
 
-/** Phở bò của quán mẫu giá 50.000. Không đặt giờ, để test chạy lúc nào cũng như nhau. */
+/** Nước rửa chén của quán mẫu giá 50.000. Không đặt giờ, để test chạy lúc nào cũng như nhau. */
 test('giá theo lịch: tạo, bán đúng giá, khách thấy giá cũ thì phải xem lại, tắt là về như thường', async ({
   page,
   browser,
@@ -24,6 +25,7 @@ test('giá theo lịch: tạo, bán đúng giá, khách thấy giá cũ thì ph�
   await form.getByLabel('Phần trăm giảm').fill('20')
   await form.getByLabel('Tên khách thấy').fill('Giờ vàng')
   await form.getByRole('switch', { name: 'Theo khung giờ' }).click()
+  await form.getByRole('switch', { name: 'Cả đơn web, kênh khác' }).click()
   await expectAccessible(page)
   await expectNoSidewaysScroll(page)
   await form.getByRole('button', { name: 'Lưu lịch' }).click()
@@ -33,28 +35,24 @@ test('giá theo lịch: tạo, bán đúng giá, khách thấy giá cũ thì ph�
   await expect(page.getByText('Đang áp').filter({ visible: true }).first()).toBeVisible()
   await expectAccessible(page)
 
-  // Nhân viên thấy giá mới và giá thường, bếp nhận đúng giá mới.
-  const { session } = await shop.seat(1)
-  await page.goto(`/shops/${shop.id}/tables/${session}?store=${shop.store}&view=add-items`)
+  // Nhân viên thấy giá mới và giá thường, đơn ghi đúng giá mới.
+  const { orderId } = await shop.order(1)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}?store=${shop.store}&view=add-items`)
   await expect(page.getByText('Đang áp giá Giờ vàng')).toBeVisible()
-  const dish = page.getByRole('button', { name: /^Phở bò/ })
+  const dish = page.getByRole('button', { name: /^Nước rửa chén/ })
   await expect(dish).toContainText('40.000')
   await expect(dish).toContainText('50.000')
   await dish.click()
-  await page.getByRole('button', { name: /Gửi bếp/ }).click()
-  await expect(page.getByRole('button', { name: /Gửi bếp/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /^(Thêm|Lưu đơn) \d+ hàng/ }).click()
+  await expect(page.getByRole('button', { name: /^(Thêm|Lưu đơn) \d+ hàng/ })).toHaveCount(0)
 
-  // Khách chọn món lúc còn giảm, quán tắt lịch rồi khách mới bấm gửi.
-  const { code } = await shop.api<{ code: string }>(
-    'PUT',
-    `${shop.at}/tables/${shop.table}/qr-code`,
-    {},
-  )
+  // Khách chọn hàng lúc còn giảm, cửa hàng tắt lịch rồi khách mới bấm gửi.
+  const { code } = await openWebShop(shop)
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } })
   const guest = await context.newPage()
-  await guest.goto(`http://localhost:5174/#${code}`)
+  await guest.goto(`http://localhost:5174/#shop=${code}`)
   await expect(guest.getByText('Giờ vàng', { exact: true })).toBeVisible()
-  await guest.getByRole('button', { name: 'Thêm Phở bò' }).click()
+  await guest.getByRole('button', { name: 'Thêm Nước rửa chén' }).click()
   await expectAccessible(guest)
   await page.goto(`/shops/${shop.id}/offers?view=prices`)
   await row.click()
@@ -63,12 +61,13 @@ test('giá theo lịch: tạo, bán đúng giá, khách thấy giá cũ thì ph�
   await expect(form).toHaveCount(0)
   await expect(page.getByText('Đã tắt').filter({ visible: true }).first()).toBeVisible()
 
-  await guest
-    .getByRole('button', { name: /Xem|món/ })
-    .last()
-    .click()
+  await guest.getByRole('button', { name: /^Xem 1 hàng/ }).click()
+  await guest.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
+  await guest.getByRole('dialog').getByText('Đến lấy').click()
+  await guest.getByLabel('Tên của bạn').fill('Chị Lan')
+  await guest.getByLabel('Số điện thoại').fill('0901234567')
   await guest.getByRole('button', { name: /^Gửi/ }).click()
-  await expect(guest.getByText(/Giá vừa đổi/)).toBeVisible()
+  await expect(guest.getByText(/vừa đổi, hãy xem lại/)).toBeVisible()
   await expect(
     guest
       .getByRole('dialog')
@@ -76,14 +75,14 @@ test('giá theo lịch: tạo, bán đúng giá, khách thấy giá cũ thì ph�
       .first(),
   ).toBeVisible()
   await guest.getByRole('button', { name: /^Gửi/ }).click()
-  await expect(guest.getByText(/Giá vừa đổi/)).toHaveCount(0)
+  await expect(guest.getByText(/vừa đổi, hãy xem lại/)).toHaveCount(0)
   await context.close()
 
-  const waiting = await shop.api<{ rounds: { total: number }[] }>(
+  const waiting = await shop.api<{ total: number; deliveryFee: number }[]>(
     'GET',
-    `${shop.at}/guest-requests`,
+    `${shop.at}/web-orders`,
   )
-  expect(waiting.rounds.map((r) => r.total)).toEqual([50_000])
+  expect(waiting.map((o) => o.total - o.deliveryFee)).toEqual([50_000])
 })
 
 test('lịch theo số tiền và đồng giá: đổi qua lại, bán đúng giá', async ({ page }) => {
@@ -92,7 +91,7 @@ test('lịch theo số tiền và đồng giá: đổi qua lại, bán đúng gi
     const menu = await shop.api<{
       categories: { items: { name: string; price: number; usualPrice: number }[] }[]
     }>('GET', `${shop.at}/menu`)
-    return menu.categories.flatMap((c) => c.items).find((i) => i.name === 'Phở bò')
+    return menu.categories.flatMap((c) => c.items).find((i) => i.name === 'Nước rửa chén')
   }
   await signIn(page, 'chu.quan', `/shops/${shop.id}/offers?view=prices`)
   await page.getByRole('button', { name: 'Thêm lịch' }).click()
@@ -100,6 +99,7 @@ test('lịch theo số tiền và đồng giá: đổi qua lại, bán đúng gi
   await form.getByRole('radio', { name: 'Số tiền' }).check()
   await form.getByLabel('Tên khách thấy').fill('Bớt tiền')
   await form.getByRole('switch', { name: 'Theo khung giờ' }).click()
+  await form.getByRole('switch', { name: 'Cả đơn web, kênh khác' }).click()
   await form.getByRole('button', { name: 'Lưu lịch' }).click()
   await expect(form.getByText('Nhập số tiền', { exact: true })).toBeVisible()
   await form.getByLabel('Số tiền giảm').fill('12500')

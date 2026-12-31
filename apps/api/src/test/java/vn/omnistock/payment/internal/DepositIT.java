@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import vn.omnistock.ShopIT;
 
-/** docs/specs/PAY-7-tien-coc. Mỗi bill là một món hàng 400.000 bán ở quầy. */
+/** docs/specs/PAY-7-tien-coc. Mỗi bill là một mặt hàng 400.000 bán ở quầy. */
 class DepositIT extends ShopIT {
   private static final String APPROVE = "{\"approve\": true}";
   private static final String REJECT = "{\"approve\": false}";
@@ -196,91 +196,6 @@ class DepositIT extends ShopIT {
   }
 
   @Test
-  void aDepositFollowsABookingOfTheSameStore() throws Exception {
-    var booking = UUID.randomUUID();
-    ok(
-        put(inStore("/bookings/" + booking)),
-        cashier,
-        """
-        {"guestName": "Chị Lan", "phone": null, "guests": 4, "startsAt": "%s", "minutes": 120,
-         "tableId": null, "note": null, "version": null}\
-        """
-            .formatted(Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS)));
-    assertThat(
-            status(put(path(UUID.randomUUID())), cashier, taken(500_000, UUID.randomUUID(), null)))
-        .isEqualTo(404);
-    var id = UUID.randomUUID();
-    ok(put(path(id)), cashier, taken(500_000, booking, null));
-    var waiter = member("WAITER", shop.store1());
-    assertThat(JsonPath.<List<String>>read(read(inStore("/deposits/bookings"), waiter), "$"))
-        .containsExactly(booking.toString());
-    ok(
-        put(inStore("/bookings/" + booking + "/ended")),
-        cashier,
-        "{\"reason\": \"GUEST_CANCELLED\"}");
-    assertThat(left(id)).isEqualTo(500_000);
-  }
-
-  @Test
-  void aBookedDepositSpentOnSomeoneElsesBillIsReported() throws Exception {
-    var booking = book();
-    var id = UUID.randomUUID();
-    ok(put(path(id)), cashier, taken(500_000, booking, null));
-    ok(put(use(id)), cashier, bill(sale(), 60_000));
-    assertThat(rules()).as("mới 60.000").isEmpty();
-    var second = sale();
-    var payment = UUID.randomUUID();
-    ok(put(use(id, payment)), cashier, bill(second, 40_000));
-    ok(put(use(id, payment)), cashier, bill(second, 40_000));
-    var list = read(inStore("/risk-alerts"), shop.owner());
-    assertThat(rules()).containsExactly("DEPOSIT_ELSEWHERE");
-    assertThat(number(list, "$[0].amount")).as("chia ra hai bill vẫn cộng").isEqualTo(100_000);
-    assertThat(JsonPath.<String>read(list, "$[0].orderId")).isEqualTo(second.toString());
-    assertThat(JsonPath.<List<String>>read(list, "$[0].people"))
-        .containsExactly(cashier.toString());
-  }
-
-  @Test
-  void theBookedGuestsOwnBillIsNotReported() throws Exception {
-    var booking = book();
-    var id = UUID.randomUUID();
-    ok(put(path(id)), cashier, taken(500_000, booking, null));
-    var seated =
-        ok(
-            put(inStore("/bookings/" + booking + "/seated")),
-            cashier,
-            "{\"tableId\": \"%s\"}".formatted(table("Bàn 1")));
-    var session = JsonPath.<String>read(seated, "$.sessionId");
-    var own =
-        UUID.fromString(JsonPath.read(read(inStore("/sessions/" + session), cashier), "$.orderId"));
-    order(own);
-    // Khách sang ngồi chung bàn khác: bill của mình vẫn là của mình.
-    var other = UUID.randomUUID();
-    ok(
-        put(inStore("/sessions/" + other)),
-        cashier,
-        "{\"tableId\": \"%s\"}".formatted(table("Bàn 2")));
-    ok(
-        put(inStore("/sessions/" + other + "/tables/" + table("Bàn 1"))),
-        cashier,
-        "{\"sessionId\": \"%s\", \"oneBill\": false}".formatted(session));
-    ok(put(use(id)), cashier, bill(own, 200_000));
-    assertThat(rules()).isEmpty();
-    ok(put(use(id)), cashier, bill(sale(), 200_000));
-    assertThat(rules()).containsExactly("DEPOSIT_ELSEWHERE");
-  }
-
-  @Test
-  void ownersAndDepositsWithoutABookingAreNotReported() throws Exception {
-    ok(put(use(take(500_000))), cashier, bill(sale(), 400_000));
-    openShift(shop.owner(), "Hai");
-    var id = UUID.randomUUID();
-    ok(put(path(id)), cashier, taken(500_000, book(), null));
-    ok(put(use(id)), shop.owner(), bill(sale(), 400_000));
-    assertThat(rules()).isEmpty();
-  }
-
-  @Test
   void marketplaceOrdersTakeNoDeposit() throws Exception {
     var order = UUID.randomUUID();
     ok(
@@ -331,7 +246,7 @@ class DepositIT extends ShopIT {
   @Test
   void othersSeeNothingAndTheBookCannotBeRewritten() throws Exception {
     var id = take(500_000);
-    for (var role : List.of("WAITER", "KITCHEN", "WAREHOUSE", "DRIVER")) {
+    for (var role : List.of("SELLER", "WAREHOUSE", "DRIVER")) {
       assertThat(status(get(path(null)), member(role, shop.store1()), null)).isEqualTo(403);
     }
     var elsewhere = "/api/v1/stores/" + shop.store2() + "/deposits/" + id + "/kept";

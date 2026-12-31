@@ -11,20 +11,20 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import vn.omnistock.ordering.PaidItem;
 
-/** Nơi duy nhất tính số giảm và phí của đơn. Thứ tự: docs/specs/ORD-7 và DIN-5, quy tắc 1. */
+/** Nơi duy nhất tính số giảm và phí của đơn. Thứ tự: docs/specs/ORD-7. */
 @Component
 @RequiredArgsConstructor
 class OrderPricing {
-  /** Một món trên một đơn, đã gộp các dòng chưa hủy; {@code gifts} là phần được tặng. */
+  /** Một mặt hàng trên một đơn, đã gộp các dòng chưa hủy; {@code gifts} là phần được tặng. */
   record ItemCharge(UUID orderId, UUID itemId, long gross, long gifts) {}
 
   /** Một dòng chưa hủy, để chia khoản giảm. */
   record Sold(UUID lineId, UUID itemId, long amount, boolean gift) {}
 
   /**
-   * Tổng món chưa hủy, và phần trong đó là món tặng.
+   * Tổng mặt hàng chưa hủy, và phần trong đó là mặt hàng tặng.
    *
-   * @param dishesByItem tiền từng món sau khi trừ món tặng
+   * @param dishesByItem tiền từng mặt hàng sau khi trừ mặt hàng tặng
    */
   record Charges(long gross, long gifts, Map<UUID, Long> dishesByItem) {
     static final Charges NONE = new Charges(0, 0, Map.of());
@@ -43,7 +43,7 @@ class OrderPricing {
       return new Charges(gross, gifts + line.amount(), left);
     }
 
-    /** Tiền món sau khi trừ món tặng. */
+    /** Tiền mặt hàng sau khi trừ mặt hàng tặng. */
     long dishes() {
       return gross - gifts;
     }
@@ -71,16 +71,6 @@ class OrderPricing {
     }
   }
 
-  /** Cộng mọi bill của một bàn, kể cả bill đã đóng riêng. */
-  record Group(long gross, long discount) {
-    static final Group EMPTY = new Group(0, 0);
-
-    Group plus(Group other) {
-      return new Group(gross + other.gross, discount + other.discount);
-    }
-  }
-
-  private final SalesOrderRepository orders;
   private final OrderLineRepository lines;
   private final OrderDiscountRepository discounts;
 
@@ -94,20 +84,6 @@ class OrderPricing {
             Collectors.groupingBy(
                 ItemCharge::orderId,
                 Collectors.collectingAndThen(Collectors.toList(), Charges::of)));
-  }
-
-  Map<UUID, Group> groups(Collection<UUID> mainIds) {
-    var bills = orders.findCountedGroups(mainIds);
-    var charges = chargesOf(bills.stream().map(SalesOrder::id).toList());
-    return bills.stream()
-        .collect(
-            Collectors.toMap(
-                SalesOrder::groupId,
-                o -> {
-                  var charged = charges.get(o.id());
-                  return new Group(charged == null ? 0 : charged.gross(), o.discount());
-                },
-                Group::plus));
   }
 
   /** Các khoản giảm toàn đơn đang có hiệu lực: nhiều nhất một khoản giảm và một lần dùng điểm. */
@@ -124,7 +100,7 @@ class OrderPricing {
         wholes(order.id()));
   }
 
-  /** Khách thực trả bao nhiêu cho từng món. */
+  /** Khách thực trả bao nhiêu cho từng mặt hàng. */
   List<PaidItem> paidItems(SalesOrder order, List<OrderLine> charged) {
     return byItem(charged, paid(order, charged));
   }
@@ -157,8 +133,8 @@ class OrderPricing {
   }
 
   /**
-   * Khách thực trả bao nhiêu cho từng dòng. Voucher theo món chỉ chia cho các món đó, nếu không thì
-   * trả lại món giảm sâu sẽ được hoàn quá số đã trả (docs/specs/CRM-5).
+   * Khách thực trả bao nhiêu cho từng dòng. Voucher theo mặt hàng chỉ chia cho các mặt hàng đó, nếu
+   * không thì trả lại mặt hàng giảm sâu sẽ được hoàn quá số đã trả (docs/specs/CRM-5).
    */
   static Map<UUID, Long> paid(List<Sold> lines, long discount, List<OrderDiscount> wholes) {
     var charges =
@@ -177,19 +153,10 @@ class OrderPricing {
         charges, discount, covered.stream().map(Sold::lineId).collect(Collectors.toSet()), off);
   }
 
-  /** Gọi mỗi khi món hoặc khoản giảm vừa đổi, lúc đang giữ khóa đơn. Trả tổng mới. */
+  /** Gọi mỗi khi mặt hàng hoặc khoản giảm vừa đổi, lúc đang giữ khóa đơn. Trả tổng mới. */
   long reprice(SalesOrder order) {
     var charges = charges(order.id());
     return order.reprice(
-        charges.gross(),
-        charges.discount(wholes(order.id())),
-        order.surcharge() > 0 && used(order));
-  }
-
-  /** Bill hết món nhưng bill khác của bàn còn món, hoặc đã tính giờ, thì bàn vẫn đã được dùng. */
-  boolean used(SalesOrder order) {
-    var group = orders.findCountedGroups(List.of(order.groupId()));
-    return group.stream().anyMatch(o -> o.timeCharge() > 0)
-        || !chargesOf(group.stream().map(SalesOrder::id).toList()).isEmpty();
+        charges.gross(), charges.discount(wholes(order.id())), !charges.dishesByItem().isEmpty());
   }
 }

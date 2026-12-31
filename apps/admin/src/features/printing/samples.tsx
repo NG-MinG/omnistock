@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
 import type { OrderLineView, OrderView, ShiftView } from '@/api/generated/api'
-import { say, sayFor } from '@/lib/wording'
 import type { PrintKind } from './labels'
 import type { Printed } from './slip'
 import {
   BillSlip,
   CashSlip,
   DeliverySlip,
-  KitchenSlip,
   QuoteSlip,
   ReceiptSlip,
   ReturnSlip,
@@ -21,9 +19,7 @@ export type Sample = 'REGULAR' | 'WALK_IN' | 'LONG'
 export const SAMPLE_NAMES: Record<Sample, string> = {
   REGULAR: 'Khách quen',
   WALK_IN: 'Khách lẻ',
-  get LONG() {
-    return say('Tên món dài')
-  },
+  LONG: 'Tên hàng dài',
 }
 
 const AT = '2026-01-05T05:30:00Z'
@@ -38,12 +34,8 @@ function line(id: string, name: string, quantity: number, unitPrice: number): Or
     quantity,
     amount: quantity * unitPrice,
     status: 'SERVED',
-    goods: false,
-    wasted: false,
     sentAt: AT,
     service: false,
-    ticket: false,
-    replaced: false,
   }
 }
 
@@ -53,42 +45,33 @@ export const SAMPLE_PRINT: Printed = {
   printedAt: AT,
 }
 
-const LONG = () =>
-  sayFor(
-    'Lẩu thái hải sản tôm mực cá viên thêm mì và rau',
-    'Nước giặt túi hương hoa cho máy cửa trước 3,6 kg',
-  )
+const LONG = 'Nước giặt túi hương hoa cho máy cửa trước 3,6 kg'
 
-/** Một món tên thật dài và chữ không có dấu cách: hai thứ hay làm vỡ phiếu. */
+/** Một mặt hàng tên thật dài và chữ không có dấu cách: hai thứ hay làm vỡ phiếu. */
 const longest = () => [
-  line('3', `${LONG()}, ${LONG().toLocaleLowerCase('vi')}`, 12, 1_285_000),
+  line('3', `${LONG}, ${LONG.toLocaleLowerCase('vi')}`, 12, 1_285_000),
   line('4', 'SUPERCALIFRAGILISTICEXPIALIDOCIOUS-KHONG-DAU-CACH-2026', 1, 45_000),
 ]
 
 function order(sample: Sample = 'REGULAR'): OrderView {
-  const first = line('1', LONG(), 1, 285_000)
   const more = sample === 'LONG' ? longest() : []
   return {
     id: 'mau',
     number: 128,
-    kind: sayFor('DINE_IN', 'COUNTER') as OrderView['kind'],
+    kind: 'COUNTER',
     channel: 'DIRECT',
-    label: sayFor('Bàn 5', 'Đơn 128'),
+    label: 'Đơn 128',
     status: 'OPEN',
     businessDate: '2026-01-05',
     openedAt: AT,
     subtotal: 345_000,
-    servicePercent: 0,
-    serviceFee: 0,
     surcharge: 0,
-    timeCharge: 0,
     total: 310_500,
     paid: 0,
     refunded: 0,
     due: 310_500,
     billPrints: 1,
     awaitingReturn: false,
-    bills: [],
     discounts: [
       {
         id: 'mau',
@@ -99,11 +82,7 @@ function order(sample: Sample = 'REGULAR'): OrderView {
         pending: false,
       },
     ],
-    lines: [
-      { ...first, options: sayFor('Ít cay', '') ? [sayFor('Ít cay', '')] : [] },
-      line('2', sayFor('Trà đá', 'Khăn giấy'), 4, 15_000),
-      ...more,
-    ],
+    lines: [line('1', LONG, 1, 285_000), line('2', 'Khăn giấy', 4, 15_000), ...more],
   }
 }
 
@@ -177,16 +156,6 @@ export function sampleOf(kind: PrintKind, sample: Sample = 'REGULAR'): ReactNode
           ]}
         />
       )
-    case 'KITCHEN':
-      return (
-        <KitchenSlip
-          label={sold.label}
-          sentAt={AT}
-          lines={sold.lines.map((l, i) =>
-            i === 0 ? { ...l, note: 'Dị ứng đậu phộng, đừng rắc lạc' } : l,
-          )}
-        />
-      )
     case 'DELIVERY':
       return (
         <DeliverySlip
@@ -200,6 +169,8 @@ export function sampleOf(kind: PrintKind, sample: Sample = 'REGULAR'): ReactNode
           }}
           web={{
             id: 'mau',
+            channel: 'WEB',
+            typed: false,
             state: 'PREPARING',
             delivery: true,
             guestName: member?.name ?? null,
@@ -252,7 +223,7 @@ export function sampleOf(kind: PrintKind, sample: Sample = 'REGULAR'): ReactNode
             id: 'mau',
             kind: 'PAY_OUT',
             amount: 120_000,
-            reason: 'Mua đá viên và nước rửa chén',
+            reason: 'Mua túi giấy và băng keo',
             status: 'APPROVED',
             allowed: false,
             createdAt: AT,
@@ -267,7 +238,7 @@ export function sampleOf(kind: PrintKind, sample: Sample = 'REGULAR'): ReactNode
           document={{
             id: 'mau',
             kind: 'RECEIPT',
-            supplier: 'Công ty Thực phẩm Hà An',
+            supplier: 'Công ty Phân phối Hà An',
             needsBill: false,
             status: 'APPROVED',
             createdBy: 'Trần Văn Bình',
@@ -275,10 +246,10 @@ export function sampleOf(kind: PrintKind, sample: Sample = 'REGULAR'): ReactNode
             canDecide: false,
             total: 2_430_000,
             lines: [
-              { stockItemId: '1', name: LONG(), unit: 'cái', quantity: 12, amount: 1_980_000 },
+              { stockItemId: '1', name: LONG, unit: 'cái', quantity: 12, amount: 1_980_000 },
               {
                 stockItemId: '2',
-                name: sayFor('Thịt bò', 'Khăn giấy'),
+                name: 'Khăn giấy',
                 unit: 'cái',
                 quantity: 30,
                 amount: 450_000,
@@ -305,7 +276,7 @@ export function sampleOf(kind: PrintKind, sample: Sample = 'REGULAR'): ReactNode
             lines: [
               {
                 itemId: '1',
-                name: LONG(),
+                name: LONG,
                 quantity: 10,
                 delivered: 0,
                 listPrice: 285_000,
@@ -313,7 +284,7 @@ export function sampleOf(kind: PrintKind, sample: Sample = 'REGULAR'): ReactNode
               },
               {
                 itemId: '2',
-                name: sayFor('Trà đá', 'Khăn giấy'),
+                name: 'Khăn giấy',
                 quantity: 40,
                 delivered: 0,
                 listPrice: 15_000,

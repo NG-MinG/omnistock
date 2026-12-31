@@ -49,7 +49,7 @@ final class LossViews {
   /**
    * @param declared khai trên phiếu xuất
    * @param shortage kiểm kê thấy thiếu, không gán cho ai
-   * @param returned món nấu rồi hủy, hàng khách trả bị hỏng
+   * @param returned hàng khách trả bị hỏng
    */
   record StockLossReport(
       LossAmount declared, LossAmount shortage, LossAmount returned, List<PersonLoss> people) {}

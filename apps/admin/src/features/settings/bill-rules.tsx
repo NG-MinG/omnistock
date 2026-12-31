@@ -2,18 +2,15 @@ import { useState } from 'react'
 import {
   putCashRounding,
   putDiscountPolicy,
-  putServiceCharge,
   type StoreView,
   useGetCashRounding,
   useGetDiscountPolicy,
-  useGetServiceCharge,
 } from '@/api/generated/api'
 import { ActionDialog } from '@/components/action-dialog'
 import { ChoiceGrid } from '@/components/choice-grid'
 import { LabeledField } from '@/components/labeled-field'
 import { UnitInput } from '@/components/unit-input'
 import { formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 
 /** Ô nhập lấy số ban đầu một lần, nên phải là số vừa tải, không phải số còn trong bộ nhớ đệm. */
 const FRESH = { query: { refetchOnMount: 'always' } } as const
@@ -73,46 +70,6 @@ function DiscountLimitsForm(props: {
             maxLength={3}
             value={manager}
             onChange={(e) => setManager(digits(e.target.value))}
-          />
-        )}
-      </LabeledField>
-    </ActionDialog>
-  )
-}
-
-const MAX_SERVICE = 30
-
-export function ServiceCharge(props: { store: StoreView; onClose: () => void }) {
-  const charge = useGetServiceCharge(props.store.id, FRESH)
-  return charge.isFetchedAfterMount && charge.data ? (
-    <ServiceChargeForm {...props} now={charge.data.percent} />
-  ) : null
-}
-
-function ServiceChargeForm(props: { store: StoreView; now: number; onClose: () => void }) {
-  const [percent, setPercent] = useState(String(props.now))
-  return (
-    <ActionDialog
-      title={`Phí dịch vụ ở ${props.store.name}`}
-      description="Cộng vào bill tại bàn, sau khi giảm giá. Bàn đang mở giữ mức cũ."
-      submitLabel="Lưu phí dịch vụ"
-      onClose={props.onClose}
-      onSubmit={async () => {
-        if (!percent || Number(percent) > MAX_SERVICE) return `Nhập số từ 0 tới ${MAX_SERVICE}`
-        await putServiceCharge(props.store.id, { percent: Number(percent) })
-        return undefined
-      }}
-    >
-      <LabeledField label={say('Phần trăm trên tiền món')} hint="0 là không thu">
-        {(c) => (
-          <UnitInput
-            placeholder="5"
-            {...c}
-            unit="%"
-            width="w-full max-w-52"
-            maxLength={2}
-            value={percent}
-            onChange={(e) => setPercent(e.target.value.replace(/\D/g, ''))}
           />
         )}
       </LabeledField>

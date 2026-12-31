@@ -29,7 +29,7 @@ test('thêm khách, ghi nợ bill, thu nợ trong ca, đếm khớp', async ({ p
     drawerId: shop.drawer,
     openingCash: 100_000,
   })
-  const { session } = await shop.seat(4)
+  const { orderId } = await shop.order(4)
 
   const boss = await (
     await browser.newContext(page.viewportSize() ? { viewport: page.viewportSize() } : {})
@@ -45,7 +45,7 @@ test('thêm khách, ghi nợ bill, thu nợ trong ca, đếm khớp', async ({ p
   await boss.getByRole('button', { name: 'Lưu khách' }).click()
   await expect(rowOf(boss, 'Chú Hùng')).toContainText('Hết nợ')
 
-  await signIn(page, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
+  await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
   await page.getByRole('button', { name: /^Thu 200\.000/ }).click()
   await page.getByRole('radio', { name: 'Ghi nợ' }).check()
   await page.getByRole('button', { name: /^Ghi nợ 200\.000/ }).click()
@@ -130,14 +130,14 @@ test('hoàn bill ghi nợ: trừ nợ, không đưa tiền mặt; thu ngân khô
     creditDays: 30,
     version: null,
   })
-  const { session, orderId } = await shop.seat(2)
+  const { orderId } = await shop.order(2)
   await cashier('PUT', `${shop.at}/orders/${orderId}/credits/${randomUUID()}`, {
     customerId: customer,
     amount: 100_000,
   })
   await signIn(page, 'thu.ngan', `/shops/${shop.id}/customers`)
   await expect(page.getByText(/không có quyền/)).toBeVisible()
-  await page.goto(`/shops/${shop.id}/tables/${session}`)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}`)
   await page.getByRole('button', { name: 'Hoàn tiền' }).click()
   await expect(page.getByText(/trừ vào nợ của Chị Mai/)).toBeVisible()
   await field(page, 'Số tiền hoàn').fill('40000')

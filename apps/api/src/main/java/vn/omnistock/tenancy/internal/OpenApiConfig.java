@@ -47,7 +47,7 @@ class OpenApiConfig {
             .type(SecurityScheme.Type.APIKEY)
             .in(SecurityScheme.In.HEADER)
             .name(TenantAccessFilter.TENANT_HEADER)
-            .description("Quán đang chọn. Bỏ trống với /platform, /me và nhận lời mời.");
+            .description("Cửa hàng đang chọn. Bỏ trống với /platform, /me và nhận lời mời.");
     return new OpenAPI()
         .info(new Info().title("Omnistock API").version("v1"))
         .components(

@@ -8,7 +8,6 @@ import { Paged } from '@/components/pager'
 import { PickOne } from '@/components/pick-one'
 import { Button } from '@/components/ui/button'
 import { UnitInput } from '@/components/unit-input'
-import { say } from '@/lib/wording'
 import { cleanPercent, exampleText, MOST_RATES, newRate, permilleOf, type RateRow } from './formula'
 import { menuChoices, targetOf } from './menu-choices'
 
@@ -20,16 +19,14 @@ export function RateFields({ menu, rows, onChange }: Props) {
   return (
     <FormSection>
       <LabeledField
-        label={say('Thêm món hoặc nhóm')}
-        hint={say(
-          'Áp cho mọi hạng. Món có mức riêng thì không theo mức của nhóm. 0% là không tích.',
-        )}
+        label="Thêm hàng hoặc nhóm"
+        hint="Áp cho mọi hạng. Hàng có mức riêng thì không theo mức của nhóm. 0% là không tích."
       >
         {(c) => (
           <PickOne
             {...c}
             value=""
-            placeholder={say('Chọn món hoặc cả nhóm')}
+            placeholder="Chọn hàng hoặc cả nhóm"
             disabled={rows.length >= MOST_RATES}
             options={menuChoices(menu, used, true)}
             onChange={(picked) => onChange([newRate(targetOf(menu, picked)), ...rows])}
@@ -37,7 +34,7 @@ export function RateFields({ menu, rows, onChange }: Props) {
         )}
       </LabeledField>
       {rows.length > 0 && (
-        <Paged rows={rows} label={say('mức riêng')} inset>
+        <Paged rows={rows} label="mức riêng" inset>
           {(page) => (
             <ul aria-label="Mức riêng đang đặt" className="divide-y">
               {page.map((r) => {

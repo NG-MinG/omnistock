@@ -18,7 +18,6 @@ final class PrintViews {
       PrintKind kind,
       UUID documentId,
       @Nullable UUID orderId,
-      @Nullable String part,
       String title,
       @Nullable LocalDate day,
       int number,

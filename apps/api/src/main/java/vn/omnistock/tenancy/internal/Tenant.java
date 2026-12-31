@@ -32,20 +32,13 @@ class Tenant {
     PARTNER
   }
 
-  /** Ngành hàng (TEN-8): chỉ quyết định câu chữ và mục nào hiện ra. */
-  enum Trade {
-    FOOD,
-    RETAIL,
-    BOTH
-  }
-
   @Id private UUID id;
 
   @Enumerated(EnumType.STRING)
   @Column(updatable = false)
   private Kind kind;
 
-  /** Đại lý đã mở quán này (PAR-1); trống là mở trực tiếp. Chưa có đường nào đổi được. */
+  /** Đại lý đã mở cửa hàng này (PAR-1); trống là mở trực tiếp. Chưa có đường nào đổi được. */
   @Column(updatable = false)
   private @Nullable UUID partnerId;
 
@@ -57,9 +50,6 @@ class Tenant {
 
   @Enumerated(EnumType.STRING)
   private Status status = Status.ACTIVE;
-
-  @Enumerated(EnumType.STRING)
-  private Trade trade = Trade.FOOD;
 
   /** Trống là chưa chọn: mọi mục hiện như trước khi có ngành cụ thể. */
   @Enumerated(EnumType.STRING)
@@ -81,13 +71,16 @@ class Tenant {
   private @Nullable Integer maxStores;
   private @Nullable Integer maxStaff;
 
-  /** Phần trăm hoa hồng của đại lý (PAR-3), áp cho lần quán đóng tiền sau. */
+  /** Phần trăm hoa hồng của đại lý (PAR-3), áp cho lần cửa hàng đóng tiền sau. */
   private int commissionPercent;
 
   private @Nullable Instant suspendedAt;
   private @Nullable String suspendedReason;
 
-  /** Quán thật mà quán tập huấn này chép từ đó (docs/specs/TEN-5-tap-huan); trống là quán thật. */
+  /**
+   * Cửa hàng thật mà cửa hàng tập huấn này chép từ đó (docs/specs/TEN-5-tap-huan); trống là cửa
+   * hàng thật.
+   */
   @Column(updatable = false)
   private @Nullable UUID trainingOf;
 
@@ -118,7 +111,6 @@ class Tenant {
 
   static Tenant trainingOf(Tenant shop, UUID id, String name, Instant endsAt) {
     var training = new Tenant(id, Kind.SHOP, name, shop.taxCode, null);
-    training.trade = shop.trade;
     training.line = shop.line;
     training.dayClosesAt = shop.dayClosesAt;
     training.trainingOf = shop.id;
@@ -134,8 +126,7 @@ class Tenant {
     return status == Status.SUSPENDED;
   }
 
-  void changeTrade(Trade next, @Nullable BusinessLine nextLine) {
-    trade = next;
+  void changeLine(@Nullable BusinessLine nextLine) {
     line = nextLine;
   }
 

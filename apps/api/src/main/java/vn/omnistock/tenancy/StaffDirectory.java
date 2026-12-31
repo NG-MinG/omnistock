@@ -10,8 +10,8 @@ import vn.omnistock.error.BusinessException;
 /** Cho module khác hỏi về nhân viên mà không đọc bảng của tenancy. */
 public interface StaffDirectory {
   /**
-   * Tên để hiện trong quán: tên quán đã đặt, chưa đặt thì phần trước @ của email. Hai người trùng
-   * tên thì kèm cả email. Người không còn trong quán vẫn có tên.
+   * Tên để hiện trong cửa hàng: tên cửa hàng đã đặt, chưa đặt thì phần trước @ của email. Hai người
+   * trùng tên thì kèm cả email. Người không còn trong cửa hàng vẫn có tên.
    */
   Map<UUID, String> displayNames(Collection<UUID> userIds);
 
@@ -22,8 +22,8 @@ public interface StaffDirectory {
   List<Colleague> workingAt(UUID storeId);
 
   /**
-   * Quán chỉ có một chủ và không có quản lý nào đang làm: ngoại lệ duy nhất được tự duyệt việc của
-   * mình (docs/08, mục 9).
+   * Cửa hàng chỉ có một chủ và không có quản lý nào đang làm: ngoại lệ duy nhất được tự duyệt việc
+   * của mình (docs/08, mục 9).
    */
   boolean runsShopAlone(CurrentUser user);
 

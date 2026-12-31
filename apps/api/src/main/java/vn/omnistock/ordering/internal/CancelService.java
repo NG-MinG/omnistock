@@ -12,7 +12,6 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,12 +25,11 @@ import vn.omnistock.tenancy.ApprovalStatus;
 import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.Right;
 import vn.omnistock.tenancy.Role;
-import vn.omnistock.tenancy.Setting;
 import vn.omnistock.tenancy.Settings;
 import vn.omnistock.tenancy.StaffDirectory;
 import vn.omnistock.tenancy.StoreDirectory;
 
-/** Xin hủy và duyệt hủy món đã gửi bếp. Quy tắc: docs/specs/DIN-1. */
+/** Xin hủy và duyệt hủy hàng trong đơn đang mở. Quy tắc: docs/specs/ORD-2. */
 @Service
 @RequiredArgsConstructor
 class CancelService {
@@ -43,14 +41,13 @@ class CancelService {
   private final OrderEventRepository events;
   private final StoreDirectory stores;
   private final StaffDirectory staff;
-  private final BuffetBook buffets;
   private final AuditLog audit;
   private final ApplicationEventPublisher publisher;
   private final Settings settings;
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<CancelRequestView> pending(CurrentUser user, UUID storeId) {
-    user.require(Role.OWNER, Role.MANAGER, Role.KITCHEN);
+    user.require(Role.OWNER, Role.MANAGER);
     user.requireRight(Right.CANCEL_DECIDE);
     stores.requireAccess(user, storeId);
     var pending =
@@ -66,31 +63,24 @@ class CancelService {
             .collect(Collectors.toMap(SalesOrder::id, Function.identity()));
     var names = staff.displayNames(pending.stream().map(CancelRequest::requestedBy).toList());
     boolean ownToo = staff.runsShopAlone(user);
-    boolean kitchenDecides = settings.at(storeId).on(Setting.KITCHEN_CANCELS);
     return pending.stream()
         .map(r -> {
           var line = Objects.requireNonNull(lineById.get(r.lineId()));
           var order = Objects.requireNonNull(orderById.get(r.orderId()));
-          boolean needsManager =
-              !kitchenDecides || r.appliedAt() != null || needsManager(order, line);
           return new CancelRequestView(
               r.id(),
               r.orderId(),
-              order.title(),
+              order.label(),
               line.name(),
               line.optionNames(),
               line.quantity(),
               line.amount(),
-              line.status(),
-              line.goods(),
               r.reason(),
               r.note(),
               names.getOrDefault(r.requestedBy(), ""),
               r.requestedAt(),
               r.appliedAt(),
-              needsManager,
-              (ownToo || !r.requestedBy().equals(user.userId()))
-                  && (user.is(Role.OWNER, Role.MANAGER) || !needsManager));
+              ownToo || !r.requestedBy().equals(user.userId()));
         })
         .toList();
   }
@@ -123,17 +113,14 @@ class CancelService {
       throw BusinessException.conflict("LINE_CHANGED", line.name() + " đã được hủy");
     }
     if (requests.existsByLineIdAndStatus(lineId, ApprovalStatus.PENDING)) {
-      throw BusinessException.conflict("CANCEL_PENDING", "Món này đang chờ duyệt hủy");
+      throw BusinessException.conflict("CANCEL_PENDING", "Mặt hàng này đang chờ duyệt hủy");
     }
     if (discounts.existsByLineIdAndStatus(lineId, DiscountStatus.PENDING)) {
-      throw BusinessException.conflict("DISCOUNT_PENDING", "Món này đang chờ duyệt tặng");
+      throw BusinessException.conflict("DISCOUNT_PENDING", "Mặt hàng này đang chờ duyệt tặng");
     }
     if (quantity > line.quantity()) {
       throw BusinessException.conflict(
           "TOO_MANY", "%s chỉ còn %d phần".formatted(line.name(), line.quantity()));
-    }
-    if (line.ticket()) {
-      buffets.requireTicketLeft(order.groupId(), quantity);
     }
     if (quantity < line.quantity()) {
       var rest = lines.save(line.splitOff(quantity));
@@ -168,7 +155,7 @@ class CancelService {
     var late = LateCancel.of(settings.at(storeId));
     var from = late.from(order, line, request.requestedAt());
     if (from == null) {
-      throw BusinessException.conflict("NEEDS_APPROVAL", "Món này phải chờ quản lý duyệt hủy");
+      throw BusinessException.conflict("NEEDS_APPROVAL", "Mặt hàng này phải chờ quản lý duyệt hủy");
     }
     if (from.isAfter(Instant.now())) {
       throw BusinessException.conflict(
@@ -181,7 +168,7 @@ class CancelService {
         new OrderEvent(
             Kind.CANCEL_APPLIED, user.userId(), order.id(), line.id(), status, line.status()));
     record(user, "ITEM_CANCELLED_FIRST", order, line, request, status);
-    // Sau nhật ký, vì dòng nhật ký giữ khóa của cả quán: hai lần cùng lúc không lọt qua số đếm.
+    // Sau nhật ký, vì dòng nhật ký giữ khóa của cả cửa hàng: hai lần cùng lúc không lọt qua số đếm.
     requests.flush();
     if (requests.countApplied(storeId, user.userId(), order.businessDate()) > late.mostTimes()) {
       throw BusinessException.conflict(
@@ -192,7 +179,7 @@ class CancelService {
 
   @Transactional
   public void decide(CurrentUser user, UUID storeId, UUID requestId, boolean approve) {
-    user.require(Role.OWNER, Role.MANAGER, Role.KITCHEN);
+    user.require(Role.OWNER, Role.MANAGER);
     user.requireRight(Right.CANCEL_DECIDE);
     stores.requireAccess(user, storeId);
     var order = lockOrder(requests.findOrderId(requestId, storeId));
@@ -207,15 +194,6 @@ class CancelService {
     staff.requireNotOwnRequest(user, request.requestedBy());
     var line = lines.findById(request.lineId()).orElseThrow(BusinessException::notFound);
     boolean applied = request.appliedAt() != null;
-    if (line.ticket() && !user.is(Role.OWNER, Role.MANAGER)) {
-      throw new AccessDeniedException("Vé buffet chỉ quản lý duyệt hủy");
-    }
-    if (!user.is(Role.OWNER, Role.MANAGER)
-        && (applied
-            || needsManager(order, line)
-            || !settings.at(storeId).on(Setting.KITCHEN_CANCELS))) {
-      throw BusinessException.conflict("NEEDS_MANAGER", "Món này cần quản lý duyệt hủy");
-    }
     var from = line.status();
     if (approve && !applied) {
       cancel(user, storeId, order, line, requestId);
@@ -231,11 +209,11 @@ class CancelService {
             line.status()));
     record(user, approve ? "ITEM_CANCELLED" : "ITEM_CANCEL_REJECTED", order, line, request, from);
     if (approve && !applied && order.billPrintedAt() != null) {
-      var cancelled = requests.cancelledAfterBill(order.groupId());
+      var cancelled = requests.cancelledAfterBill(order.id());
       publisher.publishEvent(
           new ItemsCancelledAfterBill(
               storeId,
-              order.groupId(),
+              order.id(),
               cancelled.stream()
                   .flatMap(c -> Stream.of(c.requestedBy(), c.decidedBy()))
                   .distinct()
@@ -244,30 +222,17 @@ class CancelService {
     }
   }
 
-  /** Bỏ món khỏi bill và báo kho. Gọi trước nhật ký: kho khóa tồn, rồi mới tới nhật ký. */
+  /** Bỏ mặt hàng khỏi bill và báo kho. Gọi trước nhật ký: kho khóa tồn, rồi mới tới nhật ký. */
   private void cancel(
       CurrentUser user, UUID storeId, SalesOrder order, OrderLine line, UUID requestId) {
-    if (line.ticket()) {
-      buffets.requireTicketLeft(order.groupId(), line.quantity());
-    }
-    boolean used = line.used();
     line.cancel();
-    if (line.ticket()) {
-      buffets.ticketsCancelled(order.groupId());
-    }
     if (pricing.reprice(order) < order.held()) {
       throw BusinessException.conflict(
-          "REFUND_FIRST", "Khách đã trả tiền món này, phải hoàn tiền trước khi hủy");
+          "REFUND_FIRST", "Khách đã trả tiền mặt hàng này, phải hoàn tiền trước khi hủy");
     }
     publisher.publishEvent(
         new ItemCancelled(
-            storeId,
-            requestId,
-            line.roundId(),
-            line.position(),
-            line.quantity(),
-            used,
-            user.userId()));
+            storeId, requestId, line.roundId(), line.position(), line.quantity(), user.userId()));
   }
 
   private void record(
@@ -291,10 +256,6 @@ class CancelService {
             "reason", request.reason(),
             "requestedBy", request.requestedBy(),
             "cancelledFirst", request.appliedAt() != null));
-  }
-
-  private static boolean needsManager(SalesOrder order, OrderLine line) {
-    return line.goods() || line.ticket() || line.used() || order.billPrintedAt() != null;
   }
 
   private SalesOrder lockOrder(Optional<UUID> orderId) {

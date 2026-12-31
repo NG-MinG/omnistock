@@ -107,7 +107,7 @@ class AuditAnchorIT extends ShopIT {
     assertThat(databaseSaysBad()).isZero();
     assertThat(check())
         .containsExactly(
-            new Finding(Problem.ANCHOR_MISMATCH, "quán %s dòng 3".formatted(shop.id())));
+            new Finding(Problem.ANCHOR_MISMATCH, "cửa hàng %s dòng 3".formatted(shop.id())));
   }
 
   @Test
@@ -134,7 +134,8 @@ class AuditAnchorIT extends ShopIT {
         """);
     assertThat(databaseSaysBad()).isZero();
     assertThat(check())
-        .containsExactly(new Finding(Problem.CHAIN_BROKEN, "quán %s dòng 2".formatted(shop.id())));
+        .containsExactly(
+            new Finding(Problem.CHAIN_BROKEN, "cửa hàng %s dòng 2".formatted(shop.id())));
   }
 
   @Test
@@ -148,7 +149,8 @@ class AuditAnchorIT extends ShopIT {
             .formatted(shop.id()));
     rewriteChainFrom(4);
     assertThat(check())
-        .containsExactly(new Finding(Problem.NOT_ANCHORED, "quán %s dòng 4".formatted(shop.id())));
+        .containsExactly(
+            new Finding(Problem.NOT_ANCHORED, "cửa hàng %s dòng 4".formatted(shop.id())));
   }
 
   @Test

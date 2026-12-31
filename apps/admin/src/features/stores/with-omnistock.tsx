@@ -18,12 +18,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatDate, formatDateTime, formatDay, formatTime, formatVnd } from '@/lib/format'
 import { useAction } from '@/lib/use-action'
-import { say } from '@/lib/wording'
 import { PlanPill } from '@/session/plan-bar'
 import { useTenant } from '@/session/tenant'
 import { TrainingRow } from './training'
 
-/** Chuyện giữa quán với Omnistock và đại lý: gói cước (TEN-4), cho vào xem (PAR-2), tập huấn (TEN-5). */
+/** Chuyện giữa cửa hàng với Omnistock và đại lý: gói cước (TEN-4), cho vào xem (PAR-2), tập huấn (TEN-5). */
 export function WithOmnistock() {
   const plan = useGetPlan().data
   const support = useGetSupportAccess().data
@@ -55,7 +54,7 @@ function PlanRow({ plan }: { plan: MyPlan }) {
         <p className="line-clamp-2 break-words font-medium">{plan.name}</p>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-sm tabular-nums">
           {plan.endsOn && <PlanPill state={plan.state} endsOn={plan.endsOn} />}
-          <span>{usage(plan.stores, plan.maxStores, say('cửa hàng'))}</span>
+          <span>{usage(plan.stores, plan.maxStores, 'chi nhánh')}</span>
           <span>{usage(plan.staff, plan.maxStaff, 'nhân viên')}</span>
         </p>
       </div>
@@ -70,8 +69,8 @@ function PlanRow({ plan }: { plan: MyPlan }) {
             </DialogHeader>
             {plan.lastDay && (
               <p className="text-muted-foreground text-sm">
-                {say('Quán')} mở việc mới được tới hết {formatDay(plan.lastDay)}. Sau đó vẫn xem,
-                tải dữ liệu và thu nốt tiền được.
+                {'Cửa hàng'} mở việc mới được tới hết {formatDay(plan.lastDay)}. Sau đó vẫn xem, tải
+                dữ liệu và thu nốt tiền được.
               </p>
             )}
             <ul className="rows">
@@ -109,7 +108,7 @@ function SupportRow(props: { partnerName: string; grants: SupportGrantView[] }) 
           {current ? (
             <StatusPill tone="busy">Đang xem được tới {formatTime(current.expiresAt)}</StatusPill>
           ) : (
-            say('Đại lý chưa vào xem quán được')
+            'Đại lý chưa vào xem cửa hàng được'
           )}
         </p>
       </div>
@@ -157,9 +156,7 @@ function AllowDialog({ partnerName, onClose }: { partnerName: string; onClose: (
   return (
     <ActionDialog
       title={`Cho ${partnerName} vào xem`}
-      description={say(
-        'Chỉ xem thực đơn, giá, cửa hàng và thiết lập. Không thấy đơn, tiền, kho, khách; không sửa được gì.',
-      )}
+      description="Chỉ xem hàng hóa, giá, chi nhánh và thiết lập. Không thấy đơn, tiền, kho, khách; không sửa được gì."
       submitLabel="Cho xem"
       onClose={onClose}
       onSubmit={async () => {
@@ -179,8 +176,8 @@ function AllowDialog({ partnerName, onClose }: { partnerName: string; onClose: (
 }
 
 const SECTIONS: Record<SupportVisitSection, () => string> = {
-  MENU: () => say('Thực đơn'),
-  STORES: () => say('Cửa hàng'),
+  MENU: () => 'Hàng hóa',
+  STORES: () => 'Chi nhánh',
 }
 
 function VisitsDialog({ grants, onClose }: { grants: SupportGrantView[]; onClose: () => void }) {

@@ -31,7 +31,7 @@ class SettingController {
 
   record SettingChange(@NotNull Setting name, @Nullable Long value) {}
 
-  /** {@code storeId} trống: mức của cả quán. */
+  /** {@code storeId} trống: mức của cả cửa hàng. */
   record SettingsRequest(
       @Nullable UUID storeId,
       @NotEmpty @Size(max = 100) List<@Valid @NotNull SettingChange> changes) {}
@@ -44,15 +44,11 @@ class SettingController {
    * Không có ngưỡng cảnh báo. {@code guestInvoiceHours}: 0 là phiếu không có mã QR lấy hóa đơn.
    */
   record StoreRules(
-      int kitchenUndoMinutes,
-      int bookingShownHours,
       int returnDays,
       int expirySoonDays,
       int webOrderWaitsMinutes,
       int guestDetailsKeptDays,
       long pettyCash,
-      boolean cookStart,
-      boolean serveFirst,
       boolean closeWhenPaid,
       int guestInvoiceHours,
       List<Setting> hidden) {}
@@ -81,15 +77,11 @@ class SettingController {
     stores.requireAccess(user, storeId);
     var now = settings.at(storeId);
     return new StoreRules(
-        now.count(Setting.KITCHEN_UNDO),
-        now.count(Setting.BOOKING_SHOWN),
         now.count(Setting.RETURN_BY_CASHIER),
         now.count(Setting.EXPIRY_SOON),
         now.count(Setting.WEB_ORDER_WAITS),
         now.count(Setting.GUEST_DETAILS_KEPT),
         now.amount(Setting.PETTY_CASH),
-        now.on(Setting.COOK_START),
-        now.on(Setting.SERVE_FIRST),
         now.on(Setting.CLOSE_WHEN_PAID),
         now.on(Setting.INVOICE_BY_GUEST) ? now.count(Setting.INVOICE_GUEST_HOURS) : 0,
         settings.hiddenParts(user, storeId));

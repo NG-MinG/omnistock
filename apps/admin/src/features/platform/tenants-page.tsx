@@ -39,7 +39,7 @@ import { CommissionDialog } from './commission-dialogs'
 import { OperatorOnly } from './operator-only'
 import { PlanSheet } from './plan-sheet'
 
-/** API trả tối đa bấy nhiêu quán, mới mở nhất trước. */
+/** API trả tối đa bấy nhiêu cửa hàng, mới mở nhất trước. */
 const SHOWN = 50
 
 export const TenantsPage = () => (

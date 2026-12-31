@@ -11,7 +11,7 @@ test('báo cáo bán hàng', async ({ page }) => {
   const { categories } = await shop.api<{
     categories: { items: { id: string; name: string; optionGroupIds: string[] }[] }[]
   }>('GET', `${shop.at}/menu`)
-  const items = categories.flatMap((c) => c.items).filter((i) => i.optionGroupIds.length === 0)
+  const items = categories.flatMap((c) => c.items).filter((i) => i.name !== 'Bộ ly thủy tinh')
   const shift = crypto.randomUUID()
   await shop.api('PUT', `${shop.at}/shifts/${shift}`, { drawerId: shop.drawer, openingCash: 0 })
   let total = 0
@@ -30,7 +30,7 @@ test('báo cáo bán hàng', async ({ page }) => {
       await shop.api('PUT', `${shop.at}/takeaways/${id}/handed-over`)
       total += due
       const back = DAYS.length - 1 - i
-      // Trải ra các giờ ăn cho giống thật.
+      // Trải ra các giờ trong ngày cho giống thật.
       const hour = [7, 11, 12, 12, 18][n % 5]
       if (back > 0)
         closedBack(
@@ -47,12 +47,12 @@ test('báo cáo bán hàng', async ({ page }) => {
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/reports`)
   const range = page.getByRole('button', { name: /^Chọn khoảng ngày/ })
-  await expect(page.getByRole('heading', { name: 'Món bán chạy' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hàng bán chạy' })).toBeVisible()
   await shot(page, '10-1-tong-quan', [
     range,
     page.getByText('Bán được').locator('..'),
     page.getByRole('region', { name: 'Bán theo ngày' }),
-    page.getByRole('region', { name: 'Món bán chạy' }),
+    page.getByRole('region', { name: 'Hàng bán chạy' }),
   ])
   await range.click()
   await expect(page.getByRole('grid')).toBeVisible()
@@ -62,13 +62,13 @@ test('báo cáo bán hàng', async ({ page }) => {
   ])
   await page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: 'Món', exact: true }).click()
-  const never = page.getByRole('button', { name: /^Chưa ai gọi/ })
+  await page.getByRole('button', { name: 'Hàng', exact: true }).click()
+  const never = page.getByRole('button', { name: /^Chưa bán/ })
   await expect(never).toBeVisible()
   await shot(page, '10-3-mon', [
     never,
-    page.getByRole('combobox', { name: 'Nhóm món' }),
-    page.getByRole('button', { name: 'Tải bảng món (CSV)' }),
+    page.getByRole('combobox', { name: 'Nhóm hàng' }),
+    page.getByRole('button', { name: 'Tải bảng hàng (CSV)' }),
     page.getByRole('button', { name: 'Phần', exact: true }),
   ])
   await page.getByRole('button', { name: 'Nhân viên', exact: true }).click()

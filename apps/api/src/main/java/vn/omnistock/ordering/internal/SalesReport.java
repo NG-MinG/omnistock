@@ -8,30 +8,26 @@ import vn.omnistock.catalog.Measure;
 import vn.omnistock.catalog.SalesChannel;
 
 /**
- * Chỉ tính đơn đã hoàn tất. {@code sales} là tiền sau giảm giá, gồm phí dịch vụ, phụ thu bàn và
- * tiền giờ, chưa trừ hoàn tiền; cộng theo ngày, giờ, loại đơn, kênh hay người đều ra {@code
- * totals.sales}.
+ * Chỉ tính đơn đã hoàn tất. {@code sales} là tiền sau giảm giá, gồm phí giao, chưa trừ hoàn tiền;
+ * cộng theo ngày, giờ, loại đơn, kênh hay người đều ra {@code totals.sales}.
  */
 record SalesReport(
     Totals totals,
     Previous previous,
-    Guests guests,
     List<DayRow> days,
     List<HourRow> hours,
     List<KindRow> kinds,
     List<ChannelRow> channels,
     List<StaffRow> staff,
     List<PriceGroupRow> priceGroups,
-    List<ServiceWork.WorkerRow> workers,
-    List<BuffetRow> buffets,
     List<ItemRow> items) {
 
   /**
-   * Món hủy tính trên mọi đơn trong kỳ, như màn Trong ngày.
+   * Mặt hàng hủy tính trên mọi đơn trong kỳ, như màn Trong ngày.
    *
    * @param services tiền dịch vụ khách thực trả, sau giảm giá, chưa trừ hoàn tiền
-   * @param goods tiền hàng hóa và món, tính như trên; {@code services + goods} cộng các khoản phí
-   *     thì bằng {@code sales}
+   * @param goods tiền hàng hóa và mặt hàng, tính như trên; {@code services + goods} cộng các khoản
+   *     phí thì bằng {@code sales}
    */
   record Totals(
       long orders,
@@ -39,13 +35,10 @@ record SalesReport(
       long services,
       long goods,
       long discounted,
-      long serviceFees,
       long surcharges,
-      long timeCharges,
       long refunded,
       long cancelledItems,
-      long cancelledAmount,
-      long wastedAmount) {}
+      long cancelledAmount) {}
 
   /**
    * Khoảng liền trước, cùng số ngày.
@@ -53,15 +46,6 @@ record SalesReport(
    * @param partial kỳ đang xem chưa hết, nên kỳ trước chỉ tính tới cùng thời điểm
    */
   record Previous(LocalDate from, LocalDate to, boolean partial, long orders, long sales) {}
-
-  /**
-   * Khách ngồi tại bàn (docs/specs/DIN-7).
-   *
-   * @param tables số bàn có đơn hoàn tất
-   * @param counted số bàn trong đó đã ghi số khách; {@code guests} và {@code sales} chỉ tính các
-   *     bàn này
-   */
-  record Guests(long tables, long counted, long guests, long sales) {}
 
   record DayRow(LocalDate date, long orders, long sales) {}
 
@@ -82,16 +66,10 @@ record SalesReport(
   record PriceGroupRow(String group, UUID userId, String name, long orders, long saved) {}
 
   /**
-   * Vé buffet theo loại (docs/specs/DIN-9). {@code amount} theo giá lúc bán, trước khi giảm giá cả
-   * đơn; {@code dishes}: số phần món theo vé đã gọi.
-   */
-  record BuffetRow(UUID planId, String name, long tickets, long amount, long dishes) {}
-
-  /**
    * @param name tên lúc bán gần nhất
-   * @param amount theo giá lúc bán, trước khi giảm giá cả đơn; không gồm món tặng
-   * @param measure trống với món thường; có thì {@code quantity} là số lần cân, {@code measured} là
-   *     tổng số cân đã bán, {@code giftMeasured} là phần tặng
+   * @param amount theo giá lúc bán, trước khi giảm giá cả đơn; không gồm mặt hàng tặng
+   * @param measure trống với mặt hàng thường; có thì {@code quantity} là số lần cân, {@code
+   *     measured} là tổng số cân đã bán, {@code giftMeasured} là phần tặng
    */
   record ItemRow(
       UUID itemId,

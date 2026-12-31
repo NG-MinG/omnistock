@@ -8,7 +8,6 @@ import {
   ReceiptText,
   Rows3,
   ScanBarcode,
-  ShoppingBag,
 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import {
@@ -32,13 +31,12 @@ import { TabsBar } from '@/components/tabs-bar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ViewSwitch } from '@/components/view-switch'
 import { handlesCash, LIVE } from '@/features/selling/labels'
-import { channelsFor, type SalesChannel } from '@/lib/channels'
+import { CHANNELS, type SalesChannel } from '@/lib/channels'
 import { formatTime, formatVnd, searchKey, shortElapsed } from '@/lib/format'
 import { ORDER_KIND } from '@/lib/order-kind'
 import { useClock } from '@/lib/use-clock'
 import { useStored } from '@/lib/use-stored'
 import { useWide } from '@/lib/use-wide'
-import { say, sayFor, servesFood } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 import { FindByItem } from './find-by-item'
@@ -51,7 +49,7 @@ type Props = {
   /** Có ngày: đang xem đơn của ngày đó. Không có: các đơn đang bán. */
   date: string | undefined
   onDate: (date?: string) => void
-  /** Có, kể cả chuỗi rỗng: đang tìm đơn theo món. */
+  /** Có, kể cả chuỗi rỗng: đang tìm đơn theo mặt hàng. */
   wanted: string | undefined
   onWanted: (wanted: string) => void
   today: string
@@ -61,7 +59,6 @@ export function OrdersPage({ store, date, onDate, wanted, onWanted, today }: Pro
   const tenant = useTenant()
   const navigate = useNavigate()
   const history = handlesCash(tenant.role)
-  const atTables = servesFood(tenant.trade)
   const finding = wanted !== undefined
   const wide = useWide()
   return (
@@ -70,18 +67,18 @@ export function OrdersPage({ store, date, onDate, wanted, onWanted, today }: Pro
         title="Đơn hàng"
         hint="Đang bán gồm mọi đơn chưa đóng, kể cả của ngày trước. Mỗi đơn có một số trong ngày, chạy liên tục; đơn hủy vẫn giữ số."
         action={
-          can(tenant, atTables ? 'ORDER' : 'COUNTER') && (
+          can(tenant, 'COUNTER') && (
             <Button
               onClick={() =>
                 void navigate({
-                  to: atTables ? '/shops/$tenantId/takeaway' : '/shops/$tenantId/counter',
+                  to: '/shops/$tenantId/counter',
                   params: { tenantId: tenant.id },
                   search: { store: store.id },
                 })
               }
             >
-              {atTables ? <ShoppingBag aria-hidden /> : <ScanBarcode aria-hidden />}
-              {atTables ? 'Bán mang đi' : 'Bán ở quầy'}
+              <ScanBarcode aria-hidden />
+              Bán ở quầy
             </Button>
           )
         }
@@ -93,7 +90,7 @@ export function OrdersPage({ store, date, onDate, wanted, onWanted, today }: Pro
           tabs={[
             { key: 'open', label: 'Đang bán' },
             { key: 'day', label: 'Theo ngày' },
-            { key: 'find', label: say('Tìm theo món') },
+            { key: 'find', label: 'Tìm theo hàng' },
           ]}
           onChange={(key) =>
             key === 'find' ? onWanted('') : onDate(key === 'day' ? today : undefined)
@@ -120,9 +117,8 @@ const KINDS = [
 const isOf = (kind: Kind) => (o: OrderListEntry) =>
   kind === 'ALL' || o.kind === kind || o.channel === kind
 
-/** Tìm theo số đơn, tên bàn, tên khách, người bán. */
+/** Tìm theo số đơn, tên khách, người bán. */
 function useFind(all: OrderListEntry[]) {
-  const tables = servesFood(useTenant().trade)
   const [find, setFind] = useState('')
   const [kind, setKind] = useState<Kind>('ALL')
   const key = searchKey(find.replace('#', ''))
@@ -131,7 +127,7 @@ function useFind(all: OrderListEntry[]) {
       isOf(kind)(o) &&
       [String(o.number), o.label, o.openedBy].some((t) => searchKey(t).includes(key)),
     search: {
-      label: sayFor('Tìm số đơn, bàn, khách', 'Tìm số đơn, khách'),
+      label: 'Tìm số đơn, khách',
       value: find,
       onChange: setFind,
     },
@@ -139,17 +135,17 @@ function useFind(all: OrderListEntry[]) {
       label: 'Loại đơn',
       value: kind,
       options: [
-        ...KINDS.filter((k) => k.key !== 'DINE_IN' || tables || all.some(isOf('DINE_IN'))),
-        // Chỉ kênh nào đang có đơn, để danh sách không dài vì sàn quán không bán.
-        ...channelsFor(true)
-          .filter((c) => c.value !== 'DIRECT' && all.some(isOf(c.value)))
-          .map(({ value, label, icon, mark }) => ({ key: value, label, icon, mark })),
+        ...KINDS,
+        // Chỉ kênh nào đang có đơn, để danh sách không dài vì sàn cửa hàng không bán.
+        ...CHANNELS.filter((c) => c.value !== 'DIRECT' && all.some(isOf(c.value))).map(
+          ({ value, label, icon, mark }) => ({ key: value, label, icon, mark }),
+        ),
       ].map((k) => ({ ...k, count: all.filter(isOf(k.key as Kind)).length })),
       onChange: (k: string) => setKind(k as Kind),
     },
-    // Bán lẻ hỏi "đơn từ đâu" trước: kênh nào đang có đơn thì bày thành nút.
+    // Người bán hỏi "đơn từ đâu" trước: kênh nào đang có đơn thì bày thành nút.
     byChannel: {
-      filters: tables ? [] : channelFilters(all),
+      filters: channelFilters(all),
       filter: kind,
       onFilter: setKind,
     },
@@ -161,7 +157,7 @@ function useFind(all: OrderListEntry[]) {
 }
 
 function channelFilters(all: OrderListEntry[]): Filter<Kind>[] {
-  const used = channelsFor(true).filter((c) => all.some((o) => o.channel === c.value))
+  const used = CHANNELS.filter((c) => all.some((o) => o.channel === c.value))
   if (used.length < 2) return []
   return [
     { key: 'ALL', label: 'Mọi kênh', count: all.length },
@@ -228,10 +224,7 @@ function Selling({ store }: { store: StoreView }) {
       <EmptyState
         icon={ReceiptText}
         title="Không có đơn nào đang bán."
-        detail={sayFor(
-          'Mở bàn hoặc bán mang đi, đơn sẽ hiện ở đây.',
-          'Bán ở quầy, đơn sẽ hiện ở đây.',
-        )}
+        detail="Bán ở quầy, đơn sẽ hiện ở đây."
       />
     )
   }
@@ -257,7 +250,7 @@ function Selling({ store }: { store: StoreView }) {
       sort: (o) => -Date.parse(o.openedAt),
       cell: (o) => shortElapsed(o.openedAt),
     },
-    { key: 'items', label: say('Món'), number: true, sort: (o) => o.items, cell: (o) => o.items },
+    { key: 'items', label: 'Hàng', number: true, sort: (o) => o.items, cell: (o) => o.items },
     seller,
     {
       key: 'due',
@@ -352,13 +345,13 @@ function OrderCard(props: { store: StoreView; order: OrderListEntry; next: React
   )
 }
 
-/** Mang đi: thu rồi giao ngay tại hàng. Tại bàn thì bấm vào hàng để mở đơn. */
+/** Thu rồi giao ngay tại hàng, không phải mở đơn. */
 function NextStep(props: { store: StoreView; order: OrderListEntry; cash: boolean }) {
   const { store, order: o, cash } = props
   const tenant = useTenant()
   if (o.awaitingReturn) return <StatusPill tone="attention">Chờ duyệt đổi</StatusPill>
   if (o.pendingCancels > 0) return <StatusPill tone="attention">Chờ duyệt hủy</StatusPill>
-  if (o.due > 0 && cash && (o.kind !== 'DINE_IN' || stageOf(o) === 'UNPAID')) {
+  if (o.due > 0 && cash) {
     return (
       // Dẫn sang trang khác nên phải là liên kết thật, chỉ mang dáng nút.
       <Link
@@ -372,14 +365,10 @@ function NextStep(props: { store: StoreView; order: OrderListEntry; cash: boolea
       </Link>
     )
   }
-  if (
-    o.kind !== 'DINE_IN' &&
-    o.due <= 0 &&
-    can(tenant, o.kind === 'COUNTER' ? 'COUNTER' : 'ORDER')
-  ) {
+  if (o.due <= 0 && can(tenant, o.kind === 'COUNTER' ? 'COUNTER' : 'ORDER')) {
     return (
       <span className="relative z-10 inline-block">
-        <HandOver store={store} order={o} cooking={o.waiting} inRow />
+        <HandOver store={store} order={o} inRow />
       </span>
     )
   }
@@ -417,7 +406,7 @@ function History({
   const { columns, menu } = useColumns<OrderListEntry>('don-hang-ngay', [
     ...identity(store),
     { key: 'at', label: 'Mở lúc', sort: (o) => Date.parse(o.openedAt), cell: opened },
-    { key: 'items', label: say('Món'), number: true, sort: (o) => o.items, cell: (o) => o.items },
+    { key: 'items', label: 'Hàng', number: true, sort: (o) => o.items, cell: (o) => o.items },
     seller,
     { key: 'status', label: 'Trạng thái', sort: (o) => STATUS[o.status].label, cell: orderStatus },
     {

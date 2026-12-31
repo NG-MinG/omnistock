@@ -85,15 +85,7 @@ class SalesQuoteService {
             wanted.lines().stream()
                 .map(l -> new MenuQuotes.Choice(l.itemId(), List.of(), l.quantity(), null))
                 .toList(),
-            group,
-            null);
-    items.stream()
-        .filter(i -> !i.goods())
-        .findFirst()
-        .ifPresent(i -> {
-          throw BusinessException.conflict(
-              "NEEDS_KITCHEN", i.name() + " phải nấu, không báo giá ở đây được");
-        });
+            group);
     var quote =
         quotes.saveAndFlush(
             new SalesQuote(
@@ -219,7 +211,7 @@ class SalesQuoteService {
         .toList();
   }
 
-  /** Giá đã hứa theo món, và tên để đặt cho đơn. */
+  /** Giá đã hứa theo mặt hàng, và tên để đặt cho đơn. */
   record Trip(String title, Map<UUID, Promise> promises) {}
 
   String title(UUID id) {
@@ -261,8 +253,7 @@ class SalesQuoteService {
         quote.title(),
         progress.lines().stream()
             .collect(
-                Collectors.toMap(
-                    SalesQuoteLine::itemId, l -> new Promise(l.price(), l.id(), null))));
+                Collectors.toMap(SalesQuoteLine::itemId, l -> new Promise(l.price(), l.id()))));
   }
 
   private record Progress(List<SalesQuoteLine> lines, Map<UUID, Long> delivered) {

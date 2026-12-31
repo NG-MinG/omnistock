@@ -18,7 +18,7 @@ class SetupProgressIT extends ShopIT {
     addItem("Phở", 50_000);
     assertThat(JsonPath.<List<String>>read(read(PATH, shop.owner()), "$.reached"))
         .containsExactly("MENU_ADDED");
-    for (var role : List.of("MANAGER", "CASHIER", "WAITER")) {
+    for (var role : List.of("MANAGER", "CASHIER", "SELLER")) {
       assertThat(status(get(PATH), member(role, shop.store1()), null)).isEqualTo(403);
     }
     shop = openShop();

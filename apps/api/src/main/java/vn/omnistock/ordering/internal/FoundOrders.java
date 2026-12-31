@@ -4,7 +4,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Các đơn có bán món đang tìm, mới nhất trước. {@code serial} chỉ có khi tìm bằng serial.
+ * Các đơn có bán mặt hàng đang tìm, mới nhất trước. {@code serial} chỉ có khi tìm bằng serial.
  *
  * @param more còn đơn khớp nữa nhưng không liệt kê
  */

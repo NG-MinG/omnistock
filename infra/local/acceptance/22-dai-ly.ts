@@ -1,4 +1,4 @@
-// Phần 24: cổng đại lý (PAR-1). Đại lý, quán, khách đều là người khác nhau thật trên Keycloak.
+// Phần 24: cổng đại lý (PAR-1). Đại lý, cửa hàng, khách đều là người khác nhau thật trên Keycloak.
 import {
   call,
   check,
@@ -27,7 +27,7 @@ const partnerBody = (name: string, email: string) => ({
   ownerEmail: email,
 })
 const shopBody = (email: string, taxCode = newTaxCode()) => ({
-  name: 'Quán Đại Lý Mở',
+  name: 'Cửa hàng Đại Lý Mở',
   taxCode,
   ownerEmail: email,
   storeName: 'Chi nhánh 1',
@@ -74,9 +74,9 @@ const shop = id()
 const body = shopBody('go.nham@omnistock.localhost')
 const first = await must(asAn('PUT', `/${shop}`, body))
 await must(asAn('PUT', `/${shop}`, body))
-check('An mở quán, gửi lại lần nữa: một quán', 1, (await must(asAn('GET', ''))).length)
+check('An mở cửa hàng, gửi lại lần nữa: một cửa hàng', 1, (await must(asAn('GET', ''))).length)
 check(
-  'Mở quán khác cùng mã số thuế',
+  'Mở cửa hàng khác cùng mã số thuế',
   '409 TAX_CODE_TAKEN',
   outcome(await asAn('PUT', `/${id()}`, shopBody(an.email, body.taxCode))),
 )
@@ -89,7 +89,7 @@ check(
 check('Người khác cầm đúng mã', '404 INVITATION_INVALID', outcome(await accept(owner, right.code)))
 await must(accept(an, right.code))
 check(
-  'Quán có chủ rồi, đại lý mời thêm chủ',
+  'Cửa hàng có chủ rồi, đại lý mời thêm chủ',
   '409 TENANT_HAS_OWNER',
   outcome(await asAn('PUT', `/${shop}/owner-invitation`, { ownerEmail: binh.email })),
 )
@@ -103,10 +103,10 @@ check(
   ),
 )
 
-// An cũng là chủ quán này; dùng mã đại lý hay mã quán thì chỉ được đúng phần của mã đó.
+// An cũng là chủ cửa hàng này; dùng mã đại lý hay mã cửa hàng thì chỉ được đúng phần của mã đó.
 const reach = async (tenant: string, path: string) => outcome(await call(an, tenant, 'GET', path))
 check(
-  'Dùng mã đại lý gọi API của quán: cửa hàng, thực đơn, kho',
+  'Dùng mã đại lý gọi API của cửa hàng: cửa hàng, hàng bán, kho',
   ['403', '403', '403'],
   [
     await reach(agencyA, '/stores'),
@@ -114,7 +114,7 @@ check(
     await reach(agencyA, '/suppliers'),
   ],
 )
-check('Dùng mã quán gọi API của đại lý', '403', await reach(shop, '/partner/shops'))
+check('Dùng mã cửa hàng gọi API của đại lý', '403', await reach(shop, '/partner/shops'))
 
 const steps = async () => {
   const [row] = await must(asAn('GET', ''))
@@ -124,16 +124,17 @@ check('Mới có chủ', [true, false, false, false], await steps())
 const at = (method: string, path: string, data?: unknown) =>
   must(call(an, shop, method, path, data))
 const [category, item, drawer, order] = [id(), id(), id(), id()]
-await at('PUT', `/menu/categories/${category}`, { name: 'Món', position: 0, active: true })
+await at('PUT', `/menu/categories/${category}`, { name: 'Gia dụng', position: 0, active: true })
 await at('PUT', `/menu/items/${item}`, {
   categoryId: category,
-  name: 'Phở',
+  name: 'Nước rửa chén',
   price: 60_000,
   position: 0,
   active: true,
   optionGroupIds: [],
+  goods: { unit: 'chai', barcodes: [] },
 })
-check('Có món đầu tiên', [true, true, false, false], await steps())
+check('Có mặt hàng đầu tiên', [true, true, false, false], await steps())
 const [{ id: store }] = await at('GET', '/stores')
 const inStore = `/stores/${store}`
 await at('PUT', `${inStore}/drawers/${drawer}`, { name: 'Quầy', active: true })
@@ -161,7 +162,7 @@ const suspend = (tenant: string, suspended: boolean) =>
   )
 await suspend(agencyA, true)
 check(
-  'Khóa đại lý: cổng đại lý đóng, quán vẫn làm việc',
+  'Khóa đại lý: cổng đại lý đóng, cửa hàng vẫn làm việc',
   ['403 TENANT_SUSPENDED', '200'],
   [outcome(await asAn('GET', '')), await reach(shop, '/stores')],
 )

@@ -13,20 +13,20 @@ import {
   sql,
 } from './lib.ts'
 
-const shop = await readyToSell('Quán Tìm Đơn')
+const shop = await readyToSell('Cửa hàng Tìm Đơn')
 const { as, ids, hire, owner, tenant } = shop
-const [managerP, cashierP, waiterP, kitchenP, keeperP] = await Promise.all([
+const [managerP, cashierP, sellerP, driverP, keeperP] = await Promise.all([
   hire('MANAGER', 'quan-ly'),
   hire('CASHIER', 'thu-ngan'),
-  hire('WAITER', 'phuc-vu'),
-  hire('KITCHEN', 'bep'),
+  hire('SELLER', 'ban-hang'),
+  hire('DRIVER', 'giao-hang'),
   hire('WAREHOUSE', 'thu-kho'),
 ])
-const [manager, cashier, waiter, kitchen, keeper] = [
+const [manager, cashier, seller, driver, keeper] = [
   as(managerP),
   as(cashierP),
-  as(waiterP),
-  as(kitchenP),
+  as(sellerP),
+  as(driverP),
   as(keeperP),
 ]
 const [black, white, can, box] = [id(), id(), id(), id()]
@@ -40,8 +40,8 @@ const save = (key: string, name: string, price: number, more: object, version?: 
   )
 await save(black, 'Áo thun (Đen, L)', 160_000, { barcodes: ['AO-DEN-L'] })
 await save(white, 'Áo thun (Trắng, L)', 160_000, { barcodes: ['AO-TRANG-L'] })
-await save(can, 'Bia lon', 15_000, { barcodes: ['8930000000024'] })
-await save(box, 'Bia thùng', 330_000, {
+await save(can, 'Dầu ăn lon', 15_000, { barcodes: ['8930000000024'] })
+await save(box, 'Dầu ăn thùng', 330_000, {
   barcodes: ['8930000000031'],
   pack: { itemId: can, size: 24 },
 })
@@ -87,9 +87,9 @@ check(
   await hits('áo l'),
 )
 check('Gõ "áo m": không có cỡ đó', [], await hits('áo m'))
-check('Quét mã lon: chỉ đơn mua lon', ['Quầy 1: 1 Bia lon'], await hits('8930000000024'))
-check('Quét mã thùng: chỉ đơn mua thùng', ['Quầy 3: 1 Bia thùng'], await hits('8930000000031'))
-check('Mã không của quán', [], await hits('8939999999999'))
+check('Quét mã lon: chỉ đơn mua lon', ['Quầy 1: 1 Dầu ăn lon'], await hits('8930000000024'))
+check('Quét mã thùng: chỉ đơn mua thùng', ['Quầy 3: 1 Dầu ăn thùng'], await hits('8930000000031'))
+check('Mã không của cửa hàng', [], await hits('8939999999999'))
 check(
   'Tìm 90 ngày: thêm đơn bán 45 ngày trước',
   ['Quầy 1: 2 Áo thun (Đen, L)', 'Quầy 4: 1 Áo thun (Đen, L)'],
@@ -102,31 +102,31 @@ check(
   await hits('AO-DEN-L'),
 )
 
-// Món đã hủy.
+// Hàng đã hủy.
 const away = id()
-const pho = await must(waiter('PUT', `/takeaways/${away}`, { lines: [line(ids.pho, 1)] }))
-check('Đơn đang bán cũng ra', ['Mang đi 5: 1 Phở bò'], await hits('pho'))
+const pho = await must(seller('PUT', `/takeaways/${away}`, { lines: [line(ids.soap, 1)] }))
+check('Đơn đang bán cũng ra', ['Mang đi 5: 1 Nước rửa chén'], await hits('rua chen'))
 const cut = id()
 await must(
-  waiter('PUT', `/order-lines/${pho.lines[0].id}/cancel-requests/${cut}`, {
+  seller('PUT', `/order-lines/${pho.lines[0].id}/cancel-requests/${cut}`, {
     quantity: 1,
     reason: 'CUSTOMER_CHANGED',
   }),
 )
 await must(manager('PUT', `/cancel-requests/${cut}/decision`, { approve: true }))
-check('Món đã hủy thì không ra', [], await hits('pho'))
+check('Hàng đã hủy thì không ra', [], await hits('rua chen'))
 
 check('Tìm quá 92 ngày', '409 BAD_PERIOD', outcome(await search('áo', 93)))
 check('Gõ một chữ', 400, (await search('á')).status)
 check(
-  'Phục vụ, bếp, thủ kho',
+  'Nhân viên bán hàng, bếp, thủ kho',
   ['403', '403', '403'],
-  await Promise.all([waiter, kitchen, keeper].map(async (w) => outcome(await search('áo', 30, w)))),
+  await Promise.all([seller, driver, keeper].map(async (w) => outcome(await search('áo', 30, w)))),
 )
-const other = await openShop('Quán Tìm Đơn Khác')
+const other = await openShop('Cửa hàng Tìm Đơn Khác')
 const theirs = `/orders/search?q=AO-DEN-L&from=${day(30)}&to=${day(0)}`
 check(
-  'Quán khác tìm ở cửa hàng này, rồi ở cửa hàng mình',
+  'Cửa hàng khác tìm ở cửa hàng này, rồi ở cửa hàng mình',
   [404, 0],
   [
     (await call(other.owner, other.tenant, 'GET', shop.at + theirs)).status,

@@ -10,7 +10,7 @@ export const Route = createFileRoute('/shops/$tenantId/menu')({
     const filter = text(search.filter)
     return {
       ...(store && { store: store }),
-      ...((search.view === 'options' || search.view === 'buffets') && { view: search.view }),
+      ...(search.view === 'options' && { view: search.view }),
       ...(find && { q: find }),
       ...(filter && { filter: filter }),
     }

@@ -12,20 +12,19 @@ import vn.omnistock.tenancy.Role;
 /**
  * @param roleName tên vai trò riêng, trống là vai trò có sẵn (TEN-11)
  * @param roles mọi việc gốc; {@code role} là việc đứng đầu
- * @param denied quyền chủ quán đã bớt
- * @param suspended quán đang bị Omnistock tạm khóa, vào cũng không làm được gì (TEN-5)
+ * @param denied quyền chủ cửa hàng đã bớt
+ * @param suspended cửa hàng đang bị Omnistock tạm khóa, vào cũng không làm được gì (TEN-5)
  * @param planState gói cước (TEN-4); nhân viên chỉ thấy khi đã khóa mềm
- * @param trainingEndsAt có giá trị là quán tập huấn, tự đóng lúc này (TEN-5)
+ * @param trainingEndsAt có giá trị là cửa hàng tập huấn, tự đóng lúc này (TEN-5)
  * @param line ngành cụ thể, trống là chưa chọn (TEN-8)
- * @param dayClosesAt giờ sáng quán chốt ngày kinh doanh (TEN-9)
- * @param supportUntil người này không làm ở quán, chỉ được vào xem tới lúc này (PAR-2)
+ * @param dayClosesAt giờ sáng cửa hàng chốt ngày kinh doanh (TEN-9)
+ * @param supportUntil người này không làm ở cửa hàng, chỉ được vào xem tới lúc này (PAR-2)
  */
 record MyTenant(
     UUID id,
     Tenant.Kind kind,
     String name,
     @Nullable UUID logoId,
-    Tenant.Trade trade,
     @Nullable BusinessLine line,
     int dayClosesAt,
     Role role,
@@ -52,7 +51,6 @@ record MyTenant(
       Tenant.Kind kind,
       String name,
       @Nullable UUID logoId,
-      Tenant.Trade trade,
       @Nullable BusinessLine line,
       int dayClosesAt,
       Role role,
@@ -68,7 +66,6 @@ record MyTenant(
         kind,
         name,
         logoId,
-        trade,
         line,
         dayClosesAt,
         role,

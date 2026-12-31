@@ -1,5 +1,5 @@
 import { foodIcon } from '@omnistock/shared/food-icon'
-import { Utensils } from 'lucide-react'
+import { Package } from 'lucide-react'
 import { useState } from 'react'
 
 type Props = {
@@ -9,16 +9,16 @@ type Props = {
   className: string
   /** Hiện trọn ảnh trên nền trắng, dùng cho logo. */
   whole?: boolean
-  /** Tên món: chưa có ảnh hay tải hỏng thì hiện hình gợi nhớ theo tên. Không có thì ẩn hẳn. */
+  /** Tên mặt hàng: chưa có ảnh hay tải hỏng thì hiện hình gợi nhớ theo tên. Không có thì ẩn hẳn. */
   name?: string
 }
 
-/** Ảnh món, logo. */
+/** Ảnh mặt hàng, logo. */
 export function Photo({ tenantId, photoId, size, className, whole, name }: Props) {
   const [broken, setBroken] = useState<string>()
   if (!photoId || broken === photoId) {
     if (!name) return null
-    const Icon = foodIcon(name) ?? Utensils
+    const Icon = foodIcon(name) ?? Package
     return (
       <span aria-hidden className={`grid place-items-center bg-tint text-primary ${className}`}>
         <Icon className="size-[min(2.5rem,50%)]" strokeWidth={1.5} />

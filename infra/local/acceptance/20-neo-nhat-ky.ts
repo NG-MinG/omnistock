@@ -4,7 +4,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { check, finish, openShop, sql } from './lib.ts'
 
-const VAULT = 'http://localhost:7071/omnistock-audit'
+const VAULT = 'http://localhost:7171/omnistock-audit'
 const COPY = 'audit_trial'
 const vault = (method: string, path = '', headers: string[] = []) => {
   const out = execFileSync(
@@ -37,7 +37,7 @@ const onCopy = (query: string) =>
   inDatabase(`psql -U postgres -v ON_ERROR_STOP=1 -Atq -d ${COPY} <<'SQL'\n${query}\nSQL`)
 const compare = (...args: string[]) => {
   const run = spawnSync('infra/local/audit-check.sh', args, {
-    env: { ...process.env, DB_URL: `jdbc:postgresql://localhost:5433/${COPY}` },
+    env: { ...process.env, DB_URL: `jdbc:postgresql://localhost:5443/${COPY}` },
     encoding: 'utf8',
   })
   return { code: run.status, text: run.stdout + run.stderr }
@@ -46,12 +46,12 @@ const compare = (...args: string[]) => {
 const broken = 'select count(*) from audit_verify()'
 const before = sql(broken)
 const [cut, forged, edited] = await Promise.all(
-  ['Quán Mất Dòng Cuối', 'Quán Tính Lại Chuỗi', 'Quán Sửa Lén'].map((n) => openShop(n)),
+  ['Cửa hàng Mất Dòng Cuối', 'Cửa hàng Tính Lại Chuỗi', 'Cửa hàng Sửa Lén'].map((n) => openShop(n)),
 )
-if (!cut || !forged || !edited) throw new Error('Thiếu quán thử')
+if (!cut || !forged || !edited) throw new Error('Thiếu cửa hàng thử')
 const shops = [cut.tenant, forged.tenant, edited.tenant]
 
-// Chờ tới khi cả ba quán đã nằm trong kho.
+// Chờ tới khi cả ba cửa hàng đã nằm trong kho.
 // Mỗi lần kho chỉ trả 1.000 tên, nên đi tiếp từ tên cuối đã thấy.
 const seen: string[] = []
 const names = () => {
@@ -75,9 +75,9 @@ for (let i = 0; i < 30 && !mine; i++) {
 if (!mine) throw new Error('Không thấy tệp neo: API có chạy với cron 5 giây không?')
 const content = vault('GET', `/${mine}`).body
 check(
-  'Tệp neo có mã quán, không có tên quán',
+  'Tệp neo có mã cửa hàng, không có tên cửa hàng',
   [true, false],
-  [content.includes(cut.tenant), content.includes('Quán')],
+  [content.includes(cut.tenant), content.includes('Cửa hàng')],
 )
 
 try {
@@ -108,9 +108,9 @@ pg_dump -U postgres omnistock | psql -U postgres -v ON_ERROR_STOP=1 -q -d ${COPY
       .filter((l) => l.includes(tenant))
       .map((l) => l.split(' ')[0])
   check('Đối chiếu với kho neo: không đạt', 1, found.code)
-  check('Quán mất dòng cuối', ['ROWS_MISSING'], about(cut.tenant))
-  check('Quán bị tính lại cả chuỗi', ['ANCHOR_MISMATCH'], about(forged.tenant))
-  check('Quán bị sửa một dòng', ['CHAIN_BROKEN'], about(edited.tenant))
+  check('Cửa hàng mất dòng cuối', ['ROWS_MISSING'], about(cut.tenant))
+  check('Cửa hàng bị tính lại cả chuỗi', ['ANCHOR_MISMATCH'], about(forged.tenant))
+  check('Cửa hàng bị sửa một dòng', ['CHAIN_BROKEN'], about(edited.tenant))
 } finally {
   inDatabase(`dropdb -U postgres --if-exists --force ${COPY}`)
 }

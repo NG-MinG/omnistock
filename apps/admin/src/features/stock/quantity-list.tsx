@@ -14,7 +14,6 @@ import {
 import { UnitInput } from '@/components/unit-input'
 import { searchKey } from '@/lib/format'
 import { entryUnits, formatQuantity, type Pack, parseQuantity } from '@/lib/quantity'
-import { say } from '@/lib/wording'
 
 export type Item = {
   id: string
@@ -38,7 +37,7 @@ export function amountOf(typed: Typed): number | null {
 
 type Options = { items: Item[]; initial?: Line[]; small?: boolean }
 
-/** Danh sách mọi nguyên liệu kèm ô số lượng; ô để trống là không tính. */
+/** Danh sách mọi vật tư kèm ô số lượng; ô để trống là không tính. */
 export function useQuantityList({ items, initial = [], small = false }: Options) {
   const [typed, setTyped] = useState<Record<string, Typed>>(() =>
     Object.fromEntries(
@@ -106,14 +105,14 @@ export function QuantityList({ list, ...extra }: Props) {
           </InputGroupAddon>
           <InputGroupInput
             type="search"
-            aria-label={say('Tìm nguyên liệu')}
-            placeholder={say('Tìm nguyên liệu')}
+            aria-label="Tìm vật tư"
+            placeholder="Tìm vật tư"
             value={find}
             onChange={(e) => setFind(e.target.value)}
           />
         </InputGroup>
       )}
-      <Paged rows={shown} label={say('nguyên liệu')} filter={find} inset>
+      <Paged rows={shown} label="vật tư" filter={find} inset>
         {(rows) => (
           <ul className="divide-y">
             {rows.map((item) => (

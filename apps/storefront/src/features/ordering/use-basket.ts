@@ -6,7 +6,7 @@ import { MAX_QUANTITY } from './limits'
 
 export type Basket = ReturnType<typeof useBasket>
 
-/** Giỏ của khách: sống qua lần tải lại trang, giá luôn theo thực đơn mới nhất. */
+/** Giỏ của khách: sống qua lần tải lại trang, giá luôn theo danh sách hàng mới nhất. */
 export function useBasket(
   visitKey: string,
   menu: GuestMenu | undefined,
@@ -14,7 +14,7 @@ export function useBasket(
   tell: (problem: string | undefined) => void,
 ) {
   const [chosen, setCart] = useState<CartLine[]>([])
-  // Một mã cho một lượt gửi: gửi lại sau khi đứt mạng thì quán không nhận hai lần.
+  // Một mã cho một lượt gửi: gửi lại sau khi đứt mạng thì cửa hàng không nhận hai lần.
   const id = useRef<string>(crypto.randomUUID())
   const restored = useRef(false)
   const say = useRef(tell)
@@ -28,7 +28,7 @@ export function useBasket(
     id.current = draft.round
     setCart(draft.cart.reduce<CartLine[]>(addToCart, []))
     if (draft.dropped)
-      say.current('Vài món bạn chọn lúc nãy vừa hết hoặc hết giờ bán nên đã được bỏ ra.')
+      say.current('Vài thứ bạn chọn lúc nãy vừa hết hoặc hết giờ bán nên đã được bỏ ra.')
   }, [menu, visitKey])
   useEffect(() => {
     if (restored.current) saveDraft(tabStorage(), visitKey, id.current, chosen)
@@ -48,8 +48,8 @@ export function useBasket(
   }
 
   /**
-   * Đổi số ngay trên thẻ món. Gõ hẳn số lớn hơn thì thêm theo lần chọn sau cùng; bớt thì bớt từ lần
-   * chọn sau cùng. Trả `false` khi thêm một ở món có tùy chọn: phải mở món ra để chọn.
+   * Đổi số ngay trên thẻ mặt hàng. Gõ hẳn số lớn hơn thì thêm theo lần chọn sau cùng; bớt thì bớt từ lần
+   * chọn sau cùng. Trả `false` khi thêm một ở mặt hàng có tùy chọn: phải mở mặt hàng ra để chọn.
    */
   function count(item: GuestItem, wanted: number): boolean {
     const lines = cart.filter((l) => l.item.id === item.id)
@@ -81,7 +81,7 @@ export function useBasket(
     count,
     renew,
     change: (key: string, by: number) => edit((now) => changeQuantity(now, key, by)),
-    // Đổi ghi chú là đổi dòng: có thể nhập vào dòng khác cùng món, cùng ghi chú.
+    // Đổi ghi chú là đổi dòng: có thể nhập vào dòng khác cùng mặt hàng, cùng ghi chú.
     annotate: (line: CartLine, note: string) =>
       edit((now) =>
         addToCart(
@@ -101,7 +101,7 @@ const capped = (line: CartLine): CartLine => ({
   quantity: Math.min(MAX_QUANTITY, line.quantity),
 })
 
-/** Quán đổi giá khi khách đang chọn thì giỏ đổi theo, để tổng tiền khách thấy là tổng quán tính. */
+/** Cửa hàng đổi giá khi khách đang chọn thì giỏ đổi theo, để tổng tiền khách thấy là tổng cửa hàng tính. */
 export function repriced(cart: CartLine[], menu: GuestMenu): CartLine[] {
   const items = new Map(menu.categories.flatMap((c) => c.items.map((i) => [i.id, i] as const)))
   const options = new Map(

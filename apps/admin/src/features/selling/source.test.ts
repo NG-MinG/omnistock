@@ -43,19 +43,19 @@ const menu = {
 
 const names = (m: StoreMenu) => m.categories.flatMap((c) => c.items.map((i) => i.id))
 
-describe('thực đơn của một kênh', () => {
-  it('bỏ món và loại không bán ở kênh, giữ giá của kênh', () => {
+describe('hàng của một kênh', () => {
+  it('bỏ hàng và loại không bán ở kênh, giữ giá của kênh', () => {
     const shopee = menuOn(menu, 'SHOPEE')
     expect(names(shopee)).toEqual(['l', 'only-online', 'sized'])
     expect(shopee.categories[0]?.items[0]?.price).toBe(120)
     expect(shopee.products[0]?.variants.map((v) => v.itemId)).toEqual(['l'])
   })
 
-  it('tại quán cũng là một kênh', () => {
+  it('tại cửa hàng cũng là một kênh', () => {
     expect(names(menuOn(menu, 'DIRECT'))).toEqual(['m', 'l', 'sized'])
   })
 
-  it('bỏ tùy chọn không bán ở kênh; hết nốt thứ còn lại thì món hết', () => {
+  it('bỏ tùy chọn không bán ở kênh; hết nốt thứ còn lại thì hàng hết', () => {
     const at = (channel: 'SHOPEE' | 'DIRECT' | 'ZALO') => {
       const shown = menuOn(menu, channel)
       const sized = shown.categories[0]?.items.find((i) => i.id === 'sized')

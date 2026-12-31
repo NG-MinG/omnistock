@@ -2,7 +2,6 @@ import {
   Ban,
   Banknote,
   Bike,
-  ChefHat,
   CircleCheck,
   Clock,
   Inbox,
@@ -10,9 +9,8 @@ import {
   PackageCheck,
 } from 'lucide-react'
 import type { WebOrderView } from '@/api/generated/api'
-import { sayFor } from '@/lib/wording'
 
-export type Stage = 'NEW' | 'BOOKED' | 'MAKING' | 'READY' | 'OUT' | 'OWED' | 'ENDED'
+export type Stage = 'NEW' | 'BOOKED' | 'READY' | 'OUT' | 'OWED' | 'ENDED'
 
 /** Mỗi đơn nằm ở đúng một chặng, theo việc cửa hàng phải làm tiếp. */
 export function stageOf(o: WebOrderView): Stage {
@@ -22,7 +20,6 @@ export function stageOf(o: WebOrderView): Stage {
     case 'ACCEPTED':
       return 'BOOKED'
     case 'PREPARING':
-      return (o.cooking ?? 0) > 0 ? 'MAKING' : 'READY'
     case 'RETURNED':
       return 'READY'
     case 'DELIVERING':
@@ -37,13 +34,6 @@ export function stageOf(o: WebOrderView): Stage {
 export const STAGES: { key: Stage; label: string; icon: LucideIcon }[] = [
   { key: 'NEW', label: 'Chờ nhận', icon: Inbox },
   { key: 'BOOKED', label: 'Hẹn giờ', icon: Clock },
-  {
-    key: 'MAKING',
-    get label() {
-      return sayFor('Đang nấu', 'Đang soạn')
-    },
-    icon: ChefHat,
-  },
   { key: 'READY', label: 'Chờ giao', icon: PackageCheck },
   { key: 'OUT', label: 'Đang giao', icon: Bike },
   { key: 'OWED', label: 'Chờ nộp tiền', icon: Banknote },
@@ -58,7 +48,7 @@ export const ENDED: Partial<Record<WebOrderView['state'], { label: string; icon:
 
 export type Carried = { driverId: string; name: string; orders: WebOrderView[]; amount: number }
 
-/** Mỗi tài xế đang giữ bao nhiêu tiền của quán, người giữ nhiều đứng trước. */
+/** Mỗi tài xế đang giữ bao nhiêu tiền của cửa hàng, người giữ nhiều đứng trước. */
 export function carriedBy(orders: WebOrderView[]): Carried[] {
   const found = new Map<string, Carried>()
   for (const o of orders) {

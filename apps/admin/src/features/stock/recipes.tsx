@@ -27,7 +27,6 @@ import { formatVnd, searchKey } from '@/lib/format'
 import { MEASURES } from '@/lib/measure'
 import { formatQuantity } from '@/lib/quantity'
 import { useSaving } from '@/lib/use-saving'
-import { say } from '@/lib/wording'
 import { QuantityList, useQuantityList } from './quantity-list'
 
 type Dish = {
@@ -35,13 +34,13 @@ type Dish = {
   name: string
   target: RecipeViewTarget
   photoId?: string | null | undefined
-  /** Kho tự trừ theo các món bên trong; định lượng riêng chỉ để khai thêm hộp, túi. */
+  /** Kho tự trừ theo các mặt hàng bên trong; định lượng riêng chỉ để khai thêm hộp, túi. */
   combo?: boolean
-  /** Món cân: lượng khai là cho một kg, mét, lít. */
+  /** Mặt hàng cân: lượng khai là cho một kg, mét, lít. */
   measure?: ItemMeasure
 }
 
-/** Mỗi phần món, mỗi tùy chọn tốn bao nhiêu nguyên liệu. Dùng chung cho mọi cửa hàng. */
+/** Mỗi phần mặt hàng, mỗi tùy chọn tốn bao nhiêu vật tư. Dùng chung cho mọi cửa hàng. */
 export function Recipes({ stock }: { stock: StockLevelView[] }) {
   const menu = useGetMenu()
   const recipes = useListRecipes()
@@ -78,11 +77,11 @@ export function Recipes({ stock }: { stock: StockLevelView[] }) {
     })),
   ].filter((g) => g.dishes.length > 0)
   if (groups.length === 0) {
-    return <p className="py-8 text-muted-foreground">{say('Thêm món vào thực đơn trước.')}</p>
+    return <p className="py-8 text-muted-foreground">Thêm hàng vào hàng hóa trước.</p>
   }
   const linked = (d: Dish) => d.combo || (byId.get(d.id)?.lines.length ?? 0) > 0
   const items = groups.flatMap((g) => g.dishes)
-  // Tùy chọn không tốn thêm nguyên liệu là chuyện thường, nên chỉ nhắc món.
+  // Tùy chọn không tốn thêm vật tư là chuyện thường, nên chỉ nhắc mặt hàng.
   const missing = (d: Dish) => d.target === 'ITEM' && !linked(d)
   const shown = groups
     .map((g) => ({
@@ -98,7 +97,7 @@ export function Recipes({ stock }: { stock: StockLevelView[] }) {
     <>
       <ListToolbar
         total={items.length}
-        search={{ label: say('Tìm món'), value: find, onChange: setFind }}
+        search={{ label: 'Tìm hàng', value: find, onChange: setFind }}
         filters={[
           { key: 'ALL', label: 'Tất cả', count: items.length },
           {
@@ -119,7 +118,7 @@ export function Recipes({ stock }: { stock: StockLevelView[] }) {
           }}
         />
       )}
-      <PagedGroups groups={shown} label={say('món')} filter={`${show}|${find}`}>
+      <PagedGroups groups={shown} label="hàng" filter={`${show}|${find}`}>
         {(groups) =>
           groups.map((g) => (
             <Section
@@ -135,7 +134,7 @@ export function Recipes({ stock }: { stock: StockLevelView[] }) {
                   />
                   <span className="whitespace-nowrap">
                     {g.done}/{g.count}
-                    <span className="sr-only">{say(' món đã trừ kho')}</span>
+                    <span className="sr-only">{' hàng đã trừ kho'}</span>
                   </span>
                 </span>
               }
@@ -161,7 +160,7 @@ export function Recipes({ stock }: { stock: StockLevelView[] }) {
                           </span>
                           {dish.combo && lines.length === 0 && (
                             <span className="block text-muted-foreground text-xs">
-                              {say('Trừ theo món trong combo')}
+                              Trừ theo hàng trong combo
                             </span>
                           )}
                           {lines.length > 0 && (
@@ -176,7 +175,7 @@ export function Recipes({ stock }: { stock: StockLevelView[] }) {
                               {lines.length > 2 && (
                                 <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
                                   +{lines.length - 2}
-                                  <span className="sr-only">{say(' nguyên liệu khác')}</span>
+                                  <span className="sr-only">{' vật tư khác'}</span>
                                 </span>
                               )}
                             </span>
@@ -224,7 +223,7 @@ function Used({ line, item }: { line: Ingredient; item: StockLevelView | undefin
   )
 }
 
-/** Trống khi còn nguyên liệu chưa ghi giá lần nào. */
+/** Trống khi còn vật tư chưa ghi giá lần nào. */
 function estimate(lines: Ingredient[], stock: StockLevelView[], other: number) {
   if (lines.length === 0) return null
   let thousandths = 0
@@ -270,7 +269,7 @@ function RecipeEditor(props: {
       title={dish.name}
       description={
         dish.combo
-          ? say('Món trong combo tự trừ. Ở đây chỉ khai thêm hộp, túi.')
+          ? 'Hàng trong combo tự trừ. Ở đây chỉ khai thêm hộp, túi.'
           : dish.target === 'ITEM'
             ? `Lượng dùng cho ${one}.`
             : 'Lượng dùng thêm khi khách chọn.'
@@ -283,7 +282,7 @@ function RecipeEditor(props: {
       notice={problem && <Problem>{problem}</Problem>}
     >
       {list.items.length === 0 ? (
-        <p className="p-5 text-muted-foreground">{say('Thêm nguyên liệu ở mục Tồn kho trước.')}</p>
+        <p className="p-5 text-muted-foreground">Thêm vật tư ở mục Tồn kho trước.</p>
       ) : (
         <>
           <FormSection>

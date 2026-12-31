@@ -32,7 +32,7 @@ describe('nhập nhà cung cấp từ bảng', () => {
   it('lỗi đúng dòng; quản lý không nhập được nợ cũ', () => {
     expect(read('\t0903111222\nA\t\t-5\nB\t\t10k\nC').wrong.map((w) => w.line)).toEqual([1, 2, 3])
     const plan = read('A\t\t5000\nB', [], false)
-    expect(plan.wrong).toMatchObject([{ line: 1, why: 'Chỉ chủ quán ghi được nợ cũ' }])
+    expect(plan.wrong).toMatchObject([{ line: 1, why: 'Chỉ chủ cửa hàng ghi được nợ cũ' }])
     expect(plan.rows).toHaveLength(1)
   })
 

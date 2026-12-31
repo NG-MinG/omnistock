@@ -14,6 +14,6 @@ record PendingInvitation(
     Role role,
     @Nullable UUID shopRoleId,
     Set<UUID> storeIds,
-    /* Trống: người mời không thuộc quán. */ @Nullable String invitedBy,
+    /* Trống: người mời không thuộc cửa hàng. */ @Nullable String invitedBy,
     Instant expiresAt,
     boolean expired) {}

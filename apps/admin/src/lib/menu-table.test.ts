@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Menu } from '@/api/generated/api'
 import { toCsv } from '@/lib/csv'
 import { cellsOf, decode, MAX_ROWS } from '@/lib/table'
-import { type Plan, planOf, priceOf, RETAIL_SAMPLE, SAMPLE } from './menu-table'
+import { type Plan, planOf, priceOf, SAMPLE } from './menu-table'
 
 const empty: Menu = { categories: [], items: [], optionGroups: [], products: [] }
 const some = {
   ...empty,
   categories: [{ id: 'c1', name: 'Món chính', position: 3, active: true, version: 0 }],
   items: [
-    { name: 'Phở bò', price: 50_000, goods: null },
+    { name: 'Phở bò', price: 50_000, goods: { unit: 'tô', barcodes: [] } },
     { name: 'Bia', price: 20_000, goods: { unit: 'lon', barcodes: ['8931234567890'] } },
   ],
 } as unknown as Menu
@@ -22,7 +22,7 @@ const names = (p: Plan) => p.items.map((i) => `${i.group}/${i.name}/${i.price}`)
 
 describe('đọc bảng', () => {
   it('có tiêu đề thì theo tên cột, thứ tự nào cũng được', () => {
-    const p = plan('Giá bán\tTên món\tGhi chú\tNHÓM\n45.000\tBún chả\tx\tMón chính')
+    const p = plan('Giá bán\tTên hàng\tGhi chú\tNHÓM\n45.000\tBún chả\tx\tMón chính')
     expect(names(p)).toEqual(['Món chính/Bún chả/45000'])
   })
   it('không tiêu đề thì theo thứ tự mẫu, ô nhóm trống lấy dòng trên', () => {
@@ -40,15 +40,7 @@ describe('đọc bảng', () => {
     ])
   })
   it('tệp mẫu nhập lại không lỗi dòng nào', () => {
-    const p = plan(toCsv(SAMPLE))
-    expect(p.wrong).toEqual([])
-    expect(p.items).toHaveLength(SAMPLE.length - 1)
-    expect(p.items.at(-1)?.goods).toEqual({
-      unit: 'chai',
-      barcodes: [],
-      tiers: [{ from: 24, price: 8_000 }],
-    })
-    const shop = plan(toCsv(RETAIL_SAMPLE))
+    const shop = plan(toCsv(SAMPLE))
     expect(shop.wrong).toEqual([])
     expect(shop.items.map((i) => [i.goods?.unit, i.measure, i.goods?.service])).toEqual([
       ['cái', undefined, undefined],
@@ -70,7 +62,6 @@ describe('đọc bảng', () => {
         'A\tLạ\t1000\tcái\tthuê',
         'A\tCân theo cái\t1000\tcái\tcân',
         'A\tCân có sỉ\t1000\tkg\tcân\t10: 900',
-        'A\tSỉ thiếu đơn vị\t1000\t\t\t10: 900',
         'A\tSỉ đắt hơn\t1000\tcái\t\t10: 1000',
         'A\tSỉ lùi\t1000\tcái\t\t10: 900; 5: 800',
         'A\tSỉ một cái\t1000\tcái\t\t1: 900',
@@ -81,7 +72,7 @@ describe('đọc bảng', () => {
         'A\tGội đầu\t1000\t\tDịch vụ\t\t',
       ].join('\n'),
     )
-    expect(p.wrong.map((w) => w.line)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(p.wrong.map((w) => w.line)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10])
     expect(p.items.map((i) => [i.name, i.measure, i.goods?.unit])).toEqual([
       ['Mét vải', 'METER', 'm'],
       ['Gội đầu', undefined, 'lần'],
@@ -113,8 +104,8 @@ it.each([
   ['1.000.000.001', null],
 ])('giá "%s" -> %s', (text, amount) => expect(priceOf(text)).toBe(amount))
 
-describe('so với thực đơn đang có', () => {
-  it('món đã có và dòng lặp thì bỏ qua, không đổi giá', () => {
+describe('so với hàng đang có', () => {
+  it('hàng đã có và dòng lặp thì bỏ qua, không đổi giá', () => {
     const p = plan('món chính\tPHỞ  BÒ\t55000\nMón chính\tBún\t1\nCơm\tBún\t2', some)
     expect(p.skipped.map((s) => s.why.replace(/\s/g, ' '))).toEqual([
       'Đã có, giữ giá 50.000 ₫',
@@ -135,15 +126,14 @@ describe('so với thực đơn đang có', () => {
         'A\tGiá chữ\tnăm chục',
         'A\tMã hỏng\t1000\tlon\t8,93E+12',
         'A\tMã trùng\t1000\tlon\t8931234567890',
-        'A\tThiếu đơn vị\t1000\t\t8930000000000',
         `A\t${'x'.repeat(201)}\t1000`,
         'A\tĐúng\t1000\tlon\t8930000000001',
       ].join('\n'),
       some,
     )
-    expect(p.wrong.map((w) => w.line)).toEqual([2, 3, 4, 5, 6, 7, 8])
+    expect(p.wrong.map((w) => w.line)).toEqual([2, 3, 4, 5, 6, 7])
     expect(p.wrong.map((w) => w.why).join('|')).toMatch(
-      /Thiếu tên\|Thiếu giá\|Không đọc.*năm chục.*\|Excel.*\|.*đã dùng.*\|.*Đơn vị\|Tên dài quá 200/,
+      /Thiếu tên\|Thiếu giá\|Không đọc.*năm chục.*\|Excel.*\|.*đã dùng.*\|Tên dài quá 200/,
     )
     expect(p.items.map((i) => i.goods?.barcodes)).toEqual([['8930000000001']])
   })

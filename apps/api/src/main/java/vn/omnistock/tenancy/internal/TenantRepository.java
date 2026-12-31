@@ -18,7 +18,7 @@ interface TenantRepository extends JpaRepository<Tenant, UUID> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<Tenant> findAndLockById(UUID id);
 
-  /** Khách còn vào được: không bị khóa, và nếu là quán tập huấn thì chưa hết hạn. */
+  /** Khách còn vào được: không bị khóa, và nếu là cửa hàng tập huấn thì chưa hết hạn. */
   @Transactional(readOnly = true)
   @Query(
       """
@@ -31,7 +31,7 @@ interface TenantRepository extends JpaRepository<Tenant, UUID> {
   @Query("select t.trainingOf from Tenant t where t.id = :id")
   Optional<UUID> findTrainingOf(UUID id);
 
-  /** Chạy trong phạm vi của quán thật: RLS cho thấy các quán tập huấn chính nó tạo. */
+  /** Chạy trong phạm vi của cửa hàng thật: RLS cho thấy các cửa hàng tập huấn chính nó tạo. */
   @Transactional(readOnly = true)
   @Query("select t from Tenant t where t.trainingOf = :shopId order by t.createdAt desc, t.id")
   List<Tenant> findTrainingShops(UUID shopId);
@@ -75,7 +75,7 @@ interface TenantRepository extends JpaRepository<Tenant, UUID> {
       """)
   List<Tenant> search(String text, Limit limit);
 
-  /** Chạy trong phạm vi của đại lý: RLS chỉ cho thấy quán do chính đại lý đó mở. */
+  /** Chạy trong phạm vi của đại lý: RLS chỉ cho thấy cửa hàng do chính đại lý đó mở. */
   @Transactional(readOnly = true)
   boolean existsByIdAndPartnerId(UUID id, UUID partnerId);
 
@@ -90,17 +90,16 @@ interface TenantRepository extends JpaRepository<Tenant, UUID> {
       nativeQuery = true)
   long countPartnerShopsWithoutOwner();
 
-  /** SQL vì {@code @TenantId} chỉ thấy một tenant, còn ở đây gộp mốc của nhiều quán. */
+  /** SQL vì {@code @TenantId} chỉ thấy một tenant, còn ở đây gộp mốc của nhiều cửa hàng. */
   @Transactional(readOnly = true)
   @Query(
       value =
           """
           select t.id as "id", t.name as "name", t.status = 'SUSPENDED' as "suspended",
-            t.created_at as "openedAt", t.trade as "trade", t.contact_name as "contactName",
+            t.created_at as "openedAt", t.contact_name as "contactName",
             t.contact_phone as "contactPhone", t.contact_address as "contactAddress",
             max(m.first_at) filter (where m.step = 'OWNER_JOINED') as "ownerJoinedAt",
             max(m.first_at) filter (where m.step = 'MENU_ADDED') as "menuAddedAt",
-            max(m.first_at) filter (where m.step = 'TABLES_ADDED') as "tablesAddedAt",
             max(m.first_at) filter (where m.step = 'STAFF_JOINED') as "staffJoinedAt",
             max(m.first_at) filter (where m.step = 'SHIFT_OPENED') as "shiftOpenedAt",
             max(m.first_at) filter (where m.step = 'SOLD') as "firstSoldAt",
@@ -138,10 +137,6 @@ interface TenantRepository extends JpaRepository<Tenant, UUID> {
     @Nullable LocalDate getLastSoldOn();
 
     @Nullable Instant getSupportUntil();
-
-    String getTrade();
-
-    @Nullable Instant getTablesAddedAt();
 
     @Nullable Instant getStaffJoinedAt();
 

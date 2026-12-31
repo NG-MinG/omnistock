@@ -44,8 +44,7 @@ final class AuditDetails {
           "toStore");
 
   /** Phần gọi tên dòng này: đã nằm ở {@link #subject}, không lặp lại trong danh sách. */
-  private static final Set<String> SUBJECTS =
-      Set.of("name", "email", "drawer", "table", "code", "serial");
+  private static final Set<String> SUBJECTS = Set.of("name", "email", "drawer", "code", "serial");
 
   private final AuditAction action;
   private final JsonNode payload;
@@ -69,7 +68,7 @@ final class AuditDetails {
         : null;
   }
 
-  /** Món, bàn, người mà việc này làm tới. */
+  /** Mặt hàng, bàn, người mà việc này làm tới. */
   @Nullable String subject() {
     if (action == AuditAction.OTHER) {
       return null;
@@ -79,7 +78,7 @@ final class AuditDetails {
       return names.people().get(user);
     }
     return Stream.of(payload, payload.path("to"), payload.path("from"), payload.path("spec"))
-        .flatMap(n -> Stream.of("name", "email", "drawer", "table", "code", "serial").map(n::path))
+        .flatMap(n -> Stream.of("name", "email", "drawer", "code", "serial").map(n::path))
         .map(this::text)
         .filter(Objects::nonNull)
         .findFirst()

@@ -1,15 +1,15 @@
 # Omnistock
 
-SaaS quản lý bán lẻ, quán ăn và bán đa kênh tại Việt Nam. Nhiều tenant, nhiều partner (đại lý). Xây mới độc lập: **không** đọc, chép hay đối chiếu theo `emenu`. Đã có backend `apps/api` (module `tenancy`, `audit`, `catalog`, `ordering`, `dining`, `appointment`, `payment`, `customer`, `promotion`, `stock`, `risk`, `printing`, `einvoice`, `media`, `storage`, `error`), web quản trị `apps/admin`, trang khách gọi món `apps/storefront`, trang giới thiệu `apps/landing`, xưởng dựng ảnh và phim cho trang đó `apps/studio` (`docs/adr/0013-xuong-dung-phim.md`); việc tiếp theo nằm ở `docs/06-lo-trinh.md` mục 4 và 5.
+SaaS quản lý bán lẻ và bán đa kênh tại Việt Nam, không phục vụ quán ăn hay lịch hẹn (`docs/adr/0015-chi-ban-le-da-kenh.md`). Nhiều tenant, nhiều partner (đại lý). Xây mới độc lập: **không** đọc, chép hay đối chiếu theo `emenu`. Đã có backend `apps/api` (module `tenancy`, `audit`, `catalog`, `ordering`, `webshop`, `payment`, `customer`, `promotion`, `stock`, `risk`, `printing`, `einvoice`, `media`, `storage`, `error`), web quản trị `apps/admin`, trang khách đặt hàng `apps/storefront`, trang giới thiệu `apps/landing`, xưởng dựng ảnh và phim cho trang đó `apps/studio` (`docs/adr/0013-xuong-dung-phim.md`); việc tiếp theo nằm ở `docs/06-lo-trinh.md` mục 4 và 5.
 
 ## Đọc trước khi làm
-- Yêu cầu và mã (ORD-2, DIN-1…): `docs/01-yeu-cau.md`
+- Yêu cầu và mã (ORD-2, CHN-1…): `docs/01-yeu-cau.md`
 - Quy tắc nghiệp vụ (đơn, tiền, ca, kho, quyền): `docs/08-nghiep-vu-chuan.md`, nguồn đúng duy nhất
 - Kiến trúc, module, stack: `docs/02-giai-phap-ky-thuat.md`; quyết định: `docs/adr/`
 - Quy trình, mức rủi ro: `docs/05-ai-sdlc.md`
 - Vì sao chọn các mũi nhọn, kế hoạch kiểm chứng: `docs/09-giai-phap-nghiep-vu.md`
 - Ngành nào dùng được tới đâu, còn thiếu gì, cách thêm ngành: `docs/11-nghiep-vu-da-nganh.md`
-- Đề xuất để chủ quán tự chỉnh được nhiều hơn, chưa duyệt: `docs/13-de-xuat-tuy-chinh.md`
+- Đề xuất để chủ cửa hàng tự chỉnh được nhiều hơn, chưa duyệt: `docs/13-de-xuat-tuy-chinh.md`
 - Code Java: skill `java-conventions` (đọc trước khi sửa file `.java`), lý do ở `docs/adr/0006-nen-tang-java.md`
 - Giao diện: `omnistock-design` trước khi vẽ (nguồn duy nhất về hình thức), `ui-check` sau khi xong. Làm lại nhiều màn hoặc đổi token, thành phần dùng chung: theo `ui-revamp`, trang này cũng chỉ skill công khai nào ứng với skill nào ở đây. **Trừ `apps/landing`**: trang giới thiệu theo skill `landing-page` và plugin `frontend-design`. Ở các app khác không dùng plugin thiết kế trên máy (`frontend-design`, `ui-design-review`, `design`), trừ khi người dùng gọi đích danh hoặc ở bước 1 của `ui-revamp`
 - Code web: skill `frontend-conventions`, thêm `admin-ui` hoặc `landing-page`; lý do ở `docs/adr/0007-nen-tang-frontend.md`

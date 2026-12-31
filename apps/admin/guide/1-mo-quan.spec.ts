@@ -7,6 +7,7 @@ import {
   newPerson,
   newTaxCode,
   openShop,
+  openWebShop,
   PASSWORD,
   printSlip,
   signIn,
@@ -14,10 +15,10 @@ import {
 } from '../e2e/support'
 import { phonePage, sampleShop, shot, slipShot } from './shots'
 
-test('mở quán và cài hai lớp', async ({ page, browser }) => {
+test('mở cửa hàng và cài hai lớp', async ({ page, browser }) => {
   const email = await newPerson(`ba.lan.${Date.now() % 100000}@omnistock.localhost`)
   await signIn(page, 'van.hanh', '/platform/new-shop')
-  await page.getByLabel('Tên cửa hàng').fill('Quán Bà Lan')
+  await page.getByLabel('Tên cửa hàng').fill('Tạp hóa Bà Lan')
   await page.getByLabel('Mã số thuế').fill(newTaxCode())
   await page.getByLabel('Email chủ cửa hàng').fill(email)
   await page.getByLabel('Tên chi nhánh đầu tiên').fill('Chi nhánh 1')
@@ -92,11 +93,11 @@ test('nhân viên', async ({ page }) => {
   await page.getByRole('button', { name: 'Lưu', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await invite.click()
-  await page.getByLabel('Tên ở quán').fill('Hoa')
-  await page.getByLabel('Email').fill('hoa.phucvu@gmail.com')
-  await choose(page.getByLabel('Vai trò'), 'Phục vụ')
+  await page.getByLabel('Tên ở cửa hàng').fill('Hoa')
+  await page.getByLabel('Email').fill('hoa.banhang@gmail.com')
+  await choose(page.getByLabel('Vai trò'), 'Bán hàng')
   await shot(page, '1-8-moi-nhan-vien', [
-    page.getByLabel('Tên ở quán'),
+    page.getByLabel('Tên ở cửa hàng'),
     page.getByLabel('Email'),
     page.getByLabel('Vai trò'),
     page.getByRole('button', { name: 'Tạo lời mời' }),
@@ -125,7 +126,7 @@ test('vai trò riêng', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Kho', exact: true }).click()
   const money = page.getByRole('button', { name: /^Tiền/ })
   await money.click()
-  const discount = page.getByRole('switch', { name: 'Giảm giá, tặng món' })
+  const discount = page.getByRole('switch', { name: 'Giảm giá, tặng hàng' })
   await discount.click()
   const save = page.getByRole('button', { name: 'Lưu' })
   await shot(page, '1-23-vai-tro-rieng', [
@@ -154,12 +155,12 @@ test('bảng phân quyền', async ({ page }) => {
   await tab.click()
   const areas = page.getByRole('group', { name: 'Lọc' })
   await areas.getByRole('button', { name: /^Tiền/ }).click()
-  await expect(page.getByText('Giảm giá, tặng món')).toBeVisible()
+  await expect(page.getByText('Giảm giá, tặng hàng')).toBeVisible()
   await shot(page, '1-28-phan-quyen', [tab, areas, page.getByLabel('Vai trò', { exact: true })])
 })
 
-test('vận hành tạm khóa quán', async ({ page }) => {
-  const name = `Quán Bà Lan ${Date.now() % 100000}`
+test('vận hành tạm khóa cửa hàng', async ({ page }) => {
+  const name = `Tạp hóa Bà Lan ${Date.now() % 100000}`
   await openShop(name)
   await signIn(page, 'van.hanh', '/platform')
   const find = page.getByLabel('Tên, mã số thuế')
@@ -178,25 +179,26 @@ test('vận hành tạm khóa quán', async ({ page }) => {
   ])
 })
 
-test('đổi quán, tìm nhanh, đăng xuất', async ({ page }) => {
+test('đổi cửa hàng, tìm nhanh, đăng xuất', async ({ page }) => {
   const shop = await sampleShop()
-  // Tài khoản thử có hàng nghìn quán; ảnh chỉ cần vài quán có tên thật.
+  await shop.order(2)
+  // Tài khoản thử có hàng nghìn cửa hàng; ảnh chỉ cần vài cửa hàng có tên thật.
   await page.route(/\/me\/tenants$/, async (route) => {
     const all = (await (await route.fetch()).json()) as { id: string }[]
     const mine = all.find((t) => t.id === shop.id)
-    const others = ['Cà phê Sân Ga', 'Bún bò Cô Ba', 'Trà sữa Nhà Mèo'].map((name, i) => ({
+    const others = ['Điện máy Sân Ga', 'Tạp hóa Cô Ba', 'Phụ kiện Nhà Mèo'].map((name, i) => ({
       ...mine,
       id: `${i}${crypto.randomUUID().slice(1)}`,
       name,
       role: i === 1 ? 'MANAGER' : 'OWNER',
-      line: i === 1 ? 'EATERY' : 'CAFE',
+      line: i === 1 ? 'GROCERY' : 'ELECTRONICS',
     }))
     await route.fulfill({ json: [mine, ...others] })
   })
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/tables`)
+  await signIn(page, 'chu.quan', `/shops/${shop.id}/orders`)
   const name = page.getByRole('banner').getByRole('button').first()
   const account = page.getByRole('button', { name: /^Tài khoản/ })
-  await expect(page.getByRole('button', { name: /^Bàn 1/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Mang đi 1', exact: true })).toBeVisible()
   await shot(page, '1-16-khung', [
     name,
     page.getByRole('button', { name: /^Tìm nhanh/ }),
@@ -207,7 +209,7 @@ test('đổi quán, tìm nhanh, đăng xuất', async ({ page }) => {
   await expect(page.getByLabel('Tìm cửa hàng')).toBeVisible()
   await shot(page, '1-17-doi-quan', [
     page.getByLabel('Tìm cửa hàng'),
-    page.getByRole('link', { name: /Cà phê Sân Ga/ }),
+    page.getByRole('link', { name: /Điện máy Sân Ga/ }),
     page.getByRole('link', { name: 'Xem chi tiết mọi cửa hàng' }),
   ])
   await page.getByRole('link', { name: 'Xem chi tiết mọi cửa hàng' }).click()
@@ -227,9 +229,9 @@ test('đổi quán, tìm nhanh, đăng xuất', async ({ page }) => {
   ])
 })
 
-test('logo và thông tin quán', async ({ page, browser }) => {
+test('logo và thông tin cửa hàng', async ({ page, browser }) => {
   const shop = await sampleShop()
-  const { session } = await shop.seat(2)
+  const { orderId } = await shop.order(2)
   await signIn(page, 'chu.quan', `/shops/${shop.id}/stores`)
   const menu = page.getByRole('button', { name: 'Việc với Chi nhánh 1' })
   const more = page.getByRole('button', { name: 'Việc khác', exact: true })
@@ -237,7 +239,7 @@ test('logo và thông tin quán', async ({ page, browser }) => {
   await shot(page, '1-11-cua-hang', [more, menu])
   await act(page, 'Đổi ngành hàng')
   await shot(page, '1-19-nganh-hang', [
-    page.getByRole('radio', { name: 'Quán ăn, nhà hàng' }).locator('..'),
+    page.getByRole('radio', { name: 'Tạp hóa, siêu thị nhỏ' }).locator('..'),
     page.getByRole('button', { name: 'Lưu ngành hàng' }),
   ])
   await page.getByRole('button', { name: 'Bỏ qua' }).click()
@@ -254,14 +256,14 @@ test('logo và thông tin quán', async ({ page, browser }) => {
   await page.getByLabel('Số điện thoại').fill('0901 234 567')
   await page
     .getByLabel('Dòng cuối phiếu')
-    .fill('Wi-Fi: phobalan, mật khẩu 12345678\nCảm ơn, hẹn gặp lại!')
+    .fill('Wi-Fi: taphoabalan, mật khẩu 12345678\nCảm ơn, hẹn gặp lại!')
   await shot(page, '1-13-thong-tin', [
     page.getByLabel('Địa chỉ'),
     page.getByLabel('Số điện thoại'),
     page.getByLabel('Dòng cuối phiếu'),
-    page.getByRole('button', { name: 'Lưu cửa hàng' }),
+    page.getByRole('button', { name: 'Lưu chi nhánh' }),
   ])
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await act(page, 'Người liên hệ')
@@ -276,20 +278,16 @@ test('logo và thông tin quán', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Lưu liên hệ' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await page.goto(`/shops/${shop.id}/tables/${session}?store=${shop.store}`)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}?store=${shop.store}`)
   await printSlip(page, 'In tạm tính')
   await page.setViewportSize({ width: 302, height: 560 })
   await expect(page.getByText('ĐT: 0901 234 567')).toBeVisible()
   await slipShot(page, '1-14-phieu')
 
-  const { code } = await shop.api<{ code: string }>(
-    'PUT',
-    `${shop.at}/tables/${shop.table}/qr-code`,
-    {},
-  )
+  const { code } = await openWebShop(shop)
   const guest = await phonePage(browser)
   await guest.setViewportSize({ width: 390, height: 920 })
-  await guest.goto(`http://localhost:5174/#${code}`)
+  await guest.goto(`http://localhost:5174/#shop=${code}`)
   const call = guest.getByRole('link', { name: /^Gọi/ })
   await expect(call).toBeVisible()
   await shot(guest, '1-15-khach-thay', [guest.locator('header img'), call])

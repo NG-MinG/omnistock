@@ -49,7 +49,8 @@ class WebShopIT extends ShopIT {
     ok(put("/api/v1/menu/items/" + shirt), shop.owner(), shirtAt(200_000, null));
     pho = addItem("Phở", 50_000);
     code = JsonPath.read(ok(put(settingsPath()), manager, settings(true, true, null)), "$.code");
-    receive(1);
+    receive(shirt, 1);
+    receive(pho, 100);
   }
 
   @Test
@@ -57,26 +58,6 @@ class WebShopIT extends ShopIT {
     var front = ok(shopGet("", phone));
     assertThat(JsonPath.<Boolean>read(front, "$.openNow")).isTrue();
     assertThat(JsonPath.<String>read(front, "$.zones[0].name")).isEqualTo("Dưới 3 km");
-
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"T1\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    var tableCode =
-        JsonPath.<String>read(
-            ok(put(inStore("/tables/" + table + "/qr-code")), shop.owner(), "{}"), "$.code");
-    assertThat(refusal(guest(get("/api/v1/public/shop"), tableCode, phone)))
-        .isEqualTo("404 SHOP_CODE_INVALID");
-    assertThat(
-            mvc.perform(
-                    get("/api/v1/public/table")
-                        .header("X-Table-Code", code)
-                        .header("X-Guest-Key", phone))
-                .andReturn()
-                .getResponse()
-                .getStatus())
-        .isEqualTo(404);
 
     var changed = ok(put(settingsPath() + "/code"), manager, "{\"replaces\": \"" + code + "\"}");
     var again = ok(put(settingsPath() + "/code"), manager, "{\"replaces\": \"" + code + "\"}");
@@ -102,7 +83,7 @@ class WebShopIT extends ShopIT {
         .isEqualTo("409 ORDER_REUSED");
     assertThat(refusal(send(UUID.randomUUID(), phone, delivery(50_000, line(pho, 1)))))
         .isEqualTo("409 TOTAL_CHANGED");
-    // Đủ 300.000 tiền món thì miễn phí giao.
+    // Đủ 300.000 tiền mặt hàng thì miễn phí giao.
     var free = ok(send(UUID.randomUUID(), phone, delivery(300_000, line(pho, 6))));
     assertThat(number(free, "$.deliveryFee")).isZero();
   }
@@ -205,22 +186,22 @@ class WebShopIT extends ShopIT {
     assertThat(number(sale, "$.total")).isEqualTo(215_000);
     assertThat(number(sale, "$.surcharge")).isEqualTo(15_000);
     assertThat(onHand()).isZero();
-    receive(1);
+    receive(shirt, 1);
     // Hết giữ ngay khi soạn: hàng mới về bán được liền.
     ok(send(UUID.randomUUID(), newPhone(), pickup(230_000, line(shirt, 1))));
   }
 
   @Test
-  void aScheduledOrderReachesTheKitchenOnlyWhenStarted() throws Exception {
+  void aScheduledOrderBecomesASaleOnlyWhenStarted() throws Exception {
     var id = UUID.randomUUID();
     ok(send(id, phone, order(50_000, null, null, tomorrowNoon(), line(pho, 1))));
     var accepted = ok(put(webOrder(id) + "/accepted"), cashier, null);
     assertThat(JsonPath.<String>read(accepted, "$.state")).isEqualTo("ACCEPTED");
-    assertThat(read(inStore("/kitchen"), manager)).isEqualTo("[]");
+    assertThat(read(inStore("/orders/open"), manager)).isEqualTo("[]");
     assertThat(refusal(withdraw(id, phone))).isEqualTo("409 WEB_ORDER_CHANGED");
     ok(put(webOrder(id) + "/started"), cashier, null);
     ok(put(webOrder(id) + "/started"), cashier, null);
-    assertThat(number(read(inStore("/kitchen"), manager), "$.length()")).isEqualTo(1);
+    assertThat(number(read(inStore("/orders/open"), manager), "$.length()")).isEqualTo(1);
     assertThat(JsonPath.<String>read(read(inStore("/orders/" + id), cashier), "$.label"))
         .isEqualTo("Web 1 – Chị Lan");
     assertThat(refusal(put(webOrder(id) + "/dispatched"), cashier, to(driver)))
@@ -230,12 +211,9 @@ class WebShopIT extends ShopIT {
   @Test
   void theDriverSeesOnlyTheirOwnDeliveriesAndNoMoney() throws Exception {
     var id = accepted(delivery(65_000, line(pho, 1)));
-    assertThat(refusal(put(webOrder(id) + "/dispatched"), cashier, to(driver)))
-        .isEqualTo("409 NOT_READY");
-    cook(id);
     var elsewhere = member("DRIVER", shop.store2());
-    var kitchen = member("KITCHEN", shop.store1());
-    for (var wrong : List.of(elsewhere, kitchen, UUID.randomUUID())) {
+    var keeper = member("WAREHOUSE", shop.store1());
+    for (var wrong : List.of(elsewhere, keeper, UUID.randomUUID())) {
       assertThat(status(put(webOrder(id) + "/dispatched"), cashier, to(wrong))).isEqualTo(404);
     }
     assertThat(read(inStore("/web-orders"), driver)).isEqualTo("[]");
@@ -255,9 +233,7 @@ class WebShopIT extends ShopIT {
             "/shifts/mine",
             "/web-shop",
             "/web-orders/deliverers",
-            "/channel-accounts",
-            "/kitchen",
-            "/floor")) {
+            "/channel-accounts")) {
       assertThat(status(get(inStore(path)), driver, null)).as(path).isEqualTo(403);
     }
     for (var step : List.of("/accepted", "/started", "/handed-over")) {
@@ -370,7 +346,7 @@ class WebShopIT extends ShopIT {
       assertThat(status(get(settingsPath()), person, null)).isEqualTo(403);
       assertThat(status(put(settingsPath()), person, settings(true, true, 0))).isEqualTo(403);
     }
-    assertThat(status(get(inStore("/web-orders")), member("KITCHEN", shop.store1()), null))
+    assertThat(status(get(inStore("/web-orders")), member("WAREHOUSE", shop.store1()), null))
         .isEqualTo(403);
     var path = webOrder(id);
     var mine = shop;
@@ -402,7 +378,6 @@ class WebShopIT extends ShopIT {
   void anOutsideCourierOwesTheMoneyOnceTheGuestHasTheGoods() throws Exception {
     var courier = courier();
     var id = accepted(delivery(65_000, line(pho, 1)));
-    cook(id);
     for (var bad :
         List.of(
             "{}",
@@ -419,7 +394,7 @@ class WebShopIT extends ShopIT {
     assertThat(JsonPath.<Object>read(sent, "$.driverId")).isNull();
     assertThat(read(inStore("/web-orders"), driver)).isEqualTo("[]");
     assertThat(status(put(webOrder(id) + "/delivered"), driver, null)).isEqualTo(404);
-    var waiter = member("WAITER", shop.store1());
+    var waiter = member("SELLER", shop.store1());
     assertThat(status(put(webOrder(id) + "/delivered"), waiter, null)).isEqualTo(403);
     assertThat(ok(shopGet("/orders", phone))).doesNotContain("Giao Nhanh", "VD1");
 
@@ -445,7 +420,6 @@ class WebShopIT extends ShopIT {
     assertThat(inTenant(shop.id(), () -> count("channel_entry"))).isEqualTo(1);
 
     var next = accepted(delivery(65_000, line(pho, 1)));
-    cook(next);
     assertThat(refusal(put(webOrder(next) + "/dispatched"), cashier, by(courier, "VD1")))
         .isEqualTo("409 COURIER_CODE_USED");
   }
@@ -454,7 +428,6 @@ class WebShopIT extends ShopIT {
   void aParcelTheCourierBringsBackOwesNothing() throws Exception {
     var courier = courier();
     var id = accepted(delivery(65_000, line(pho, 1)));
-    cook(id);
     ok(put(webOrder(id) + "/dispatched"), cashier, by(courier, null));
     ok(put(webOrder(id) + "/returned"), cashier, "{\"reason\": \"Khách không nhận\"}");
     ok(put(webOrder(id) + "/dispatched"), cashier, to(driver));
@@ -483,19 +456,8 @@ class WebShopIT extends ShopIT {
 
   private UUID onTheWay() throws Exception {
     var id = accepted(delivery(65_000, line(pho, 1)));
-    cook(id);
     ok(put(webOrder(id) + "/dispatched"), cashier, to(driver));
     return id;
-  }
-
-  private void cook(UUID order) throws Exception {
-    var line = JsonPath.<String>read(read(inStore("/orders/" + order), cashier), "$.lines[0].id");
-    for (var step : List.of("PREPARING", "READY")) {
-      ok(
-          put(inStore("/order-lines/" + line + "/status")),
-          manager,
-          "{\"status\": \"" + step + "\"}");
-    }
   }
 
   private void openShift() throws Exception {
@@ -507,7 +469,7 @@ class WebShopIT extends ShopIT {
         "{\"drawerId\": \"%s\", \"openingCash\": 0}".formatted(drawer));
   }
 
-  private void receive(int quantity) throws Exception {
+  private void receive(UUID item, int quantity) throws Exception {
     var id = UUID.randomUUID();
     ok(
         put(inStore("/stock-documents/" + id)),
@@ -515,7 +477,7 @@ class WebShopIT extends ShopIT {
         """
         {"kind": "RECEIPT", "lines": [{"stockItemId": "%s", "quantity": %d}]}\
         """
-            .formatted(shirt, quantity));
+            .formatted(item, quantity));
   }
 
   private long onHand() {
@@ -555,7 +517,7 @@ class WebShopIT extends ShopIT {
   private static String settings(boolean accepting, boolean checkStock, Integer version) {
     return """
     {"accepting": %s, "opensAt": 0, "closesAt": 1440, "pickup": true, "delivery": true,
-     "leadMinutes": 30, "minTotal": 30000, "freeShipFrom": 300000, "checkStock": %s, "booking": false,
+     "leadMinutes": 30, "minTotal": 30000, "freeShipFrom": 300000, "checkStock": %s,
      "zones": [{"id": "%s", "name": "Dưới 3 km", "fee": 15000}],
      "feeBy": "ZONE", "distanceFees": [], "version": %s}\
     """

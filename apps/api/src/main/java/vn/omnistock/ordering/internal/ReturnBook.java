@@ -98,7 +98,7 @@ class ReturnBook implements OrderReturns {
     if (order.status() != OrderStatus.COMPLETED) {
       throw BusinessException.conflict(
           "NOT_RETURNABLE",
-          order.open() ? "Đơn chưa đóng, hãy hủy món thay vì trả hàng" : "Đơn này đã hủy");
+          order.open() ? "Đơn chưa đóng, hãy hủy hàng thay vì trả hàng" : "Đơn này đã hủy");
     }
     if (user.role() == Role.OWNER || user.role() == Role.MANAGER) {
       return;
@@ -160,7 +160,7 @@ class ReturnBook implements OrderReturns {
     }
     // Khách được giá nhóm ở đơn cũ thì hàng đổi cũng vậy.
     opening
-        .withoutTable(user, storeId, id, OrderKind.COUNTER, SalesOrder.Source.DIRECT, null)
+        .open(user, storeId, id, OrderKind.COUNTER, SalesOrder.Source.DIRECT, null)
         .soldTo(order.buyerId(), order.priceGroupId());
     book.sendRound(user.userId(), storeId, id, id, request.exchange());
     lock(id).awaitReturn();
@@ -190,7 +190,7 @@ class ReturnBook implements OrderReturns {
     return book.refunded(user, order, decided.id(), decided.amount(), withoutGoods);
   }
 
-  /** Giá trước giảm của mọi hàng đã được duyệt trả. Món tặng không có giá. */
+  /** Giá trước giảm của mọi hàng đã được duyệt trả. Mặt hàng tặng không có giá. */
   private long goodsBack(UUID orderId) {
     var approved =
         returns.findAllByOrderIdOrderByRequestedAtAscIdAsc(orderId).stream()
@@ -251,12 +251,11 @@ class ReturnBook implements OrderReturns {
               line.roundId(),
               line.position(),
               line.quantity(),
-              false,
               user.userId()));
     }
     lines.flush();
     pricing.reprice(exchange);
-    book.close(user, exchangeId, null);
+    book.close(user, exchange);
   }
 
   private OrderReturn decide(CurrentUser user, UUID id, ApprovalStatus decision) {
@@ -338,7 +337,7 @@ class ReturnBook implements OrderReturns {
           return new Return(
               r.id(),
               r.orderId(),
-              order.title(),
+              order.label(),
               order.closedAt(),
               r.status(),
               r.amount(),
@@ -366,7 +365,7 @@ class ReturnBook implements OrderReturns {
         order.total(all.stream().filter(OrderLine::charged).mapToLong(OrderLine::amount).sum());
     return new Exchange(
         order.id(),
-        order.title(),
+        order.label(),
         order.open(),
         total,
         total - order.held(),

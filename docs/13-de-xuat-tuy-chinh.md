@@ -13,7 +13,6 @@ Chủ quán đã tự chỉnh được khá nhiều, nhưng nằm rải ở nhi�
 | Bố cục phiếu in, chữ và biến | Phiếu in |
 | Công thức tích điểm, voucher, giá theo lịch, giá theo nhóm | Ưu đãi |
 | Giờ nhận đơn, khu vực giao, phí giao | Đơn web |
-| Khu chế biến, bàn, phụ thu, giá giờ | Bàn |
 
 ## 2. Thiếu gì
 Danh sách lúc viết; các dòng 1–4 đã có từ đợt 1.
@@ -27,7 +26,7 @@ Danh sách lúc viết; các dòng 1–4 đã có từ đợt 1.
 5. **Trang khách của quán nào cũng giống nhau**, chỉ khác logo và tên.
 6. **Một khung giờ cho mọi ngày.** Không đặt được cuối tuần mở muộn hay nghỉ Tết.
 7. **Bếp báo chậm cố định ở 10 và 20 phút.** Quán trà sữa và quán lẩu không thể chung một mốc.
-8. **Không có trường tự thêm** cho khách, món hay đơn (biển số xe, số đo, dị ứng).
+8. **Không có trường tự thêm** cho khách, hàng hay đơn (biển số xe, số đo).
 9. **Màn mở đầu và thứ tự menu** theo ngành và vai trò, quán không đổi được.
 10. **Duyệt chỉ có một nấc.** Không đặt được "giảm trên 500.000 ₫ thì phải chủ quán".
 
@@ -47,24 +46,23 @@ Dùng ngay ở mọi quán, và đợt sau đều dựa vào đây. **Đã làm 
 
 | Mã | Chức năng | Chủ quán được gì | Mức |
 |---|---|---|---|
-| TEN-19 | **Giờ mở cửa và ngày nghỉ**: một lịch theo thứ, có ngày đặc biệt, dùng chung cho đơn web, đặt bàn, QR | Đặt Tết một lần, mọi nơi theo | Vàng |
+| TEN-19 | **Giờ mở cửa và ngày nghỉ**: một lịch theo thứ, có ngày đặc biệt, dùng chung cho đơn web | Đặt Tết một lần, mọi nơi theo | Vàng |
 | TEN-20 | **Nhận diện trang khách**: màu, ảnh bìa, lời chào, thứ tự nhóm, xem trước trên điện thoại; tự chặn màu khó đọc | Khách thấy đúng quán mình | Vàng |
-| DIN-8 | **Màn bếp theo quán**: mốc phút báo chậm theo khu, tiếng báo, gom theo bàn hay theo món | Báo chậm đúng nhịp từng quán | Xanh |
-| TEN-21 | **Màn làm việc**: màn mở đầu theo vai trò, thứ tự menu, món ghim ở quầy | Mỗi người vào thẳng việc của mình | Xanh |
+| TEN-21 | **Màn làm việc**: màn mở đầu theo vai trò, thứ tự menu, hàng ghim ở quầy | Mỗi người vào thẳng việc của mình | Xanh |
 
 ### Đợt 3: luật riêng của quán
 
 | Mã | Chức năng | Chủ quán được gì | Mức |
 |---|---|---|---|
 | TEN-22 | **Duyệt theo mức tiền**: giảm giá, hủy, trả hàng, chi tiền; mỗi mức ai được duyệt | Quản lý xử lý việc nhỏ, chủ chỉ xem việc lớn | Đỏ |
-| TEN-23 | **Trường tự thêm** cho khách, món, đơn; chọn nơi hiện và có in ra không | Hợp ngành mà không chờ Omnistock thêm | Đỏ (dữ liệu cá nhân) |
+| TEN-23 | **Trường tự thêm** cho khách, hàng, đơn; chọn nơi hiện và có in ra không | Hợp ngành mà không chờ Omnistock thêm | Đỏ (dữ liệu cá nhân) |
 | RPT-9 | **Báo cáo tự chọn**: chọn cột, lưu bộ lọc, ghim số ở màn Trong ngày | Mở ra thấy đúng số mình hỏi | Vàng |
 | TEN-24 | **Thiết lập theo lịch**: ví dụ cuối tuần tự bật "lượt nào cũng chờ nhân viên" | Khỏi nhớ bật tắt | Đỏ |
 
 ## 4. Chưa làm được vì chờ bên ngoài
 
 - Cách trả tiền tự đặt (chuyển khoản, ví, thẻ): chờ chọn đơn vị xác nhận (P0-13).
-- Thuế suất theo món: chờ kế toán (L3–L6).
+- Thuế suất theo mặt hàng: chờ kế toán (L3–L6).
 - Chọn ai nhận tin nào qua Zalo, email: chờ kênh gửi tin (P0-16).
 
 ## 5. Tùy chỉnh cao nhất vẫn có ranh giới

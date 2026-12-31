@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.Setting;
 import vn.omnistock.tenancy.Settings;
 
-/** Khi nào người xin được hủy trước, quản lý duyệt sau. Quy tắc: docs/specs/DIN-1. */
+/** Khi nào người xin được hủy trước, quản lý duyệt sau. Quy tắc: docs/specs/ORD-2. */
 record LateCancel(boolean allowed, Duration patience, long mostAmount, int mostTimes) {
   static LateCancel of(Settings.InForce rules) {
     return new LateCancel(
@@ -16,13 +16,9 @@ record LateCancel(boolean allowed, Duration patience, long mostAmount, int mostT
         rules.count(Setting.LATE_CANCEL_COUNT));
   }
 
-  /** Trống là không bao giờ: chưa bật, là vé buffet, quá mức tiền, hoặc khách đã thấy tạm tính. */
+  /** Trống là không bao giờ: chưa bật, quá mức tiền, hoặc khách đã thấy tạm tính. */
   @Nullable Instant from(SalesOrder order, @Nullable OrderLine line, Instant requestedAt) {
-    return allowed
-            && line != null
-            && !line.ticket()
-            && line.amount() <= mostAmount
-            && order.billPrintedAt() == null
+    return allowed && line != null && line.amount() <= mostAmount && order.billPrintedAt() == null
         ? requestedAt.plus(patience)
         : null;
   }

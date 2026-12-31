@@ -81,7 +81,7 @@ class PrintTemplateService {
             before.layout(), next, stores.signForGuests(storeId).phone())) {
       throw BusinessException.ownerOnly(
           "LONG_NUMBER_OWNER_ONLY",
-          "Dòng chữ có số dài, có thể là số tài khoản: chỉ chủ quán lưu được");
+          "Dòng chữ có số dài, có thể là số tài khoản: chỉ chủ cửa hàng lưu được");
     }
     var template = saved == null ? new PrintTemplate(storeId, kind) : saved;
     template.change(paper, gone, next);

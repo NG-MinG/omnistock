@@ -1,6 +1,6 @@
 import type { SettingView, SettingViewName } from '@/api/generated/api'
 
-/** Trống là cả quán. */
+/** Trống là cả cửa hàng. */
 export type Scope = string
 
 /** `null`: trả về mức bên trên. `''`: người dùng vừa xóa trắng ô. Không có tên: chưa đụng tới. */

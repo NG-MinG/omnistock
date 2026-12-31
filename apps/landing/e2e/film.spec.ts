@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
+import overview from '../src/films/buffet-service.json' with { type: 'json' }
 import cashier from '../src/films/cashier.json' with { type: 'json' }
 import guest from '../src/films/guest.json' with { type: 'json' }
 import kitchen from '../src/films/kitchen.json' with { type: 'json' }
 import manager from '../src/films/manager.json' with { type: 'json' }
-import overview from '../src/films/buffet-service.json' with { type: 'json' }
 import waiter from '../src/films/waiter.json' with { type: 'json' }
 
 const films = { 'buffet-service': overview, waiter, cashier, kitchen, manager, guest }

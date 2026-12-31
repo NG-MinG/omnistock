@@ -40,7 +40,6 @@ import { Button } from '@/components/ui/button'
 import { isManager } from '@/features/selling/labels'
 import { searchKey } from '@/lib/format'
 import { formatQuantity, packed } from '@/lib/quantity'
-import { say, servesFood } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useRules } from '@/session/rules'
 import { does, useTenant } from '@/session/tenant'
@@ -74,7 +73,6 @@ type Opened =
 
 export function StockPage({ store, view, onView }: Props) {
   const tenant = useTenant()
-  const { trade } = tenant
   const moves = does(tenant, 'OWNER', 'MANAGER', 'WAREHOUSE')
   const receives = can(tenant, 'STOCK_IN')
   const issues = can(tenant, 'STOCK_OUT')
@@ -96,7 +94,7 @@ export function StockPage({ store, view, onView }: Props) {
   if (stock.isError && !stock.data) {
     return <LoadError error={stock.error} retry={() => void stock.refetch()} />
   }
-  // Quán một cửa hàng thì không có gì để chuyển.
+  // Cửa hàng một chi nhánh thì không có gì để chuyển.
   const destinations = transfers.data?.destinations ?? []
   const transfer =
     destinations.length > 0
@@ -129,9 +127,7 @@ export function StockPage({ store, view, onView }: Props) {
     },
     ...transfer,
     ...expiry,
-    ...(defines && (servesFood(trade) || view === 'recipes')
-      ? [{ key: 'recipes' as const, label: 'Định lượng', icon: CookingPot }]
-      : []),
+    ...(defines ? [{ key: 'recipes' as const, label: 'Định lượng', icon: CookingPot }] : []),
   ]
   const shown = tabs.some((t) => t.key === view) ? view : 'on-hand'
   const note = dated && receives ? () => setOpened({ kind: 'batch' }) : undefined
@@ -144,9 +140,7 @@ export function StockPage({ store, view, onView }: Props) {
     <>
       <PageHeader
         title="Kho"
-        hint={say(
-          'Gửi món xuống bếp là tự trừ nguyên liệu theo định lượng. Kho chỉ ghi nhận, không chặn bán: số âm nghĩa là sổ thiếu phiếu nhập hoặc định lượng chưa đúng, cần kiểm kê lại. Vạch đứng trên thước là mức nhắc sắp hết.',
-        )}
+        hint="Bán xong là tự trừ kho; combo và hàng có định lượng thì trừ từng thứ bên trong. Kho chỉ ghi nhận, không chặn bán: số âm nghĩa là sổ thiếu phiếu nhập hoặc định lượng chưa đúng, cần kiểm kê lại. Vạch đứng trên thước là mức nhắc sắp hết."
         action={
           usable && (
             <>
@@ -186,9 +180,7 @@ export function StockPage({ store, view, onView }: Props) {
                         },
                       ]
                     : []),
-                  ...(defines
-                    ? [{ label: say('Thêm nguyên liệu'), icon: Plus, onClick: add }]
-                    : []),
+                  ...(defines ? [{ label: 'Thêm vật tư', icon: Plus, onClick: add }] : []),
                   ...(importTable
                     ? [
                         {
@@ -302,16 +294,14 @@ function Levels(props: {
     return (
       <EmptyState
         icon={Package}
-        title={
-          onAdd ? say('Chưa theo dõi nguyên liệu nào.') : say('Chủ quán chưa thêm nguyên liệu nào.')
-        }
+        title={onAdd ? 'Chưa theo dõi vật tư nào.' : 'Chủ cửa hàng chưa thêm vật tư nào.'}
         {...(onAdd && {
           detail: 'Bắt đầu từ vài thứ đắt tiền như thịt bò, tôm, bia. Không cần nhập hết.',
           action: (
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={onAdd}>
                 <Plus aria-hidden />
-                {say('Thêm nguyên liệu')}
+                Thêm vật tư
               </Button>
               {onImport && (
                 <Button variant="secondary" onClick={onImport}>
@@ -346,7 +336,7 @@ function Levels(props: {
   const columns: Column<StockLevelView>[] = [
     {
       key: 'name',
-      label: say('Nguyên liệu'),
+      label: 'Vật tư',
       sort: (i) => i.name,
       cell: (i) => (
         <span className="flex w-full max-w-[30rem] items-center gap-3">
@@ -386,7 +376,7 @@ function Levels(props: {
     <>
       <ListToolbar
         total={items.length}
-        search={{ label: say('Tìm nguyên liệu'), value: find, onChange: setFind }}
+        search={{ label: 'Tìm vật tư', value: find, onChange: setFind }}
         filters={[
           { key: 'ALL', label: 'Tất cả', count: items.length },
           ...STATES.map((state) => ({ ...state, count: count(state.key) })),

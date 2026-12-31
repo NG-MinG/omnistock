@@ -37,6 +37,12 @@ http:
       service: api
       middlewares: [headers, limit]
       tls: { certResolver: le }
+    share: # thẻ xem trước khi dán đường dẫn lên Facebook, Zalo (docs/specs/CHN-9)
+      rule: Host(`{{ env "ORDER_HOST" }}`) && PathRegexp(`^/s/[A-Za-z0-9_-]+$`)
+      entryPoints: [websecure]
+      service: api
+      middlewares: [headers, limit, share-path]
+      tls: { certResolver: le }
     order:
       rule: Host(`{{ env "ORDER_HOST" }}`) && !PathPrefix(`/api/`)
       entryPoints: [websecure]
@@ -62,5 +68,7 @@ http:
   middlewares:
     headers:
       headers: { stsSeconds: 31536000, contentTypeNosniff: true }
+    share-path:
+      replacePathRegex: { regex: "^/s/(.+)$", replacement: "/api/v1/public/share/$1" }
     limit: # theo IP, chặn dồn dập; giới hạn theo người dùng và theo quán nằm trong API
       rateLimit: { average: 50, burst: 100 }

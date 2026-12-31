@@ -4,11 +4,11 @@
 
 | Bước | Ai làm |
 |---|---|
-| Thêm khách, đặt mức được nợ | Chủ quán, quản lý |
+| Thêm khách, đặt mức được nợ | Chủ cửa hàng, quản lý |
 | Ghi nợ một bill | Người đang giữ ca |
 | Thu nợ bằng tiền mặt | Người đang giữ ca |
-| Xem ai nợ bao nhiêu, ai quá hạn | Chủ quán, quản lý |
-| Điều chỉnh nợ, xóa thông tin khách | Chủ quán |
+| Xem ai nợ bao nhiêu, ai quá hạn | Chủ cửa hàng, quản lý |
+| Điều chỉnh nợ, xóa thông tin khách | Chủ cửa hàng |
 
 **Quy tắc**
 - Khách chưa có mức được nợ thì không ghi nợ được. Đặt mức nợ chính là cho phép trước.
@@ -28,14 +28,14 @@ Vào **Khách hàng → Thêm khách**.
 Chỉ bật **Nhận tin khuyến mãi** khi khách đã đồng ý.
 
 ## 2. Ghi nợ một bill
-Mở bàn hoặc đơn, bấm **Thu**.
+Mở đơn, bấm **Thu**.
 
 ![Ghi nợ](anh/15-2-ghi-no.png)
 
 1. Chọn **Ghi nợ**.
 2. Gõ từ 3 ký tự của tên hoặc số điện thoại, bấm đúng khách. Xem khách còn được nợ thêm bao nhiêu.
 3. Khách trả trước một phần thì sửa số tiền ghi nợ, phần còn lại thu tiền mặt.
-4. Bấm **Ghi nợ**, rồi đóng bàn như thường.
+4. Bấm **Ghi nợ**.
 
 Bán ở **Quầy** thì bấm **…**, chọn **Khách, giảm giá, thu sau** để mở trang của đơn, rồi làm như trên.
 
@@ -62,7 +62,7 @@ Vào **Khách hàng**.
 
 1. Mỗi dòng là một lần ghi nợ hoặc trả, ai ghi, còn nợ bao nhiêu sau đó. Bấm tên bill để mở bill.
 2. **Sửa** tên, số điện thoại, mức được nợ.
-3. Chủ quán bấm **…** để **Điều chỉnh nợ** (nợ cũ trong sổ tay, ghi sai, khoản không đòi được) hoặc **Xóa thông tin khách**.
+3. Chủ cửa hàng bấm **…** để **Điều chỉnh nợ** (nợ cũ trong sổ tay, ghi sai, khoản không đòi được) hoặc **Xóa thông tin khách**.
 
 ## 5. Khách nợ trả hàng, xin hoàn
 Làm như [hoàn tiền](5-thu-tien-ca.md#3-hoàn-tiền) hoặc [trả hàng](13-doi-tra-hang.md). Quản lý duyệt xong thì **trừ vào nợ trước**, khách đã trả bớt rồi thì phần dư mới đưa tiền mặt. Màn duyệt ghi rõ phần nào trừ nợ, phần nào là tiền mặt.
@@ -76,7 +76,7 @@ Làm như [hoàn tiền](5-thu-tien-ca.md#3-hoàn-tiền) hoặc [trả hàng](1
 2. Dòng lỗi không được thêm. Sửa bảng rồi dán lại, hoặc bỏ qua.
 3. Bấm **Thêm**. Mất mạng giữa chừng thì bấm lại, không bị trùng.
 
-Số điện thoại đã có khách dùng thì cả dòng bị bỏ qua, kể cả nợ. Nợ cũ chỉ chủ quán nhập được, hạn trả 30 ngày tính từ hôm nhập.
+Số điện thoại đã có khách dùng thì cả dòng bị bỏ qua, kể cả nợ. Nợ cũ chỉ chủ cửa hàng nhập được, hạn trả 30 ngày tính từ hôm nhập.
 
 ## 7. Hồ sơ khách, thông tin xuất hóa đơn
 Khách công ty hay hỏi hóa đơn: ghi một lần, lần sau chỉ việc chép. Mở khách, bấm **Sửa**.
@@ -94,7 +94,7 @@ Kéo xuống để ghi địa chỉ, email, ngày sinh, ghi chú. Mục nào cũ
 1. Mở **Hồ sơ** để xem lại.
 2. **Chép thông tin hóa đơn**, rồi dán sang phần mềm hóa đơn. Omnistock chưa tự xuất hóa đơn.
 
-Chỉ chủ quán và quản lý thấy hồ sơ. Đừng ghi sức khỏe, tôn giáo hay chuyện riêng của khách.
+Chỉ chủ cửa hàng và quản lý thấy hồ sơ. Đừng ghi sức khỏe, tôn giáo hay chuyện riêng của khách.
 
 ## Hay gặp
 
@@ -104,6 +104,6 @@ Chỉ chủ quán và quản lý thấy hồ sơ. Đừng ghi sức khỏe, tôn
 | Khách chỉ được nợ thêm ít hơn bill | Ghi nợ một phần, thu tiền mặt phần còn lại; hoặc nhờ quản lý nâng mức |
 | Khách quá hạn, thu ngân không ghi thêm được | Thu bớt nợ cũ, hoặc nhờ quản lý ghi |
 | Khách trả nợ bằng chuyển khoản | Chưa ghi được. Đừng ghi thành tiền mặt vì ca sẽ lệch |
-| Khách yêu cầu xóa số điện thoại | Thu hết nợ, rồi chủ quán bấm **Xóa thông tin khách** |
+| Khách yêu cầu xóa số điện thoại | Thu hết nợ, rồi chủ cửa hàng bấm **Xóa thông tin khách** |
 
 *Đặc tả: [CRM-1, PAY-5](../specs/PAY-5-khach-no.md) · [Kết quả kiểm thử](../kiem-thu/33-khach-no.md), [nhập từ Excel](../kiem-thu/38-nhap-khach.md), [hồ sơ](../kiem-thu/69-ho-so-day-du.md)*

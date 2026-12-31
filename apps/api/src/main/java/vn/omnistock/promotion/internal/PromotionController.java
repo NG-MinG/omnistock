@@ -75,7 +75,7 @@ class PromotionController {
       @Nullable UUID itemId,
       @Nullable UUID categoryId,
       @NotNull @Min(0) @Max(MAX_EARN_PERMILLE) Integer permille) {
-    @AssertTrue(message = "chọn một món hoặc một nhóm")
+    @AssertTrue(message = "chọn một mặt hàng hoặc một nhóm")
     boolean isOneTarget() {
       return (itemId == null) != (categoryId == null);
     }
@@ -140,7 +140,7 @@ class PromotionController {
    * Thử công thức, kể cả bản chưa lưu.
    *
    * @param tier thứ tự hạng trong {@code program}, từ 0
-   * @param at ngày giờ trên đồng hồ của quán
+   * @param at ngày giờ trên đồng hồ của cửa hàng
    */
   record TrialRequest(
       @NotNull @Valid ProgramRequest program,
@@ -180,7 +180,7 @@ class PromotionController {
               .allMatch(i -> tiers.get(i).permille() >= tiers.get(i - 1).permille());
     }
 
-    @AssertTrue(message = "mỗi món, mỗi nhóm chỉ có một mức riêng")
+    @AssertTrue(message = "mỗi mặt hàng, mỗi nhóm chỉ có một mức riêng")
     boolean isRatesDistinct() {
       return rates == null
           || rates.stream().anyMatch(r -> r == null || !r.isOneTarget())
@@ -240,10 +240,9 @@ class PromotionController {
       @Nullable @Size(max = MAX_ITEMS) List<@NotNull UUID> itemIds,
       @Nullable @Size(max = 200) List<@NotNull UUID> categoryIds,
       @Nullable @Size(max = 4) List<@NotNull SalesChannel> channels) {
-    @AssertTrue(message = "chỉ chọn Tại quán, Web, Zalo, Facebook")
+    @AssertTrue(message = "chỉ chọn Tại cửa hàng, Web, Zalo, Facebook")
     boolean isOwnChannels() {
-      return channels == null
-          || channels.stream().allMatch(c -> c != null && c != SalesChannel.QR && !c.marketplace());
+      return channels == null || channels.stream().allMatch(c -> c != null && !c.marketplace());
     }
 
     @AssertTrue(message = "ngày kết thúc phải từ ngày bắt đầu trở đi")

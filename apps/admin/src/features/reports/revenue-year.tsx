@@ -15,7 +15,6 @@ import { SelectMenu } from '@/components/select-menu'
 import { Button } from '@/components/ui/button'
 import { businessDay, formatDigits, formatVnd } from '@/lib/format'
 import { markNotice, percentOf } from '@/lib/revenue-mark'
-import { say } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import { ShareBar } from './share-bar'
 
@@ -31,9 +30,7 @@ export function RevenueYearPage({ year, onYear }: { year: number; onYear: (y: nu
     <>
       <PageHeader
         title="Doanh thu cả năm"
-        hint={say(
-          'Cộng mọi cửa hàng và mọi kênh, theo ngày kinh doanh, chưa trừ tiền hoàn. Mức cần nhắc là do bạn nhập; hỏi kế toán để biết mức đúng với quán mình.',
-        )}
+        hint="Cộng mọi chi nhánh và mọi kênh, theo ngày kinh doanh, chưa trừ tiền hoàn. Mức cần nhắc là do bạn nhập; hỏi kế toán để biết mức đúng với cửa hàng mình."
         back={{
           label: 'Về Báo cáo',
           onClick: () =>
@@ -115,7 +112,7 @@ function Year({ revenue, onMark }: { revenue: RevenueYear; onMark: () => void })
         />
       )}
       {stores.length > 1 && (
-        <Section title={say('Theo cửa hàng')}>
+        <Section title="Theo chi nhánh">
           <ul className="grid grid-cols-1 gap-4 py-4">
             {stores.map((s) => (
               <li key={s.storeId} className="grid grid-cols-1 gap-1.5">

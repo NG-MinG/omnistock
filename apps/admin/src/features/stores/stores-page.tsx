@@ -29,10 +29,9 @@ import { TextField } from '@/components/text-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ContactDialog } from '@/features/people/contact-dialog'
-import { type Line, lineName, TradeChoice, tradeOf } from '@/features/people/trade-choice'
+import { type Line, lineName, TradeChoice } from '@/features/people/trade-choice'
 import { CopySheet } from '@/features/settings/copy-sheet'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say, servesFood } from '@/lib/wording'
 import { useReloadTenant, useTenant } from '@/session/tenant'
 import { StoreSettings } from './store-settings'
 import { WithOmnistock } from './with-omnistock'
@@ -54,13 +53,13 @@ export function StoresPage() {
   return (
     <>
       <PageHeader
-        title={say('Cửa hàng')}
-        {...(!isOwner && !tenant.supportUntil && { detail: say('Những cửa hàng bạn được giao.') })}
+        title="Chi nhánh"
+        {...(!isOwner && !tenant.supportUntil && { detail: 'Những chi nhánh bạn được giao.' })}
         action={
           isOwner && (
             <Button onClick={() => setEditing({ id: crypto.randomUUID(), name: '' })}>
               <Plus aria-hidden />
-              {say('Thêm cửa hàng')}
+              Thêm chi nhánh
             </Button>
           )
         }
@@ -75,7 +74,7 @@ export function StoresPage() {
             </button>
           }
         >
-          {say('Cửa hàng mới đang theo mặc định. Chép từ cửa hàng khác cho nhanh.')}
+          Chi nhánh mới đang theo mặc định. Chép từ chi nhánh khác cho nhanh.
         </Notice>
       )}
       <div className="flex items-center gap-4 border-b py-5">
@@ -86,9 +85,8 @@ export function StoresPage() {
             <p className="flex items-center gap-1 text-muted-foreground text-sm">
               <span className="line-clamp-2 min-w-0 break-words">Đại lý: {tenant.partnerName}</span>
               <InfoHint label="Đại lý thấy gì">
-                {say(
-                  'Đại lý chỉ thấy quán đã mở tới bước nào, ngày bán gần nhất, người liên hệ và tiền quán đóng cho Omnistock.',
-                )}
+                Đại lý chỉ thấy cửa hàng đã mở tới bước nào, ngày bán gần nhất, người liên hệ và
+                tiền cửa hàng đóng cho Omnistock.
               </InfoHint>
             </p>
           )}
@@ -174,25 +172,19 @@ function TradeDialog({ onClose }: { onClose: () => void }) {
   const tenant = useTenant()
   const reload = useReloadTenant()
   const [line, setLine] = useState<Line | ''>(tenant.line ?? '')
-  const trade = line ? tradeOf(line) : tenant.trade
   return (
     <ActionDialog
       title="Ngành hàng"
-      description="Đổi câu chữ và các mục hiện sẵn. Dữ liệu giữ nguyên; bật thêm mục ở Thiết lập."
+      description="Để phân loại cửa hàng. Dữ liệu và các mục giữ nguyên."
       submitLabel="Lưu ngành hàng"
       onClose={onClose}
       onSubmit={async () => {
-        await putTrade({ trade, ...(line && { line }) })
+        await putTrade({ line: line || null })
         await reload()
         return undefined
       }}
     >
       <TradeChoice value={line} onChange={setLine} />
-      {trade === 'RETAIL' && servesFood(tenant.trade) && (
-        <p className="text-muted-foreground text-sm">
-          Mục Bàn, Bếp sẽ ẩn. Đơn bàn cũ vẫn xem được ở Đơn hàng.
-        </p>
-      )}
     </ActionDialog>
   )
 }
@@ -204,8 +196,8 @@ function LogoDialog({ onClose }: { onClose: () => void }) {
   const [logoId, setLogoId] = useState(tenant.logoId ?? null)
   return (
     <ActionDialog
-      title={say('Logo quán')}
-      description={say('Khách thấy trên phiếu tạm tính và trang gọi món.')}
+      title="Logo cửa hàng"
+      description="Khách thấy trên phiếu tạm tính và trang thêm hàng."
       submitLabel="Lưu logo"
       onClose={onClose}
       onSubmit={async () => {
@@ -223,7 +215,7 @@ const schema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, { error: () => say('Nhập tên cửa hàng') })
+    .min(1, { error: () => 'Nhập tên chi nhánh' })
     .max(200, 'Tối đa 200 ký tự'),
   address: z.string().trim().max(200, 'Tối đa 200 ký tự'),
   phone: z
@@ -284,8 +276,8 @@ function StoreEditor({
   })
   return (
     <EditorSheet
-      title={store.name ? say('Thông tin cửa hàng') : say('Thêm cửa hàng')}
-      submitLabel={say('Lưu cửa hàng')}
+      title={store.name ? 'Thông tin chi nhánh' : 'Thêm chi nhánh'}
+      submitLabel="Lưu chi nhánh"
       dirty={isDirty}
       saving={isSubmitting}
       onSubmit={form.handleSubmit((values) => submit(values))}
@@ -294,7 +286,7 @@ function StoreEditor({
     >
       <FormSection>
         <LabeledField
-          label={say('Tên cửa hàng')}
+          label="Tên chi nhánh"
           required
           hint="Ví dụ: Chi nhánh Nguyễn Trãi"
           error={errors.name?.message}
@@ -336,7 +328,7 @@ function StoreEditor({
           name="receiptNote"
           label="Dòng cuối phiếu"
           hint="In dưới mỗi phiếu, tối đa 4 dòng."
-          placeholder={'Wi-Fi: phobalan, mật khẩu 12345678\nMở cửa 6:00 tới 22:00'}
+          placeholder="Wi-Fi: phobalan, mật khẩu 12345678\nMở cửa 6:00 tới 22:00"
           rows={3}
           maxLength={200}
         />

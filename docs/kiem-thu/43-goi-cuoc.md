@@ -1,6 +1,6 @@
 # Phần 43: Gói cước
 
-**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [TEN-4](../specs/TEN-4-goi-cuoc.md) · **Cách dùng:** [hướng dẫn 1, mục 7](../huong-dan/1-mo-quan-nhan-su.md#7-gói-omnistock-của-quán), [hướng dẫn 8, mục 5](../huong-dan/8-van-hanh-omnistock.md#5-ghi-gói-cước) · **Kết luận: đạt, chờ người đọc từng dòng (mức Đỏ)**
+**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [TEN-4](../specs/TEN-4-goi-cuoc.md) · **Cách dùng:** [hướng dẫn 1, mục 7](../huong-dan/1-mo-cua-hang-nhan-vien.md#7-gói-omnistock-của-quán), [hướng dẫn 8, mục 5](../huong-dan/8-van-hanh-omnistock.md#5-ghi-gói-cước) · **Kết luận: đạt, chờ người đọc từng dòng (mức Đỏ)**
 
 ## Quy trình đã thử
 Gói đã quá hạn hơn 7 ngày → chủ quán thêm cửa hàng bị từ chối, vẫn xem được → người vận hành ghi 2.400.000 ₫, bấm hai lần → một dòng → chủ quán làm tiếp được ngay, lúc này chỉ còn vướng mức một cửa hàng → người vận hành hủy dòng ghi nhầm → quán quay về gói trước, lại chỉ xem được.

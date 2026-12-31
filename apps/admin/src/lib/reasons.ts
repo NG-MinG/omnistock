@@ -1,14 +1,14 @@
 import { type ShopReasonsUsedFor, useListReasons } from '@/api/generated/api'
 
 const OWN = 'own:'
-/** Lý do có sẵn, hoặc lý do quán tự thêm ở Thiết lập. */
+/** Lý do có sẵn, hoặc lý do cửa hàng tự thêm ở Thiết lập. */
 export type ReasonChoice<T extends string> = T | `own:${string}`
 
-/** Chữ quán tự thêm cho một việc. Chưa tải được thì coi như không có: lý do có sẵn vẫn đủ dùng. */
+/** Chữ cửa hàng tự thêm cho một việc. Chưa tải được thì coi như không có: lý do có sẵn vẫn đủ dùng. */
 export const useShopReasons = (use: ShopReasonsUsedFor): string[] =>
   useListReasons().data?.find((r) => r.usedFor === use)?.labels ?? []
 
-/** Có sẵn trước, của quán sau, "Lý do khác" cuối cùng. */
+/** Có sẵn trước, của cửa hàng sau, "Lý do khác" cuối cùng. */
 export function useReasonChoices<T extends string>(
   use: ShopReasonsUsedFor,
   builtIn: Record<T, string>,
@@ -22,7 +22,7 @@ export function useReasonChoices<T extends string>(
   ]
 }
 
-/** Máy chủ chỉ biết lý do có sẵn, nên lý do của quán gửi thành "khác" kèm đúng chữ đó. */
+/** Máy chủ chỉ biết lý do có sẵn, nên lý do của cửa hàng gửi thành "khác" kèm đúng chữ đó. */
 export function reasonToSend<T extends string>(
   choice: ReasonChoice<T>,
   note: string,
@@ -33,7 +33,7 @@ export function reasonToSend<T extends string>(
   return { reason: 'OTHER', note: written ? `${label}: ${written}` : label }
 }
 
-/** Máy chủ nhận 200 ký tự; chừa chỗ cho lý do của quán đứng trước. */
+/** Máy chủ nhận 200 ký tự; chừa chỗ cho lý do của cửa hàng đứng trước. */
 export const NOTE_LIMIT = 150
 
 /** "Lý do khác" mà đã ghi rõ thì chỉ cần câu ghi rõ. */

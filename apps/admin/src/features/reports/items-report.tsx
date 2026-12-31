@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { downloadCsv } from '@/lib/csv'
 import { formatDigits, formatVnd, searchKey } from '@/lib/format'
 import { MEASURES, measuredText, soldText } from '@/lib/measure'
-import { say } from '@/lib/wording'
 import type { Period } from './period'
 import { ShareBar } from './share-bar'
 import { useMenuItems } from './use-menu-items'
@@ -24,7 +23,7 @@ type Row = {
   amount: number
   gifts: number
   giftAmount: number
-  /** Tổng số cân, mét, lít đã bán và đã tặng, với món bán theo cân. */
+  /** Tổng số cân, mét, lít đã bán và đã tặng, với mặt hàng bán theo cân. */
   measured: number
   giftMeasured: number
   measure?: ItemMeasure
@@ -38,7 +37,7 @@ const IS: Record<Show, (r: Row) => boolean> = {
 const SHOWS: { key: Show; label: string }[] = [
   { key: 'SOLD', label: 'Đã bán' },
   { key: 'GIFTS', label: 'Có tặng' },
-  { key: 'NONE', label: 'Chưa ai gọi' },
+  { key: 'NONE', label: 'Chưa bán' },
 ]
 const GONE = 'Không còn bán'
 
@@ -47,7 +46,7 @@ type Props = { store: StoreView; period: Period; report: SalesReport }
 export function ItemsReport({ store, period, report }: Props) {
   const [find, setFind] = useState('')
   const [show, setShow] = useState<Show>('SOLD')
-  const [category, setCategory] = useState(say('Mọi nhóm món'))
+  const [category, setCategory] = useState('Mọi nhóm hàng')
   const menu = useMenuItems(store)
   const known = new Map(menu?.map((i) => [i.id, i]))
   const soldIds = new Set(report.items.map((i) => i.itemId))
@@ -75,13 +74,13 @@ export function ItemsReport({ store, period, report }: Props) {
   const inShow = rows.filter(IS[show])
   const shown = inShow.filter(
     (r) =>
-      (category === say('Mọi nhóm món') || r.category === category) &&
+      (category === 'Mọi nhóm hàng' || r.category === category) &&
       searchKey(r.name).includes(searchKey(find)),
   )
   const columns: Column<Row>[] = [
     {
       key: 'name',
-      label: say('Món'),
+      label: 'Hàng',
       sort: (r) => r.name,
       cell: (r) => (
         <span className="flex min-w-0 max-w-80 items-center gap-3">
@@ -113,7 +112,7 @@ export function ItemsReport({ store, period, report }: Props) {
     },
     {
       key: 'amount',
-      label: say('Tiền món'),
+      label: 'Tiền hàng',
       number: true,
       sort: (r) => r.amount,
       cell: (r) => <span className="font-medium">{formatVnd(r.amount)}</span>,
@@ -132,17 +131,17 @@ export function ItemsReport({ store, period, report }: Props) {
     <>
       <ListToolbar
         total={rows.length}
-        search={{ label: say('Tìm món'), value: find, onChange: setFind }}
+        search={{ label: 'Tìm hàng', value: find, onChange: setFind }}
         filters={SHOWS.map((s) => ({ ...s, count: rows.filter(IS[s.key]).length }))}
         filter={show}
         onFilter={setShow}
         selects={[
           {
-            label: say('Nhóm món'),
+            label: 'Nhóm hàng',
             value: category,
             onChange: setCategory,
             options: [
-              { key: say('Mọi nhóm món'), label: say('Mọi nhóm món'), count: inShow.length },
+              { key: 'Mọi nhóm hàng', label: 'Mọi nhóm hàng', count: inShow.length },
               ...[...new Set(rows.map((r) => r.category))].filter(Boolean).map((name) => ({
                 key: name,
                 label: name,
@@ -152,12 +151,12 @@ export function ItemsReport({ store, period, report }: Props) {
           },
         ]}
         action={
-          <Tip label={say('Tải bảng món (CSV)')}>
+          <Tip label="Tải bảng hàng (CSV)">
             <Button
               variant="outline"
               size="icon"
-              aria-label={say('Tải bảng món (CSV)')}
-              onClick={() => downloadCsv(`mon-ban_${period.from}_${period.to}.csv`, csvOf(rows))}
+              aria-label="Tải bảng hàng (CSV)"
+              onClick={() => downloadCsv(`hang-ban_${period.from}_${period.to}.csv`, csvOf(rows))}
             >
               <Download aria-hidden />
             </Button>
@@ -169,15 +168,15 @@ export function ItemsReport({ store, period, report }: Props) {
           onClear={() => {
             setFind('')
             setShow('SOLD')
-            setCategory(say('Mọi nhóm món'))
+            setCategory('Mọi nhóm hàng')
           }}
         />
       ) : (
         <DataTable
           filter={`${show}|${category}|${find}`}
-          label={say('Món đã bán')}
+          label="Hàng đã bán"
           columns={columns}
-          groups={[{ key: 'all', title: say('Món đã bán'), rows: shown }]}
+          groups={[{ key: 'all', title: 'Hàng đã bán', rows: shown }]}
           phone={(r) => (
             <div className="flex items-center gap-3">
               <FoodTile name={r.name} photoId={r.photoId} />
@@ -186,7 +185,7 @@ export function ItemsReport({ store, period, report }: Props) {
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {r.measure
                     ? measuredText(r.measured, r.measure)
-                    : say(`${formatDigits(r.quantity)} phần`)}
+                    : `${formatDigits(r.quantity)} cái`}
                   {r.gifts > 0 && `, tặng ${gifted(r)}`}
                 </span>
               </span>
@@ -204,17 +203,9 @@ export function ItemsReport({ store, period, report }: Props) {
 
 const gifted = (r: Row) => soldText(r.gifts, r.giftMeasured, r.measure)
 
-/** Luôn đủ mọi món của kỳ, không theo bộ lọc, để tổng trong tệp khớp với tổng của báo cáo. */
+/** Luôn đủ mọi mặt hàng của kỳ, không theo bộ lọc, để tổng trong tệp khớp với tổng của báo cáo. */
 const csvOf = (rows: Row[]) => [
-  [
-    say('Món'),
-    'Nhóm',
-    say('Số phần'),
-    say('Tiền món'),
-    say('Số phần tặng'),
-    say('Tiền món tặng'),
-    'Đơn vị',
-  ],
+  ['Hàng', 'Nhóm', 'Số lượng', 'Tiền hàng', 'Số lượng tặng', 'Tiền hàng tặng', 'Đơn vị'],
   ...rows.map((r) => [
     r.name,
     r.category,

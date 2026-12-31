@@ -1,23 +1,28 @@
-// Phần 6: cảnh báo bất thường và báo tin cho chủ quán (RSK-2, RSK-3).
-import { call, check, finish, id, line, must, outcome, type Reply, readyToSell } from './lib.ts'
+// Phần 6: cảnh báo bất thường và báo tin cho chủ cửa hàng (RSK-2, RSK-3).
+import {
+  call,
+  check,
+  finish,
+  id,
+  line,
+  must,
+  newOrder,
+  outcome,
+  type Reply,
+  readyToSell,
+} from './lib.ts'
 
-const shop = await readyToSell('Quán Cảnh Báo')
-const { as, ids, tables, hire } = shop
-const [m1P, m2P, cashierP, waiterP, kitchenP] = await Promise.all([
+const shop = await readyToSell('Cửa hàng Cảnh Báo')
+const { as, ids, hire } = shop
+const [m1P, m2P, cashierP, sellerP, driverP] = await Promise.all([
   hire('MANAGER', 'quan-ly-1'),
   hire('MANAGER', 'quan-ly-2'),
   hire('CASHIER', 'thu-ngan'),
-  hire('WAITER', 'phuc-vu'),
-  hire('KITCHEN', 'bep'),
+  hire('SELLER', 'ban-hang'),
+  hire('DRIVER', 'giao-hang'),
 ])
 const boss = as(shop.owner)
-const [m1, m2, cashier, waiter, kitchen] = [
-  as(m1P),
-  as(m2P),
-  as(cashierP),
-  as(waiterP),
-  as(kitchenP),
-]
+const [m1, m2, cashier, seller, driver] = [as(m1P), as(m2P), as(cashierP), as(sellerP), as(driverP)]
 type Alert = {
   id: string
   rule: string
@@ -34,20 +39,15 @@ const alerts = async (who: typeof boss): Promise<Alert[]> => must(who('GET', '/r
 const open = async (who: typeof boss, rule: string) =>
   (await alerts(who)).filter((a) => a.rule === rule && !a.conclusion)
 
-const s = await must(waiter('PUT', `/sessions/${id()}`, { tableId: tables[0] }))
-await must(
-  waiter('PUT', `/orders/${s.orderId}/rounds/${id()}`, {
-    lines: [line(ids.pho, 3), line(ids.beer, 4)],
-  }),
-)
+const s = await newOrder(seller, [line(ids.soap, 3), line(ids.oil, 4)])
 type Line = { id: string; name: string; status: string }
 /** Bớt một phần thì phần còn lại thành dòng mới, nên luôn đọc lại đơn. */
 const cancel = async (name: string, quantity: number) => {
-  const { lines } = await must(waiter('GET', `/orders/${s.orderId}`))
+  const { lines } = await must(seller('GET', `/orders/${s.orderId}`))
   const lineId = lines.find((l: Line) => l.name === name && l.status !== 'VOIDED').id
   const r = id()
   await must(
-    waiter('PUT', `/order-lines/${lineId}/cancel-requests/${r}`, {
+    seller('PUT', `/order-lines/${lineId}/cancel-requests/${r}`, {
       quantity,
       reason: 'CUSTOMER_CHANGED',
     }),
@@ -55,16 +55,16 @@ const cancel = async (name: string, quantity: number) => {
   await must(m1('PUT', `/cancel-requests/${r}/decision`, { approve: true }))
 }
 const print = () => must(cashier('PUT', `/prints/${id()}`, { kind: 'BILL', documentId: s.orderId }))
-await cancel('Phở bò', 1)
-await cancel('Bia', 1)
+await cancel('Nước rửa chén', 1)
+await cancel('Dầu ăn', 1)
 check('Hủy 90.000đ trước khi in tạm tính: không cảnh báo', 0, (await alerts(boss)).length)
 await print()
-await cancel('Phở bò', 1)
+await cancel('Nước rửa chén', 1)
 check('In tạm tính rồi hủy 60.000đ: dưới ngưỡng 100.000đ', 0, (await alerts(boss)).length)
 await print()
-await cancel('Bia', 1)
+await cancel('Dầu ăn', 1)
 check('In lại rồi hủy thêm 30.000đ: tổng 90.000đ, vẫn dưới', 0, (await alerts(boss)).length)
-await cancel('Bia', 1)
+await cancel('Dầu ăn', 1)
 const [r1] = await open(boss, 'CANCEL_AFTER_BILL')
 check(
   'Hủy thêm 30.000đ: chia nhỏ vẫn bị cộng dồn, một cảnh báo',
@@ -86,14 +86,14 @@ check(
 )
 check('Quản lý 2 không liên quan: thấy mấy cảnh báo', 1, (await alerts(m2)).length)
 check(
-  'Thu ngân / phục vụ / bếp xem cảnh báo',
+  'Thu ngân / nhân viên bán hàng / bếp xem cảnh báo',
   [403, 403, 403],
   await Promise.all(
-    [cashier, waiter, kitchen].map(async (w) => (await w('GET', '/risk-alerts')).status),
+    [cashier, seller, driver].map(async (w) => (await w('GET', '/risk-alerts')).status),
   ),
 )
 check(
-  'Chủ quán kết luận',
+  'Chủ cửa hàng kết luận',
   '204',
   outcome(await conclude(boss, r1?.id ?? '', 'UNCLEAR', 'Hỏi lại khách')),
 )
@@ -107,7 +107,7 @@ check(
   409,
   (await conclude(boss, r1?.id ?? '', 'FALSE_ALARM')).status,
 )
-await cancel('Bia', 1)
+await cancel('Dầu ăn', 1)
 check(
   'Đã kết luận mà lại hủy tiếp: cảnh báo mới',
   1,
@@ -138,24 +138,28 @@ const tip = (who: typeof boss, message: string, named: boolean, t = id()) =>
   who('PUT', `/tips/${t}`, { message, named })
 const t1 = id()
 check(
-  'Phục vụ báo tin giấu tên',
+  'Nhân viên bán hàng báo tin giấu tên',
   '204',
-  outcome(await tip(waiter, 'Quản lý 1 hay hủy bill sau khi khách về', false, t1)),
+  outcome(await tip(seller, 'Quản lý 1 hay hủy bill sau khi khách về', false, t1)),
 )
-await tip(waiter, 'Quản lý 1 hay hủy bill sau khi khách về', false, t1)
-check('Dùng lại mã tin với nội dung khác', 409, (await tip(waiter, 'Khác', false, t1)).status)
-await must(tip(kitchen, 'Tủ lạnh hỏng', true))
+await tip(seller, 'Quản lý 1 hay hủy bill sau khi khách về', false, t1)
+check('Dùng lại mã tin với nội dung khác', 409, (await tip(seller, 'Khác', false, t1)).status)
+await must(tip(driver, 'Tủ lạnh hỏng', true))
 const tips = await open(boss, 'STAFF_TIP')
 const secret = tips.find((t) => t.message?.startsWith('Quản lý 1'))
-check('Chủ quán nhận 2 tin; tin giấu tên không ghi ai gửi', [2, []], [tips.length, secret?.people])
+check(
+  'Chủ cửa hàng nhận 2 tin; tin giấu tên không ghi ai gửi',
+  [2, []],
+  [tips.length, secret?.people],
+)
 check(
   'Cả gói dữ liệu của tin giấu tên có lộ email người gửi không',
   false,
-  JSON.stringify(secret).includes(waiterP.email),
+  JSON.stringify(secret).includes(sellerP.email),
 )
 check(
   'Tin ký tên thì hiện người gửi (phần trước chữ @)',
-  [kitchenP.email.split('@')[0]],
+  [driverP.email.split('@')[0]],
   tips.find((t) => t.message === 'Tủ lạnh hỏng')?.people,
 )
 check(
@@ -164,22 +168,29 @@ check(
   [(await open(m1, 'STAFF_TIP')).length, (await open(m2, 'STAFF_TIP')).length],
 )
 const many = []
-for (let i = 0; i < 10; i++) many.push((await tip(waiter, `Tin ${i}`, false)).status)
-check('Phục vụ gửi thêm 10 tin (đã gửi 1): tin thứ 11 trong ngày', [204, 409], [many[8], many[9]])
+for (let i = 0; i < 10; i++) many.push((await tip(seller, `Tin ${i}`, false)).status)
+check(
+  'Nhân viên bán hàng gửi thêm 10 tin (đã gửi 1): tin thứ 11 trong ngày',
+  [204, 409],
+  [many[8], many[9]],
+)
 
 const lan = `lan-${id().slice(0, 8)}`
 for (const domain of ['a.localhost', 'b.localhost']) {
-  const person = await hire('WAITER', 'lan', [shop.store], `${lan}@${domain}`)
+  const person = await hire('SELLER', 'lan', [shop.store], `${lan}@${domain}`)
   await must(tip(as(person), `Tôi là ${person.email}`, true))
 }
 const signed = (await open(boss, 'STAFF_TIP'))
   .filter((t) => t.message?.startsWith('Tôi là'))
   .flatMap((t) => t.people)
-check('Hai nhân viên lan@a… và lan@b…: chủ quán thấy mấy tên khác nhau', 2, new Set(signed).size)
+check(
+  'Hai nhân viên lan@a… và lan@b…: chủ cửa hàng thấy mấy tên khác nhau',
+  2,
+  new Set(signed).size,
+)
 
 // Giảm giá sau khi in tạm tính (R9), trên một bàn riêng.
-const d = await must(waiter('PUT', `/sessions/${id()}`, { tableId: tables[1] }))
-await must(waiter('PUT', `/orders/${d.orderId}/rounds/${id()}`, { lines: [line(ids.pho, 10)] }))
+const d = await newOrder(seller, [line(ids.soap, 10)])
 const discount = (who: typeof boss, amount: number, key = id()) =>
   must(who('PUT', `/orders/${d.orderId}/discounts/${key}`, { amount, reason: 'REGULAR_CUSTOMER' }))
 const approved = async (amount: number) => {
@@ -206,9 +217,10 @@ check(
 const beef = id()
 const shared = (path: string, body: unknown) =>
   must(call(shop.owner, shop.tenant, 'PUT', path, body))
-await shared(`/stock-items/${beef}`, { name: 'Thịt bò', unit: 'g', lowAt: 0, active: true })
-await shared(`/recipes/${ids.pho}`, {
+await shared(`/stock-items/${beef}`, { name: 'Hương liệu', unit: 'g', lowAt: 0, active: true })
+await shared(`/recipes/${ids.soap}`, {
   target: 'ITEM',
+  version: 0,
   lines: [{ stockItemId: beef, quantity: 100 }],
 })
 const keeper = as(await hire('WAREHOUSE', 'thu-kho'))
@@ -219,7 +231,7 @@ await must(
     lines: [{ stockItemId: beef, quantity: 20_000 }],
   }),
 )
-await must(waiter('PUT', `/orders/${d.orderId}/rounds/${id()}`, { lines: [line(ids.pho, 50)] }))
+await must(seller('PUT', `/orders/${d.orderId}/rounds/${id()}`, { lines: [line(ids.soap, 50)] }))
 const lose = async (quantity: number) => {
   const document = id()
   await must(
@@ -233,12 +245,12 @@ const lose = async (quantity: number) => {
   return (await open(boss, 'STOCK_LOSS')).map((a) => [a.stockItem?.name, a.amount, a.usual])
 }
 check('Bán 5.000 g, xuất hỏng 500 g (9,1%): chưa cảnh báo', [], await lose(500))
-check('Xuất hỏng thêm 125 g: 625 / 5.625 = 11,1%', [['Thịt bò', 625, 111]], await lose(125))
+check('Xuất hỏng thêm 125 g: 625 / 5.625 = 11,1%', [['Hương liệu', 625, 111]], await lose(125))
 check('Quản lý duyệt phiếu không thấy cảnh báo đó', 0, (await open(m1, 'STOCK_LOSS')).length)
 
-const rival = await readyToSell('Quán Khác')
+const rival = await readyToSell('Cửa hàng Khác')
 check(
-  'Chủ quán khác xem / kết luận cảnh báo của quán này',
+  'Chủ cửa hàng khác xem / kết luận cảnh báo của cửa hàng này',
   [404, 404],
   [
     (await call(rival.owner, rival.tenant, 'GET', `${shop.at}/risk-alerts`)).status,

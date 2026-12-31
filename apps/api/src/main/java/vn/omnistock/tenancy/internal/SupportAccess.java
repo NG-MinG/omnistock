@@ -22,7 +22,7 @@ import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.TenantContext;
 
 /**
- * Người của đại lý vào xem quán (docs/specs/PAR-2). Vai trò quản lý ở đây chỉ để đọc được phần
+ * Người của đại lý vào xem cửa hàng (docs/specs/PAR-2). Vai trò quản lý ở đây chỉ để đọc được phần
  * thiết lập; thứ thật sự chặn là danh sách đường dẫn trong {@link #SECTIONS}.
  */
 @Component
@@ -35,19 +35,13 @@ class SupportAccess {
 
   record Visit(CurrentUser user, UUID grantId) {}
 
-  /** Không có mã QR của bàn (có mã là gọi món được), đơn, tiền, kho, khách hay nhân viên. */
+  /** Không có đơn, tiền, kho, khách hay nhân viên. */
   private static final Map<Section, RequestMatcher> SECTIONS =
       Map.of(
           Section.MENU,
           reading("menu", "menu/items/*/prices", "menu/channel-prices", "stores/*/menu"),
           Section.STORES,
-          reading(
-              "stores",
-              "stores/*",
-              "stores/*/tables",
-              "stores/*/service-charge",
-              "stores/*/cash-rounding",
-              "stores/*/discount-policy"));
+          reading("stores", "stores/*", "stores/*/cash-rounding", "stores/*/discount-policy"));
 
   private final MembershipRepository memberships;
   private final SupportGrantRepository grants;
@@ -98,7 +92,7 @@ class SupportAccess {
     });
   }
 
-  /** Các quán đang cho những đại lý trong {@code mine} vào xem. */
+  /** Các cửa hàng đang cho những đại lý trong {@code mine} vào xem. */
   List<MyTenant> shopsOpenTo(List<MyTenant> mine) {
     return mine.stream()
         .filter(t -> t.kind() == Tenant.Kind.PARTNER && !t.suspended())
@@ -106,7 +100,7 @@ class SupportAccess {
             TenantContext.<List<SupportGrantRepository.SupportedShop>, RuntimeException>callAs(
                 partner.id(), grants::findShopsOpenToMe)
                 .stream())
-        // Vừa làm ở quán vừa thuộc đại lý: giữ quyền nhân viên (AC11).
+        // Vừa làm ở cửa hàng vừa thuộc đại lý: giữ quyền nhân viên (AC11).
         .filter(shop -> mine.stream().noneMatch(t -> t.id().equals(shop.getId())))
         .map(shop ->
             new MyTenant(
@@ -114,7 +108,6 @@ class SupportAccess {
                 Tenant.Kind.SHOP,
                 shop.getName(),
                 shop.getLogoId(),
-                Tenant.Trade.valueOf(shop.getTrade()),
                 BusinessLine.of(shop.getLine()),
                 TenantContext.DAY_CLOSES_AT_STANDARD,
                 Role.MANAGER,

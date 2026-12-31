@@ -12,7 +12,9 @@ import vn.omnistock.error.BusinessException;
 import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.Role;
 
-/** Đại lý mở quán và xem tiến độ (docs/specs/PAR-1). Không có đường nào tới dữ liệu bán hàng. */
+/**
+ * Đại lý mở cửa hàng và xem tiến độ (docs/specs/PAR-1). Không có đường nào tới dữ liệu bán hàng.
+ */
 @Service
 @RequiredArgsConstructor
 class PartnerShops {
@@ -31,8 +33,6 @@ class PartnerShops {
       @Nullable LocalDate lastSoldOn,
       @Nullable Instant supportUntil,
       TenantContact contact,
-      Tenant.Trade trade,
-      @Nullable Instant tablesAddedAt,
       @Nullable Instant staffJoinedAt,
       @Nullable LocalDate followUpOn) {}
 
@@ -57,14 +57,13 @@ class PartnerShops {
                 r.getLastSoldOn(),
                 r.getSupportUntil(),
                 new TenantContact(r.getContactName(), r.getContactPhone(), r.getContactAddress()),
-                Tenant.Trade.valueOf(r.getTrade()),
-                r.getTablesAddedAt(),
                 r.getStaffJoinedAt(),
                 r.getFollowUpOn()))
         .toList();
   }
 
-  // Không @Transactional: việc mở quán phải đổi phạm vi sang quán mới, và phạm vi chỉ đổi được khi
+  // Không @Transactional: việc mở cửa hàng phải đổi phạm vi sang cửa hàng mới, và phạm vi chỉ đổi
+  // được khi
   // chưa có transaction nào.
   TenantRegistration.Result open(
       CurrentUser user, TenantRegistration.NewTenant shop, @Nullable UUID templateId) {
@@ -73,7 +72,7 @@ class PartnerShops {
     if (!opened && tenants.countPartnerShopsWithoutOwner() >= MAX_WAITING) {
       throw BusinessException.conflict(
           "TOO_MANY_WAITING",
-          "Đang có " + MAX_WAITING + " quán chưa có chủ nhận. Nhờ chủ quán nhận trước");
+          "Đang có " + MAX_WAITING + " cửa hàng chưa có chủ nhận. Nhờ chủ cửa hàng nhận trước");
     }
     // Gửi lại sau khi đã mở: mẫu có thể vừa bị ngừng, và dù sao cũng không ghi lần hai.
     var template = opened || templateId == null ? null : templates.usable(user, templateId);

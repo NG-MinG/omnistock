@@ -10,12 +10,11 @@ import { LoadError, LoadingPage } from '@/components/page-states'
 import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
 import { searchKey } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { PriceGroupEditor } from './price-group-editor'
 
 const percentText = (g: PriceGroupView) => (g.percent > 0 ? `Giảm ${g.percent}%` : 'Giá thường')
 const ownText = (g: PriceGroupView) =>
-  g.prices.length > 0 ? say(`${g.prices.length} món giá riêng`) : say('Không món nào giá riêng')
+  g.prices.length > 0 ? `${g.prices.length} mặt hàng giá riêng` : 'Không mặt hàng nào giá riêng'
 
 /** Các nhóm khách được mua giá khác: thợ, đại lý, khách quen. */
 export function PriceGroups({ tabs }: { tabs: ReactNode }) {
@@ -70,9 +69,7 @@ export function PriceGroups({ tabs }: { tabs: ReactNode }) {
     <>
       <PageHeader
         title="Ưu đãi"
-        hint={say(
-          'Xếp khách vào nhóm ở trang Khách hàng. Ở Quầy, chọn khách thì giỏ đổi theo giá của nhóm. Máy lấy giá rẻ nhất trong giá thường, giá theo lịch, giá sỉ và giá nhóm, không cộng dồn. Đơn trên sàn không áp.',
-        )}
+        hint="Xếp khách vào nhóm ở trang Khách hàng. Ở Quầy, chọn khách thì giỏ đổi theo giá của nhóm. Máy lấy giá rẻ nhất trong giá thường, giá theo lịch, giá sỉ và giá nhóm, không cộng dồn. Đơn trên sàn không áp."
         action={all.length > 0 && add}
       />
       {tabs}

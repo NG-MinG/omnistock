@@ -35,7 +35,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      // Khách gọi món và nhân viên xác nhận nằm trong cùng một luồng nên thử chung ở đây.
+      // Khách đặt hàng và nhân viên nhận đơn nằm trong cùng một luồng nên thử chung ở đây.
       command: `pnpm --filter @omnistock/storefront build && pnpm --filter @omnistock/storefront preview${listen}`,
       url: `http://${host}:5174`,
       reuseExistingServer: false,

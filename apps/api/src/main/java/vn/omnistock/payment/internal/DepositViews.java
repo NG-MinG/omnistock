@@ -18,7 +18,6 @@ final class DepositViews {
       String guestName,
       @Nullable String phone,
       @Nullable String note,
-      @Nullable UUID bookingId,
       long amount,
       long left,
       long waiting,

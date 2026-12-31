@@ -9,7 +9,6 @@ import { ListToolbar, NothingFound } from '@/components/list-toolbar'
 import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
 import { formatVnd, searchKey } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { DueMark, isDue } from './supplier-due'
 import { SupplierEditor } from './supplier-editor'
 import { debtText, SupplierSheet } from './supplier-sheet'
@@ -42,7 +41,7 @@ export function Suppliers({ store, suppliers, waitingBills, onAdd, onImport }: P
       <EmptyState
         icon={Truck}
         title="Chưa có nhà cung cấp nào."
-        detail={say('Thêm nơi quán hay lấy hàng để theo dõi còn nợ ai bao nhiêu.')}
+        detail="Thêm nơi cửa hàng hay lấy hàng để theo dõi còn nợ ai bao nhiêu."
         action={
           <>
             <Button onClick={onAdd}>Thêm nhà cung cấp</Button>

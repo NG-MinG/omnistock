@@ -18,13 +18,13 @@ const ORDERING = 'http://localhost:5174'
 type Selling = Awaited<ReturnType<typeof openForSale>>
 
 async function paidOrder(shop: Selling, cashier: Shop['api'], quantity = 1) {
-  const { session, orderId } = await shop.seat(quantity)
+  const { orderId } = await shop.order(quantity)
   await cashier('PUT', `${shop.at}/orders/${orderId}/payments/${randomUUID()}`, {
     method: 'CASH',
     amount: 50_000 * quantity,
     tendered: 50_000 * quantity,
   })
-  await shop.api('PUT', `${shop.at}/sessions/${session}/closed`)
+  await shop.api('PUT', `${shop.at}/takeaways/${orderId}/handed-over`)
   return orderId
 }
 
@@ -110,7 +110,7 @@ test('thu ngân ghi yêu cầu; chủ quán ghi số, đính chính, tải bản
   expect(csv).toContain('"00000127"')
 
   await owner.getByRole('button', { name: /^Chưa có hóa đơn/ }).click()
-  await owner.getByRole('link', { name: 'Bàn 1' }).click()
+  await owner.getByRole('link', { name: /^Mang đi 2/ }).click()
   await owner.waitForURL('**/orders/**')
   await owner.goto(`/shops/${shop.id}/today`)
   await owner.getByRole('link', { name: '1 chưa có hóa đơn' }).click()
@@ -129,8 +129,8 @@ test('khách quét mã trên phiếu, tự điền; mở lại không thấy th�
   browser,
 }) => {
   const { shop, cashier } = await selling('Quán Khách Tự Điền')
-  const { session, orderId } = await shop.seat(1)
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/tables/${session}`)
+  const { orderId } = await shop.order(1)
+  await signIn(page, 'chu.quan', `/shops/${shop.id}/orders/${orderId}`)
   const print = page.getByRole('button', { name: /^In (tạm tính|lại)/ })
   const paper = page.locator('.slip-room')
   await expect(print).toBeVisible()
@@ -190,7 +190,7 @@ test('khách quét mã trên phiếu, tự điền; mở lại không thấy th�
     amount: 50_000,
     tendered: 50_000,
   })
-  await shop.api('PUT', `${shop.at}/sessions/${session}/closed`)
+  await shop.api('PUT', `${shop.at}/takeaways/${orderId}/handed-over`)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Công ty Hoa Sen' })).toBeVisible()
   await page.goto(`/shops/${shop.id}/orders/${orderId}`)

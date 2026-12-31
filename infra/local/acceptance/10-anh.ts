@@ -5,14 +5,17 @@ import { call, check, finish, id, must, type Person, readyToSell, sql } from './
 const API = `${process.env.API_URL ?? 'http://localhost:8080'}/api/v1`
 const jpeg = readFileSync(new URL('../../../apps/admin/preview/anh-mon.jpg', import.meta.url))
 
-const [shop, other] = await Promise.all([readyToSell('Quán Ảnh'), readyToSell('Quán Ảnh Khác')])
+const [shop, other] = await Promise.all([
+  readyToSell('Cửa hàng Ảnh'),
+  readyToSell('Cửa hàng Ảnh Khác'),
+])
 const { ids, hire, owner, tenant, at } = shop
 const second = id()
 await must(call(owner, tenant, 'PUT', `/stores/${second}`, { name: 'Chi nhánh 2' }))
-const [chiefP, managerP, waiterP, keeperP] = await Promise.all([
+const [chiefP, managerP, sellerP, keeperP] = await Promise.all([
   hire('MANAGER', 'quan-ly-chung', [shop.store, second]),
   hire('MANAGER', 'quan-ly'),
-  hire('WAITER', 'phuc-vu'),
+  hire('SELLER', 'ban-hang'),
   hire('WAREHOUSE', 'thu-kho'),
 ])
 
@@ -46,7 +49,7 @@ function dimensions(bytes: Buffer) {
 
 const first = await upload(owner, jpeg)
 const photo = first.id ?? ''
-check('Chủ quán tải một ảnh', true, first.status < 300 && photo !== '')
+check('Chủ cửa hàng tải một ảnh', true, first.status < 300 && photo !== '')
 const again = await Promise.all([1, 2, 3].map(() => upload(owner, jpeg)))
 check(
   'Tải lại ảnh đó ba lần cùng lúc: vẫn một mã',
@@ -83,7 +86,7 @@ const huge = Buffer.concat([jpeg, Buffer.alloc(2 * 1024 * 1024 + 1)])
 check('Quá 2 MB', true, [400, 413].includes((await upload(owner, huge)).status))
 check('Quản lý mọi cửa hàng tải ảnh', photo, (await upload(chiefP, jpeg)).id)
 check('Quản lý một chi nhánh tải ảnh', 403, (await upload(managerP, jpeg)).status)
-check('Phục vụ tải ảnh', 403, (await upload(waiterP, jpeg)).status)
+check('Nhân viên bán hàng tải ảnh', 403, (await upload(sellerP, jpeg)).status)
 check('Thủ kho tải ảnh', 403, (await upload(keeperP, jpeg)).status)
 check('Không đăng nhập', 401, (await upload(null, jpeg)).status)
 check(
@@ -94,18 +97,18 @@ check(
 
 type Item = { id: string; version: number; photoId?: string | null } & Record<string, unknown>
 const menuItem = async (): Promise<Item> =>
-  (await must(call(owner, tenant, 'GET', '/menu'))).items.find((i: Item) => i.id === ids.pho)
+  (await must(call(owner, tenant, 'GET', '/menu'))).items.find((i: Item) => i.id === ids.soap)
 const setPhoto = async (photoId: string | null) => {
   const { id: _, ...now } = await menuItem()
-  return call(owner, tenant, 'PUT', `/menu/items/${ids.pho}`, { ...now, photoId })
+  return call(owner, tenant, 'PUT', `/menu/items/${ids.soap}`, { ...now, photoId })
 }
 await must(setPhoto(photo))
-check('Gắn ảnh vào Phở bò: thực đơn chung có ảnh', photo, (await menuItem()).photoId)
+check('Gắn ảnh vào Nước rửa chén: hàng bán chung có ảnh', photo, (await menuItem()).photoId)
 const foreign = await upload(other.owner, jpeg, other.tenant)
-check('Quán khác tải cùng ảnh: mã khác', true, foreign.id !== photo && !!foreign.id)
-check('Gắn ảnh của quán khác', true, (await setPhoto(foreign.id ?? '')).status >= 400)
+check('Cửa hàng khác tải cùng ảnh: mã khác', true, foreign.id !== photo && !!foreign.id)
+check('Gắn ảnh của cửa hàng khác', true, (await setPhoto(foreign.id ?? '')).status >= 400)
 check('Món giữ ảnh cũ', photo, (await menuItem()).photoId)
-check('Đọc ảnh bằng mã của quán khác', 404, (await open(photo, 'small', other.tenant)).status)
+check('Đọc ảnh bằng mã của cửa hàng khác', 404, (await open(photo, 'small', other.tenant)).status)
 check('Mã ảnh lạ', 404, (await open(id())).status)
 
 const beef = id()

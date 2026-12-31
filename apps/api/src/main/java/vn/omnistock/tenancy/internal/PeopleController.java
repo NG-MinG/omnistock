@@ -1,7 +1,6 @@
 package vn.omnistock.tenancy.internal;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -27,7 +26,7 @@ import vn.omnistock.tenancy.ContactText;
 import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.Role;
 
-/** Mở và khóa quán, lời mời, nhân viên. */
+/** Mở và khóa cửa hàng, lời mời, nhân viên. */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -40,26 +39,11 @@ class PeopleController {
       @NotNull @Pattern(regexp = ContactText.TAX_CODE) String taxCode,
       @NotBlank @Email @Size(max = 254) String ownerEmail,
       @NotBlank @Size(max = 200) String storeName,
-      Tenant.@Nullable Trade trade,
       @Nullable BusinessLine line,
       @Valid @Nullable TenantContact contact) {
-    @AssertTrue(message = BusinessLine.MISFIT)
-    boolean isLineFitting() {
-      return line == null || line.trade() == trade;
-    }
-
     TenantRegistration.NewTenant shop(UUID id) {
       return new TenantRegistration.NewTenant(
-          id,
-          Tenant.Kind.SHOP,
-          name,
-          taxCode,
-          ownerEmail,
-          storeName,
-          trade == null ? Tenant.Trade.FOOD : trade,
-          line,
-          contact,
-          null);
+          id, Tenant.Kind.SHOP, name, taxCode, ownerEmail, storeName, line, contact, null);
     }
   }
 
@@ -114,7 +98,6 @@ class PeopleController {
             r.taxCode(),
             r.ownerEmail(),
             null,
-            Tenant.Trade.FOOD,
             null,
             r.contact(),
             null);

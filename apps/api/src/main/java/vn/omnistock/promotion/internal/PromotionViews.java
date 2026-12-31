@@ -29,7 +29,7 @@ final class PromotionViews {
 
   /**
    * @param windowDays xét hạng theo tiền mua trong bao nhiêu ngày
-   * @param outstanding điểm mọi khách đang giữ, cũng là số tiền quán còn có thể phải giảm
+   * @param outstanding điểm mọi khách đang giữ, cũng là số tiền cửa hàng còn có thể phải giảm
    */
   record ProgramView(
       boolean enabled,
@@ -44,7 +44,7 @@ final class PromotionViews {
       @Nullable Integer version) {}
 
   /**
-   * @param points làm tròn xuống từng món, chỉ để xem
+   * @param points làm tròn xuống từng mặt hàng, chỉ để xem
    * @param tenths nhân bao nhiêu phần mười; 10 là không nhân
    */
   record FormulaLine(
@@ -69,14 +69,14 @@ final class PromotionViews {
   /**
    * @param points còn dùng được; âm khi điểm bị thu lại đã tiêu mất
    * @param expiring trong đó sắp hết hạn trong 30 ngày
-   * @param spent tiền món 365 ngày gần nhất
+   * @param spent tiền mặt hàng 365 ngày gần nhất
    * @param next hạng kế tiếp; trống khi đã ở hạng cao nhất
    */
   record Standing(long points, long expiring, long spent, Tier tier, @Nullable Tier next) {}
 
   record MemberLedger(boolean enabled, Standing standing, List<PointEntryView> entries) {}
 
-  /** {@code explained}: xem được từng món được bao nhiêu điểm. */
+  /** {@code explained}: xem được từng mặt hàng được bao nhiêu điểm. */
   record PointEntryView(
       long id,
       PointKind kind,
@@ -108,7 +108,7 @@ final class PromotionViews {
       long mostUse,
       @Nullable Long earned) {}
 
-  /** {@code enabled}: quán đang tích điểm. */
+  /** {@code enabled}: cửa hàng đang tích điểm. */
   record BillLoyalty(boolean enabled, @Nullable BillMemberView member) {}
 
   /** {@code WAITING}: đang trong đợt nhưng chưa tới khung giờ hay thứ được dùng. */

@@ -10,20 +10,17 @@ export type Place = {
   words?: string
   to: Page['to']
   search: {
-    view?: OfferView | 'templates' | 'arrange' | 'rights' | 'options' | 'buffets'
+    view?: OfferView | 'templates' | 'rights' | 'options'
     part?: ProgramPart
     setup?: true
   }
-  /** Có một trong các việc này mới thấy. Không ghi thì chỉ chủ quán. */
+  /** Có một trong các việc này mới thấy. Không ghi thì chỉ chủ cửa hàng. */
   needs?: Right[]
-  /** Chỉ nơi có bàn, có bếp. */
-  food?: true
 }
 
 const OFFERS = '/shops/$tenantId/offers'
 const WEB = '/shops/$tenantId/web-orders'
 const PRINTS = '/shops/$tenantId/prints'
-const TABLES = '/shops/$tenantId/tables'
 export const STAFF = '/shops/$tenantId/staff'
 export const STORES = '/shops/$tenantId/stores'
 export const MENU = '/shops/$tenantId/menu'
@@ -36,14 +33,13 @@ const formula = (part: ProgramPart, label: string, words: string): Place => ({
   search: { view: 'points', part },
   needs: ['CUSTOMERS'],
 })
-const webShop = (key: string, label: string, words: string, food?: true): Place => ({
+const webShop = (key: string, label: string, words: string): Place => ({
   key,
   label,
   words: `trang đặt hàng ${words}`,
   to: WEB,
   search: { setup: true },
   needs: ['WEB_SHOP'],
-  ...(food && { food }),
 })
 const print = (key: string, label: string, words: string): Place => ({
   key,
@@ -52,15 +48,6 @@ const print = (key: string, label: string, words: string): Place => ({
   to: PRINTS,
   search: { view: 'templates' },
   needs: ['PRINT_SETUP'],
-})
-const table = (key: string, label: string, words: string): Place => ({
-  key,
-  label,
-  words,
-  to: TABLES,
-  search: { view: 'arrange' },
-  needs: ['TABLE_SETUP'],
-  food: true,
 })
 const store = (key: string, label: string, words: string): Place => ({
   key,
@@ -73,7 +60,7 @@ const store = (key: string, label: string, words: string): Place => ({
 /** Thứ chỉnh được mà không nằm ở Thiết lập (docs/specs/TEN-15). Mỗi thứ vẫn chỉ sửa ở một nơi. */
 export const PLACES: Place[] = [
   formula('tiers', 'Hạng khách', 'thành viên thân thiết vàng bạc'),
-  formula('rates', 'Mức tích điểm theo món', 'mức riêng'),
+  formula('rates', 'Mức tích điểm theo hàng', 'mức riêng'),
   formula('boosts', 'Đợt nhân điểm', 'nhân đôi khuyến mãi'),
   formula('limits', 'Giới hạn điểm', 'dùng điểm tối đa'),
   {
@@ -104,13 +91,9 @@ export const PLACES: Place[] = [
   webShop('zones', 'Khu vực giao', 'giao hàng ship'),
   webShop('fees', 'Phí giao', 'phí ship giao hàng theo km'),
   webShop('free-ship', 'Miễn phí giao', 'freeship miễn phí ship'),
-  webShop('booking', 'Khách tự đặt bàn', 'đặt chỗ online', true),
   print('templates', 'Mẫu in', 'phiếu tạm tính'),
   print('paper', 'Khổ giấy', 'k80 k58 a4 a5'),
   print('layout', 'Bố cục phiếu', 'dòng chữ biến'),
-  table('tables', 'Bàn và khu', 'sơ đồ phòng tầng'),
-  table('surcharge', 'Phụ thu theo bàn', 'phòng riêng máy lạnh'),
-  table('hourly', 'Giá giờ', 'karaoke bida tính giờ'),
   {
     key: 'roles',
     label: 'Vai trò riêng',
@@ -128,7 +111,7 @@ export const PLACES: Place[] = [
     needs: ['STAFF'],
   },
   store('logo', 'Logo', 'ảnh thương hiệu'),
-  store('address', 'Địa chỉ, điện thoại cửa hàng', 'số điện thoại chi nhánh'),
+  store('address', 'Địa chỉ, điện thoại chi nhánh', 'số điện thoại chi nhánh'),
   store('receipt-note', 'Dòng cuối phiếu', 'bill wifi lời cảm ơn'),
   store('trade', 'Ngành hàng', 'loại hình lĩnh vực'),
   store('contact', 'Người liên hệ', 'chủ số điện thoại'),
@@ -136,34 +119,16 @@ export const PLACES: Place[] = [
   store('support', 'Cho đại lý xem', 'hỗ trợ'),
   {
     key: 'options',
-    label: 'Tùy chọn món',
-    words: 'topping size thêm',
+    label: 'Tùy chọn hàng',
+    words: 'size màu thêm',
     to: MENU,
     search: { view: 'options' },
     needs: ['MENU'],
   },
   {
-    key: 'buffet',
-    label: 'Loại vé buffet',
-    words: 'giá vé người lớn trẻ em giờ ăn',
-    to: MENU,
-    search: { view: 'buffets' },
-    needs: ['MENU'],
-    food: true,
-  },
-  {
-    key: 'station',
-    label: 'Khu chế biến',
-    words: 'bếp bar quầy nước',
-    to: MENU,
-    search: {},
-    needs: ['MENU'],
-    food: true,
-  },
-  {
     key: 'channel-prices',
     label: 'Giá theo kênh',
-    words: 'shopee grab web giá sàn',
+    words: 'shopee tiktok lazada web giá sàn',
     to: MENU,
     search: {},
     needs: ['MENU'],

@@ -52,7 +52,6 @@ import { formatDateTime, formatVnd } from '@/lib/format'
 import { findScanned } from '@/lib/measure'
 import { NOTE_LIMIT, type ReasonChoice, reasonToSend, useReasonChoices } from '@/lib/reasons'
 import { useScanner } from '@/lib/use-scanner'
-import { say } from '@/lib/wording'
 import { useRules } from '@/session/rules'
 import { useTenant } from '@/session/tenant'
 import { CONDITIONS, RETURN_REASONS } from './labels'
@@ -252,7 +251,7 @@ export function ReturnPage({ store, order, onBack }: Props) {
         <Notice>Đơn đã quá {rules.returnDays} ngày: chủ hoặc quản lý mới lập phiếu được.</Notice>
       )}
       {lines.every((l) => leftOf(l) === 0) ? (
-        <EmptyState icon={PackageOpen} title={say('Đơn này không còn món nào để trả.')} />
+        <EmptyState icon={PackageOpen} title="Đơn này không còn mặt hàng nào để trả." />
       ) : (
         <div className="split lg:grid lg:grid-cols-[minmax(0,1fr)_25rem]">
           <div className="min-w-0 lg:border-r lg:[&>section]:border-r-0">
@@ -289,18 +288,13 @@ export function ReturnPage({ store, order, onBack }: Props) {
                 ))}
               </ul>
             ) : goods.length === 0 ? (
-              <EmptyState
-                icon={PackageOpen}
-                title="Chưa có hàng hóa nào để đổi."
-                detail={say('Món phải nấu thì gọi đơn mới.')}
-              />
+              <EmptyState icon={PackageOpen} title="Chưa có hàng hóa nào để đổi." />
             ) : (
               shown && (
                 <DishGrid
                   menu={shown}
                   inCart={countsOf(cart)}
                   onPick={(item) => take(item)}
-                  goodsOnly
                   searchLabel="Tìm hàng, mã vạch"
                 />
               )
@@ -502,9 +496,7 @@ function Bought(props: {
             ))}
           </fieldset>
         ) : (
-          <p className="text-muted-foreground text-xs">
-            {say('Món đã nấu, không nhận lại vào kho.')}
-          </p>
+          <p className="text-muted-foreground text-xs">Combo, dịch vụ trả lại không tự vào kho.</p>
         ))}
     </li>
   )

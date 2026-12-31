@@ -3,17 +3,16 @@ import { useState } from 'react'
 import type { MyTenant } from '@/api/generated/api'
 import { ShopLogo } from '@/components/shop-logo'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { say } from '@/lib/wording'
 import { ShopFinder } from './shop-finder'
 import { roleName } from './tenant'
 
-/** Tên quán đang mở. Có quán khác thì bấm vào để tìm và đổi. */
+/** Tên cửa hàng đang mở. Có cửa hàng khác thì bấm vào để tìm và đổi. */
 export function ShopSwitcher({ tenant, tenants }: { tenant: MyTenant; tenants: MyTenant[] }) {
   const [open, setOpen] = useState(false)
   const name = (
     <>
       <ShopLogo tenant={tenant} />
-      {/* Điện thoại không đủ chỗ cho hai tên: đã có tên cửa hàng thì quán chỉ còn logo. */}
+      {/* Điện thoại không đủ chỗ cho hai tên: đã có tên cửa hàng thì cửa hàng chỉ còn logo. */}
       <span className="min-w-0 flex-1 text-left max-md:group-has-[[data-store]:not(:empty)]/bar:sr-only">
         <span className="display block truncate text-sm leading-snug" title={tenant.name}>
           {tenant.name}
@@ -37,7 +36,7 @@ export function ShopSwitcher({ tenant, tenants }: { tenant: MyTenant; tenants: M
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        aria-label={say('Đổi quán')}
+        aria-label="Đổi cửa hàng"
         className="max-h-[min(34rem,calc(100dvh-5rem))] w-[min(23rem,calc(100vw-1rem))] p-3"
       >
         <ShopFinder tenants={tenants} current={tenant.id} onPicked={() => setOpen(false)} />

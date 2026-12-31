@@ -1,12 +1,12 @@
 // Phần 34: tích điểm, hạng khách, voucher (CRM-2). Số mong đợi tính tay.
 import { call, check, finish, id, line, must, outcome, readyToSell, sql } from './lib.ts'
 
-const shop = await readyToSell('Quán Tích Điểm')
+const shop = await readyToSell('Cửa hàng Tích Điểm')
 const { as, ids, owner, hire, tenant } = shop
-const [managerIs, cashierIs, waiterIs] = [
+const [managerIs, cashierIs, sellerIs] = [
   await hire('MANAGER', 'quan-ly'),
   await hire('CASHIER', 'thu-ngan'),
-  await hire('WAITER', 'phuc-vu'),
+  await hire('SELLER', 'ban-hang'),
 ]
 const manager = as(managerIs)
 const cashier = as(cashierIs)
@@ -15,13 +15,18 @@ const all = (who: typeof owner) => (method: string, path: string, body?: unknown
 
 await must(cashier('PUT', `/shifts/${id()}`, { drawerId: shop.drawer, openingCash: 0 }))
 
+// Mức mặc định của phần giới hạn, không thử ở đây.
+const LIMITS = { minBill: 0, maxPoints: null, minUse: 1000, maxUsePercent: 100 }
 const law = (enabled: boolean, version: number | null = null) => ({
   enabled,
   months: 12,
   tiers: [
-    { name: 'Thành viên', minSpent: 0, percent: 5 },
-    { name: 'Vàng', minSpent: 500_000, percent: 10 },
+    { name: 'Thành viên', minSpent: 0, permille: 50 },
+    { name: 'Vàng', minSpent: 500_000, permille: 100 },
   ],
+  rates: [],
+  boosts: [],
+  limits: LIMITS,
   version,
 })
 check(
@@ -49,7 +54,7 @@ check(
 /** Phở 60.000, bán mang đi. */
 const bill = async (pho: number, customer: string | null = lan): Promise<string> => {
   const order = id()
-  await must(cashier('PUT', `/takeaways/${order}`, { lines: [line(ids.pho, pho)] }))
+  await must(cashier('PUT', `/takeaways/${order}`, { lines: [line(ids.soap, pho)] }))
   if (customer) {
     await must(cashier('PUT', `/orders/${order}/member`, { customerId: customer }))
   }
@@ -78,9 +83,9 @@ const apply = (order: string, code: string, key = id(), who = cashier) =>
 
 const one = await bill(5)
 check(
-  'Phục vụ xem khách của bill',
+  'Nhân viên bán hàng xem khách của bill',
   '403',
-  outcome(await as(waiterIs)('GET', `/orders/${one}/member`)),
+  outcome(await as(sellerIs)('GET', `/orders/${one}/member`)),
 )
 const seen = await must(cashier('GET', `/orders/${one}/member`))
 check('Bill 300.000: báo trước sẽ tích 15.000', 15_000, seen.member.earning)

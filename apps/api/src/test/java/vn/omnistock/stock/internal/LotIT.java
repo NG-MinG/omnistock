@@ -211,7 +211,7 @@ class LotIT extends ShopIT {
     move(cream, 4, JUNE, "AB12");
     assertThat(JsonPath.<List<String>>read(lots("AB12", manager), "$[*].storeId"))
         .containsExactly(shop.store1().toString());
-    for (var role : List.of("WAREHOUSE", "KITCHEN", "CASHIER")) {
+    for (var role : List.of("WAREHOUSE", "CASHIER")) {
       assertThat(status(search("AB12"), member(role, shop.store1()), null)).isEqualTo(403);
     }
     for (var short_ : List.of("A", " A ", "")) {

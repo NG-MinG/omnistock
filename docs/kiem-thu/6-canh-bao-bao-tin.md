@@ -81,7 +81,6 @@ Còn hở: giảm giá trong hạn mức **trước** khi in tạm tính thì R9
 
 ## Bổ sung: dừng giờ sớm, trừ cọc nhầm bill (24/12/2026)
 
-Từ 25/12/2026 số tiền ước tính tính theo giá từng khung giờ, xem [phần 55](55-gia-phong-theo-khung-gio.md).
 
 Luật R12, R13 trong [RSK-2](../specs/RSK-2-canh-bao-va-bao-tin.md). Thử bằng test tự động trên PostgreSQL thật, chưa có bước trong kịch bản nghiệm thu. R14 (28/12/2026) cũng vậy: `PriceGroupIT`.
 

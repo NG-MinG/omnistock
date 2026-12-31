@@ -4,27 +4,18 @@ export type Right = MyTenantDeniedItem
 
 const M: MyTenantRole[] = ['MANAGER']
 const CASH: MyTenantRole[] = [...M, 'CASHIER']
-const FLOOR: MyTenantRole[] = [...CASH, 'WAITER']
+const DESK: MyTenantRole[] = [...CASH, 'SELLER']
 
-/** Việc gốc nào có quyền nào, ngoài chủ quán. Cùng nội dung với `Right` ở máy chủ. */
+/** Việc gốc nào có quyền nào, ngoài chủ cửa hàng. Cùng nội dung với `Right` ở máy chủ. */
 export const HOLDERS: Record<Right, readonly MyTenantRole[]> = {
-  TABLE: FLOOR,
-  ORDER: FLOOR,
+  ORDER: DESK,
   COUNTER: CASH,
-  BILL: FLOOR,
-  SERVED: FLOOR,
-  COOK: [...M, 'KITCHEN'],
-  GUEST_ROUND: FLOOR,
-  WEB_ORDER: FLOOR,
-  DELIVERED: [...FLOOR, 'DRIVER'],
-  SEAT: FLOOR,
-  BOOKING: CASH,
-  APPOINTMENT: CASH,
+  BILL: DESK,
+  WEB_ORDER: DESK,
+  DELIVERED: [...DESK, 'DRIVER'],
   QUOTE: CASH,
-  CANCEL_ASK: FLOOR,
-  CANCEL_DECIDE: [...M, 'KITCHEN'],
-  CLOCK: M,
-  BUFFET_EXTEND: M,
+  CANCEL_ASK: DESK,
+  CANCEL_DECIDE: M,
   SHIFT: CASH,
   DAY: M,
   DISCOUNT: CASH,
@@ -42,11 +33,11 @@ export const HOLDERS: Record<Right, readonly MyTenantRole[]> = {
   CHANNEL_IMPORT: M,
   INVOICE_ASK: CASH,
   INVOICE: M,
-  SOLD_OUT: [...CASH, 'KITCHEN'],
+  SOLD_OUT: CASH,
   MENU: M,
   STORE_PRICE: M,
   STOCK_IN: [...M, 'WAREHOUSE'],
-  STOCK_OUT: [...M, 'KITCHEN', 'WAREHOUSE'],
+  STOCK_OUT: [...M, 'WAREHOUSE'],
   STOCK_VIEW: M,
   STOCK_DECIDE: M,
   PURCHASE: M,
@@ -56,8 +47,6 @@ export const HOLDERS: Record<Right, readonly MyTenantRole[]> = {
   REPORTS: M,
   ALERTS: M,
   STAFF: M,
-  WORKER_PAY: M,
-  TABLE_SETUP: M,
   WEB_SHOP: M,
   PRINT_SETUP: M,
 }
@@ -76,7 +65,7 @@ export const withDependents = (denied: readonly Right[]): Right[] => [
   ...new Set(denied.flatMap((d) => [d, ...(DEPENDENTS[d] ?? [])])),
 ]
 
-/** Vai trò có ít nhất một trong các quyền này và chủ quán chưa tắt. Chỉ để gọn màn hình. */
+/** Vai trò có ít nhất một trong các quyền này và chủ cửa hàng chưa tắt. Chỉ để gọn màn hình. */
 export const can = (
   { roles, denied }: Pick<MyTenant, 'roles' | 'denied'>,
   ...any: readonly Right[]

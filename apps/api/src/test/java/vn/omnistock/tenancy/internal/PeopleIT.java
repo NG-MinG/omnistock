@@ -73,9 +73,9 @@ class PeopleIT extends PostgresIT {
 
     assertThat(accept(owner, code(first))).isEqualTo(404);
     assertThat(accept(owner, code(second))).isEqualTo(200);
-    // Đã có chủ: người vận hành không thể tự mời thêm chủ vào quán.
+    // Đã có chủ: người vận hành không thể tự mời thêm chủ vào cửa hàng.
     assertThat(register(id, tax, "attacker@x.vn").getStatus()).isEqualTo(409);
-    // Trùng mã số thuế với quán khác, hoặc cùng ID nhưng khác mã số thuế.
+    // Trùng mã số thuế với cửa hàng khác, hoặc cùng ID nhưng khác mã số thuế.
     assertThat(register(UUID.randomUUID(), tax, "b@x.vn").getStatus()).isEqualTo(409);
     assertThat(register(id, randomTaxCode(), "b@x.vn").getStatus()).isEqualTo(409);
   }
@@ -113,7 +113,7 @@ class PeopleIT extends PostgresIT {
     assertThat(disable(shop, shop.owner(), cashier)).isEqualTo(204);
     assertThat(status(get("/api/v1/stores"), cashier, shop.id(), null)).isEqualTo(403);
 
-    assertThat(accept(cashier, invite(shop, shop.owner(), cashier, "WAITER"))).isEqualTo(200);
+    assertThat(accept(cashier, invite(shop, shop.owner(), cashier, "SELLER"))).isEqualTo(200);
     assertThat(status(get("/api/v1/stores"), cashier, shop.id(), null)).isEqualTo(200);
   }
 
@@ -132,7 +132,7 @@ class PeopleIT extends PostgresIT {
           .contains("TENANT_SUSPENDED")
           .doesNotContain("tranh chấp");
     }
-    // Người ngoài không được biết quán đang bị khóa.
+    // Người ngoài không được biết cửa hàng đang bị khóa.
     var stranger = call(get("/api/v1/stores"), Person.random(), shop.id(), null);
     assertThat(stranger.getStatus()).isEqualTo(403);
     assertThat(stranger.getContentAsString()).doesNotContain("TENANT_SUSPENDED");
@@ -190,7 +190,7 @@ class PeopleIT extends PostgresIT {
     assertThat(status(get("/api/v1/members"), both, first.id(), null)).isEqualTo(403);
     var members = call(get("/api/v1/members"), both, second.id(), null);
     assertThat(members.getStatus()).isEqualTo(200);
-    // Danh sách của quán 2 không được lẫn dòng của chính người này ở quán 1.
+    // Danh sách của cửa hàng 2 không được lẫn dòng của chính người này ở cửa hàng 1.
     assertThat(members.getContentAsString()).doesNotContain("CASHIER");
     assertThat(status(get("/api/v1/stores"), first.owner(), second.id(), null)).isEqualTo(403);
   }
@@ -212,7 +212,7 @@ class PeopleIT extends PostgresIT {
     assertThat(access(shop, manager, manager, "MANAGER")).isEqualTo(404);
     assertThat(access(shop, manager, cashier, "MANAGER")).isEqualTo(403);
     assertThat(disable(shop, manager, shop.owner())).isEqualTo(404);
-    assertThat(access(shop, manager, cashier, "WAITER")).isEqualTo(204);
+    assertThat(access(shop, manager, cashier, "SELLER")).isEqualTo(204);
     assertThat(disable(shop, manager, cashier)).isEqualTo(204);
 
     // Cửa hàng ngoài phạm vi của quản lý.
@@ -263,7 +263,7 @@ class PeopleIT extends PostgresIT {
     assertThat(nameOf(shop, lan)).isEqualTo("Nguyễn Thị Lan");
 
     // Đổi quyền không đụng tới tên; mời lại mà không ghi tên thì giữ tên cũ.
-    assertThat(access(shop, shop.owner(), lan, "WAITER")).isEqualTo(204);
+    assertThat(access(shop, shop.owner(), lan, "SELLER")).isEqualTo(204);
     assertThat(disable(shop, shop.owner(), lan)).isEqualTo(204);
     assertThat(accept(lan, invite(shop, shop.owner(), lan, "CASHIER"))).isEqualTo(200);
     assertThat(nameOf(shop, lan)).isEqualTo("Nguyễn Thị Lan");
@@ -304,7 +304,7 @@ class PeopleIT extends PostgresIT {
     var shop = openShop();
     var one = joinNamed(shop, "Lan");
     var two = joinNamed(shop, "lan");
-    var three = join(shop, "WAITER");
+    var three = join(shop, "SELLER");
     var names =
         inTenant(shop.id(), () -> staff.displayNames(List.of(one.id(), two.id(), three.id())));
     assertThat(names)
@@ -354,7 +354,7 @@ class PeopleIT extends PostgresIT {
     var cashier = Person.random();
     var code = invite(shop, shop.owner(), cashier, "CASHIER");
     accept(cashier, code);
-    access(shop, shop.owner(), cashier, "WAITER");
+    access(shop, shop.owner(), cashier, "SELLER");
     disable(shop, shop.owner(), cashier);
 
     var log =

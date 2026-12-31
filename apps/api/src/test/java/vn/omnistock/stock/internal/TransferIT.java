@@ -175,7 +175,7 @@ class TransferIT extends ShopIT {
     var id = UUID.randomUUID();
     var body = sending(shop.store2(), new Line(beef, 1));
     assertThat(status(put(path(shop.store1(), id)), keeper2, body)).isEqualTo(404);
-    for (var role : List.of("KITCHEN", "CASHIER", "WAITER")) {
+    for (var role : List.of("DRIVER", "CASHIER", "SELLER")) {
       var person = member(role, shop.store1());
       assertThat(status(put(path(shop.store1(), id)), person, body)).isEqualTo(403);
     }

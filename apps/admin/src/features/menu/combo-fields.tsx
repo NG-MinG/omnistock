@@ -7,12 +7,11 @@ import { PickOne } from '@/components/pick-one'
 import { Stepper } from '@/components/stepper'
 import { Button } from '@/components/ui/button'
 import { formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 
 const MAX_PARTS = 10
 const MAX_QUANTITY = 20
 
-/** Món nào cho vào combo được: docs/specs/CAT-6, quy tắc 2. */
+/** Mặt hàng nào cho vào combo được: docs/specs/CAT-6, quy tắc 2. */
 export function partsFor(menu: Menu, comboId: string): ItemView[] {
   const asking = new Set(menu.optionGroups.filter((g) => g.minSelect > 0).map((g) => g.id))
   return menu.items.filter(
@@ -83,12 +82,12 @@ export function ComboFields({ menu, comboId, parts, price, error, onChange }: Pr
         </ul>
       )}
       {parts.length < MAX_PARTS && (
-        <LabeledField label={say('Thêm món vào combo')} error={error}>
+        <LabeledField label="Thêm hàng vào combo" error={error}>
           {(c) => (
             <PickOne
               {...c}
               value=""
-              placeholder={say('Chọn món')}
+              placeholder="Chọn hàng"
               onChange={(itemId) => onChange([...parts, { itemId, quantity: 1 }])}
               options={menu.categories.flatMap((g) =>
                 partsFor(menu, comboId)

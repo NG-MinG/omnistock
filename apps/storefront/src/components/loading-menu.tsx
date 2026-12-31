@@ -1,8 +1,8 @@
-/** Khung của thực đơn sắp hiện, cùng chỗ với đầu trang, ô tìm, nút lọc và món. */
+/** Khung của danh sách hàng sắp hiện, cùng chỗ với đầu trang, ô tìm, nút lọc và mặt hàng. */
 export function LoadingMenu() {
   return (
     <div role="status" className="animate-pulse motion-reduce:animate-none">
-      <span className="sr-only">Đang mở thực đơn…</span>
+      <span className="sr-only">Đang mở danh sách hàng…</span>
       <div className="h-16 border-b bg-card" />
       <div className="mx-auto grid max-w-6xl gap-3 px-4 pt-2">
         <div className="flex gap-2">

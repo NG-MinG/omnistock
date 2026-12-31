@@ -24,12 +24,11 @@ class PaymentIT extends ShopIT {
   UUID drawer;
   UUID shift;
   UUID pho;
-  UUID session;
   UUID order;
   UUID line;
 
   @BeforeEach
-  void startShiftWithOneServedOrder() throws Exception {
+  void startShiftWithOneOrder() throws Exception {
     cashier = member("CASHIER", shop.store1());
     manager = member("MANAGER", shop.store1());
     drawer = addDrawer("Quầy 1");
@@ -76,7 +75,7 @@ class PaymentIT extends ShopIT {
   void collectingNeedsYourOwnOpenShiftInThisStore() throws Exception {
     assertThat(refusal(put(payment(UUID.randomUUID())), manager, cash(1000, 1000)))
         .isEqualTo("409 NO_OPEN_SHIFT");
-    // Chủ quán mở ca ở cửa hàng 2 thì vẫn chưa có ca ở cửa hàng 1.
+    // Chủ cửa hàng mở ca ở cửa hàng 2 thì vẫn chưa có ca ở cửa hàng 1.
     var other = "/api/v1/stores/" + shop.store2();
     var otherDrawer = UUID.randomUUID();
     ok(put(other + "/drawers/" + otherDrawer), shop.owner(), drawerJson("Q", true));
@@ -217,7 +216,7 @@ class PaymentIT extends ShopIT {
     ok(put(inStore("/refunds/" + refund + "/decision")), manager, APPROVE);
     ok(put(decide), manager, APPROVE);
     assertThat(number(orderView(), "$.due")).isZero();
-    ok(put(inStore("/sessions/" + session + "/closed")), cashier, null);
+    ok(put(inStore("/takeaways/" + order + "/handed-over")), cashier, null);
     var today = BusinessDay.of(Instant.now());
     var day = read(inStore("/days/" + today), manager);
     assertThat(number(day, "$.sales.completedOrders")).isEqualTo(1);
@@ -226,7 +225,6 @@ class PaymentIT extends ShopIT {
     assertThat(number(day, "$.sales.hours[0].sales")).isEqualTo(50_000);
     assertThat(number(day, "$.sales.hours[0].orders")).isEqualTo(1);
     assertThat(number(day, "$.sales.cancelledAmount")).isEqualTo(50_000);
-    assertThat(number(day, "$.sales.wastedAmount")).isEqualTo(50_000);
     var list = read(inStore("/orders?date=" + today), cashier);
     assertThat(number(list, "$[0].total")).isEqualTo(50_000);
     assertThat(refusal(put(payment(UUID.randomUUID())), cashier, cash(1, 1)))
@@ -236,8 +234,8 @@ class PaymentIT extends ShopIT {
   }
 
   @Test
-  void tableClosesOncePaidInFull() throws Exception {
-    var close = inStore("/sessions/" + session + "/closed");
+  void anOrderClosesOncePaidInFull() throws Exception {
+    var close = inStore("/takeaways/" + order + "/handed-over");
     ok(put(payment(UUID.randomUUID())), cashier, cash(99_999, 100_000));
     assertThat(refusal(put(close), cashier, null)).isEqualTo("409 NOT_FULLY_PAID");
     ok(put(payment(UUID.randomUUID())), cashier, cash(1, 1));
@@ -303,7 +301,7 @@ class PaymentIT extends ShopIT {
     var refund = requestRefund(paid, 500);
     var move = move("PAY_OUT", 1_000);
     var today = BusinessDay.of(Instant.now());
-    for (var role : List.of("WAITER", "KITCHEN")) {
+    for (var role : List.of("SELLER", "WAREHOUSE")) {
       var person = member(role, shop.store1());
       assertThat(status(put(payment(UUID.randomUUID())), person, cash(1, 1))).isEqualTo(403);
       assertThat(status(put(count(shift)), person, counted(1))).isEqualTo(403);
@@ -421,16 +419,7 @@ class PaymentIT extends ShopIT {
   }
 
   private void newOrder(int quantity) throws Exception {
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        manager,
-        "{\"area\": \"A\", \"name\": \"%s\", \"position\": 0, \"active\": true}"
-            .formatted("Bàn " + table.toString().substring(0, 8)));
-    session = UUID.randomUUID();
-    var opened =
-        ok(put(inStore("/sessions/" + session)), cashier, "{\"tableId\": \"" + table + "\"}");
-    order = UUID.fromString(JsonPath.read(opened, "$.orderId"));
+    order = openOrder(cashier);
     var sent =
         ok(
             put(inStore("/orders/" + order + "/rounds/" + UUID.randomUUID())),
@@ -438,7 +427,6 @@ class PaymentIT extends ShopIT {
             "{\"lines\": [{\"itemId\": \"%s\", \"quantity\": %d, \"optionIds\": []}]}"
                 .formatted(pho, quantity));
     line = UUID.fromString(JsonPath.read(sent, "$.lines[0].id"));
-    ok(put(inStore("/order-lines/" + line + "/status")), cashier, "{\"status\": \"SERVED\"}");
   }
 
   private UUID addDrawer(String name) throws Exception {

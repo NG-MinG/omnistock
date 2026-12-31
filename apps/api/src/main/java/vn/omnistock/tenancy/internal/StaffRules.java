@@ -19,14 +19,14 @@ final class StaffRules {
     return clean.isEmpty() ? null : clean;
   }
 
-  /** Chủ quán có mọi cửa hàng nên không gán riêng; người khác phải có ít nhất một. */
+  /** Chủ cửa hàng có mọi cửa hàng nên không gán riêng; người khác phải có ít nhất một. */
   static void checkStores(Role role, Set<UUID> storeIds) {
     if ((role == Role.OWNER) != storeIds.isEmpty()) {
       throw BusinessException.invalid(
           "INVALID_STORES",
           role == Role.OWNER
-              ? "Chủ quán không gán cửa hàng riêng"
-              : "Phải chọn ít nhất một cửa hàng");
+              ? "Chủ cửa hàng không gán chi nhánh riêng"
+              : "Phải chọn ít nhất một chi nhánh");
     }
   }
 }

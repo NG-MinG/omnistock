@@ -40,7 +40,7 @@ export function BasketBar({ cart, wide, problem, onDismiss, onReview }: Props) {
           <span className="flex items-center gap-2.5">
             <ShoppingBasket aria-hidden className="size-5.5" />
             <span key={chosen} className="tick">
-              Xem {chosen} món đã chọn<span className="opacity-0">,</span>
+              Xem {chosen} hàng đã chọn<span className="opacity-0">,</span>
             </span>
           </span>
           <span className="text-lg tabular-nums">

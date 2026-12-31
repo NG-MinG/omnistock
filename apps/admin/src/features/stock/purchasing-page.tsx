@@ -7,7 +7,6 @@ import { PageHeader } from '@/components/page-header'
 import { LoadError, LoadingPage } from '@/components/page-states'
 import { TabsBar } from '@/components/tabs-bar'
 import { Button } from '@/components/ui/button'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 import { usePurchaseOrders, useStockDocuments } from './batched'
@@ -57,9 +56,7 @@ export function PurchasingPage({ store, view, onView }: Props) {
     <>
       <PageHeader
         title="Nhập hàng"
-        hint={say(
-          'Đặt hàng, nhận hàng, rồi ghi giá theo giấy giao. Nhận hàng thì kho tăng; ghi giá thì mới thành nợ và tính lại giá vốn. Số nợ tính riêng từng cửa hàng.',
-        )}
+        hint="Đặt hàng, nhận hàng, rồi ghi giá theo giấy giao. Nhận hàng thì kho tăng; ghi giá thì mới thành nợ và tính lại giá vốn. Số nợ tính riêng từng chi nhánh."
         action={
           ready ? (
             <>

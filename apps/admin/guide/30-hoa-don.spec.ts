@@ -11,13 +11,13 @@ test('ghi yêu cầu hóa đơn, khách tự điền, ghi số', async ({ page, 
   })
   await shop.api('PUT', '/settings', { changes: [{ name: 'INVOICE_BY_GUEST', value: 1 }] })
   const sell = async (quantity: number) => {
-    const { session, orderId } = await shop.seat(quantity)
+    const { orderId } = await shop.order(quantity)
     await cashier('PUT', `${shop.at}/orders/${orderId}/payments/${randomUUID()}`, {
       method: 'CASH',
       amount: 50_000 * quantity,
       tendered: 50_000 * quantity,
     })
-    await shop.api('PUT', `${shop.at}/sessions/${session}/closed`)
+    await shop.api('PUT', `${shop.at}/takeaways/${orderId}/handed-over`)
     return orderId
   }
   const [orderId, second] = [await sell(3), await sell(2)]

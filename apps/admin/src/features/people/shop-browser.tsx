@@ -26,7 +26,7 @@ import {
 /** Vừa một hàng ở mọi cỡ màn hình. */
 const RECENT = 3
 
-/** Trang chọn quán: lĩnh vực ở thanh bên, quán vừa mở, rồi mọi quán với tìm và sắp xếp. */
+/** Trang chọn cửa hàng: lĩnh vực ở thanh bên, cửa hàng vừa mở, rồi mọi cửa hàng với tìm và sắp xếp. */
 export function ShopBrowser({ tenants, action }: { tenants: MyTenant[]; action: ReactNode }) {
   const navigate = useNavigate()
   const [typed, setTyped] = useState('')
@@ -35,7 +35,7 @@ export function ShopBrowser({ tenants, action }: { tenants: MyTenant[]; action: 
   const [visits] = useState(recentShops)
   const fields = useMemo(() => fieldsOf(tenants), [tenants])
   const found = useMemo(() => {
-    // Tìm trên mọi quán rồi mới lọc, để quán trùng tên ở lĩnh vực khác vẫn có mã phân biệt.
+    // Tìm trên mọi cửa hàng rồi mới lọc, để cửa hàng trùng tên ở lĩnh vực khác vẫn có mã phân biệt.
     const matched = findShops(sortShops(tenants, sort, visits), typed)
     return field === EVERY ? matched : matched.filter((t) => fieldOf(t) === field)
   }, [tenants, typed, field, sort, visits])

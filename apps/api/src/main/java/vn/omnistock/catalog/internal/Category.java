@@ -28,12 +28,6 @@ class Category extends VersionedEntity implements Editable<Menu.CategoryView> {
   @JdbcTypeCode(SqlTypes.ARRAY)
   private @Nullable List<Integer> serveDays;
 
-  /** Nơi làm món của nhóm này. Trống là không chia. */
-  private @Nullable String station;
-
-  /** Bàn không có vé buffet đúng loại thì không gọi được (docs/specs/DIN-9). */
-  private boolean ticketOnly;
-
   private Instant updatedAt;
 
   @SuppressWarnings("NullAway.Init") // điền nốt trước khi save
@@ -43,8 +37,7 @@ class Category extends VersionedEntity implements Editable<Menu.CategoryView> {
 
   @Override
   public Menu.CategoryView view() {
-    return new Menu.CategoryView(
-        id, name, position, active, hours(), station, ticketOnly, version());
+    return new Menu.CategoryView(id, name, position, active, hours(), version());
   }
 
   private Menu.@Nullable Hours hours() {
@@ -62,8 +55,6 @@ class Category extends VersionedEntity implements Editable<Menu.CategoryView> {
     serveFrom = hours == null ? null : LocalTime.parse(hours.from());
     serveTo = hours == null ? null : LocalTime.parse(hours.to());
     serveDays = hours == null ? null : hours.days();
-    station = wanted.station();
-    ticketOnly = Boolean.TRUE.equals(wanted.ticketOnly());
     updatedAt = Instant.now();
   }
 }

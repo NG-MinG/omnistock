@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import vn.omnistock.payment.internal.CashDrawer.DrawerView;
 import vn.omnistock.tenancy.ShopStarted;
 
-/** Quán mở từ mẫu có sẵn một ngăn tiền (docs/specs/PAR-4, quy tắc 6). */
+/** Cửa hàng mở từ mẫu có sẵn một ngăn tiền (docs/specs/PAR-4, quy tắc 6). */
 @Component
 @RequiredArgsConstructor
 class StarterDrawer {

@@ -16,7 +16,6 @@ import { toast } from '@/components/ui/toast'
 import { UnitInput } from '@/components/unit-input'
 import { formatVnd } from '@/lib/format'
 import { NOTE_LIMIT, type ReasonChoice, reasonToSend, useReasonChoices } from '@/lib/reasons'
-import { say } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import { DISCOUNT_REASONS, hasWholeDiscount } from './labels'
 import { QuantityField } from './quantity-field'
@@ -27,9 +26,7 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: 'amount', label: 'Giảm tiền' },
   {
     value: 'gift',
-    get label() {
-      return say('Tặng món')
-    },
+    label: 'Tặng hàng',
   },
 ]
 const COMMON = ['5', '10', '15', '20'].map((value) => ({ value, label: `${value}%` }))
@@ -61,7 +58,7 @@ export function DiscountDialog(props: { store: StoreView; order: OrderView; onCl
   const label = {
     percent: `Giảm ${percent || ''}%`,
     amount: `Giảm ${formatVnd(amount ?? 0)}`,
-    gift: line ? `Tặng ${quantity}× ${line.name}` : say('Tặng món'),
+    gift: line ? `Tặng ${quantity}× ${line.name}` : 'Tặng hàng',
   }[kind]
 
   const send = (chosen: ReasonChoice<DiscountRequestReason>) => {
@@ -85,9 +82,9 @@ export function DiscountDialog(props: { store: StoreView; order: OrderView; onCl
           return 'Phần trăm từ 1 tới 100'
         }
         if (kind === 'amount' && !amount) return 'Nhập số tiền giảm'
-        if (kind === 'gift' && !line) return say('Chọn món tặng')
+        if (kind === 'gift' && !line) return 'Chọn hàng tặng'
         if (kind === 'gift' && line && !(Number.isInteger(q) && q >= 1 && q <= line.quantity)) {
-          return say(`Số phần từ 1 tới ${line.quantity}`)
+          return `Số lượng từ 1 tới ${line.quantity}`
         }
         if (!reason) return 'Chọn lý do'
         if (reason === 'OTHER' && !note.trim()) return 'Ghi rõ lý do'
@@ -149,7 +146,7 @@ export function DiscountDialog(props: { store: StoreView; order: OrderView; onCl
       {kind === 'gift' && (
         <>
           <ChoiceGrid
-            legend={say('Món tặng')}
+            legend="Hàng tặng"
             options={giftable.map((l) => ({ value: l.id, label: `${l.quantity}× ${l.name}` }))}
             value={lineId}
             onChange={(next) => {
@@ -159,7 +156,7 @@ export function DiscountDialog(props: { store: StoreView; order: OrderView; onCl
           />
           {line && line.quantity > 1 && (
             <QuantityField
-              label={say('Số phần tặng')}
+              label="Số lượng tặng"
               max={line.quantity}
               value={quantity}
               onChange={setQuantity}

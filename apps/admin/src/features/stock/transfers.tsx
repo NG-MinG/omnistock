@@ -44,7 +44,6 @@ import { usePrinting } from '@/features/printing/printing'
 import { TransferSlip } from '@/features/printing/slips'
 import { formatDateTime, searchKey } from '@/lib/format'
 import { formatQuantity, signed } from '@/lib/quantity'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 import { useStockTransfers } from './batched'
@@ -86,7 +85,7 @@ export function Transfers({ store, items }: { store: StoreView; items: StockLeve
   const columns: Column<StockTransferView>[] = [
     {
       key: 'place',
-      label: say('Cửa hàng'),
+      label: 'Chi nhánh',
       sort: place,
       cell: (t) => (
         <span className="flex max-w-72 items-center gap-2.5">

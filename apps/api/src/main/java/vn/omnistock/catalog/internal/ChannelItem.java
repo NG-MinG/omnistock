@@ -13,7 +13,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Một mặt hàng trên sàn ghép với một hàng của quán, chung mọi cửa hàng (docs/specs/CHN-7). */
+/** Một mặt hàng trên sàn ghép với một hàng của cửa hàng, chung mọi cửa hàng (docs/specs/CHN-7). */
 @Entity
 @DynamicUpdate // database chỉ cho sửa tên hiện, hàng và số lượng
 @Getter(AccessLevel.PACKAGE)

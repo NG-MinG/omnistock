@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,8 +33,7 @@ class StockPrints implements PrintSource {
   }
 
   @Override
-  public Printed print(
-      CurrentUser user, UUID storeId, PrintKind kind, UUID documentId, @Nullable String part) {
+  public Printed print(CurrentUser user, UUID storeId, PrintKind kind, UUID documentId) {
     user.require(StockService.STOCK_KEEPERS);
     user.requireAnyRight(Right.STOCK_IN, Right.STOCK_OUT);
     stores.requireAccess(user, storeId);

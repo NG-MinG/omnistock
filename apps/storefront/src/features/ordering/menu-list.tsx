@@ -1,36 +1,31 @@
 import { searchKey } from '@omnistock/shared/format'
-import { CalendarClock, Clock, Info, Plus, Search, SearchX } from 'lucide-react'
+import { CalendarClock, Clock, Plus, Search, SearchX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { GuestItem, GuestMenu } from '@/api/generated/api'
 import { Photo } from '@/components/photo'
 import { Price } from '@/components/price'
 import { Stepper } from '@/components/stepper'
 import { MAX_QUANTITY } from './limits'
-import type { TableItem, TableMenu } from './table-menu'
-import { nounOf } from './words'
 
 type Props = {
-  menu: TableMenu
-  /** Số phần đã chọn của từng món. */
+  menu: GuestMenu
+  /** Số phần đã chọn của từng mặt hàng. */
   picked: Map<string, number>
-  /** Khoản sẽ cộng thêm ngoài tiền món, ví dụ "phí dịch vụ 5%". */
-  extras: string
-  /** Mở trang chi tiết của món. */
-  onOpen: (item: TableItem) => void
+  /** Mở trang chi tiết của mặt hàng. */
+  onOpen: (item: GuestItem) => void
   /** Thêm hoặc bớt một phần ngay trên thẻ. */
-  /** Trống: quán không nhận gọi món từ điện thoại, khách chỉ xem. */
-  onCount: ((item: TableItem, count: number) => void) | undefined
+  onCount: (item: GuestItem, count: number) => void
 }
 
-export function MenuList({ menu, picked, extras, onOpen, onCount }: Props) {
+export function MenuList({ menu, picked, onOpen, onCount }: Props) {
   const [find, setFind] = useState('')
-  const noun = nounOf(menu)
   const key = searchKey(find)
   const said = new Set<string>()
   const categories = menu.categories
     .map((c) => ({ ...c, items: c.items.filter((i) => searchKey(i.name).includes(key)) }))
     .filter((c) => c.items.length > 0)
     .map((c) => {
-      // Mỗi lịch giá nói một lần, ở nhóm đầu tiên có món theo lịch đó.
+      // Mỗi lịch giá nói một lần, ở nhóm đầu tiên có mặt hàng theo lịch đó.
       const schedules = [...new Set(c.items.flatMap((i) => i.schedule ?? []))].filter(
         (name) => !said.has(name),
       )
@@ -40,7 +35,7 @@ export function MenuList({ menu, picked, extras, onOpen, onCount }: Props) {
   const grouped = menu.categories.filter((c) => c.items.length > 0).length > 1
   return (
     <>
-      {/* Dính trên cùng, nên đang ở cuối thực đơn vẫn tìm được. Điện thoại: ô tìm thu thành nút, chạm vào thì mở hết hàng. */}
+      {/* Dính trên cùng, nên đang ở cuối danh sách hàng vẫn tìm được. Điện thoại: ô tìm thu thành nút, chạm vào thì mở hết hàng. */}
       <div className="group/tools -mx-4 -mt-3 sticky top-0 z-10 flex gap-2 bg-background px-4 py-2">
         <div
           className={`relative shrink-0 ${grouped && !find ? 'shut w-11 focus-within:w-full md:w-44 md:focus-within:w-44' : 'w-full'}`}
@@ -51,25 +46,19 @@ export function MenuList({ menu, picked, extras, onOpen, onCount }: Props) {
           />
           <input
             type="search"
-            aria-label={`Tìm ${noun}`}
-            placeholder={`Tìm ${noun}`}
+            aria-label="Tìm hàng"
+            placeholder="Tìm hàng"
             value={find}
             onChange={(e) => setFind(e.target.value)}
             className="min-h-11 w-full rounded-lg border border-input bg-card pr-3 pl-10 max-md:[.shut_&]:not-focus:pr-0"
           />
         </div>
-        {!find && grouped && <CategoryBar categories={categories} noun={noun} />}
+        {!find && grouped && <CategoryBar categories={categories} />}
       </div>
-      {extras && (
-        <p className="flex items-start gap-1.5 text-muted-foreground text-xs">
-          <Info aria-hidden className="mt-px size-4 shrink-0" />
-          <span>Giá chưa gồm {extras}.</span>
-        </p>
-      )}
       {categories.length === 0 && (
         <div className="grid justify-items-center gap-3 py-14 text-muted-foreground">
           <SearchX aria-hidden className="size-9 text-primary" strokeWidth={1.5} />
-          <p>{find ? `Không có ${noun} nào khớp.` : `Chưa có ${noun} nào đang bán.`}</p>
+          <p>{find ? 'Không có hàng nào khớp.' : 'Chưa có hàng nào đang bán.'}</p>
         </div>
       )}
       {categories.map((c) => {
@@ -85,10 +74,7 @@ export function MenuList({ menu, picked, extras, onOpen, onCount }: Props) {
             <div className="flex items-center gap-3 pb-2.5">
               <h2 className="display flex min-w-0 flex-wrap items-center gap-x-3 text-lg">
                 {c.name}
-                {c.locked && (
-                  <span className="font-normal text-muted-foreground text-sm">{c.locked}</span>
-                )}
-                {c.hours && !c.locked && (
+                {c.hours && (
                   <span
                     className={`flex items-center gap-1.5 font-normal text-sm ${c.serving ? 'text-muted-foreground' : 'text-warn-ink'}`}
                   >
@@ -115,10 +101,10 @@ export function MenuList({ menu, picked, extras, onOpen, onCount }: Props) {
                   item={item}
                   tenantId={menu.tenantId}
                   card={pictured}
-                  serving={c.serving || !!c.locked}
+                  serving={c.serving}
                   quantity={picked.get(item.id) ?? 0}
                   onOpen={() => onOpen(item)}
-                  onCount={c.locked ? undefined : onCount && ((count) => onCount(item, count))}
+                  onCount={(count) => onCount(item, count)}
                 />
               ))}
             </ul>
@@ -130,17 +116,17 @@ export function MenuList({ menu, picked, extras, onOpen, onCount }: Props) {
 }
 
 type DishProps = {
-  item: TableItem
+  item: GuestItem
   tenantId: string
   /** Thẻ có ảnh lớn; không thì một hàng gọn. */
   card: boolean
   serving: boolean
   quantity: number
   onOpen: () => void
-  onCount: ((count: number) => void) | undefined
+  onCount: (count: number) => void
 }
 
-/** Chạm vào món để xem kỹ, chạm dấu cộng để thêm ngay. */
+/** Chạm vào mặt hàng để xem kỹ, chạm dấu cộng để thêm ngay. */
 function Dish({ item, tenantId, card, serving, quantity, onOpen, onCount }: DishProps) {
   const off = item.soldOut || !serving
   const about = item.parts.join(', ') || item.description
@@ -168,10 +154,10 @@ function Dish({ item, tenantId, card, serving, quantity, onOpen, onCount }: Dish
         <p
           className={`font-medium tabular-nums ${card ? 'mt-auto pt-1' : 'pt-0.5'} ${off ? '' : 'text-primary'}`}
         >
-          {item.soldOut ? item.goods ? 'Hết hàng' : 'Hết món' : <Price item={item} />}
+          {item.soldOut ? 'Hết hàng' : <Price item={item} />}
         </p>
       </div>
-      {!off && onCount && (
+      {!off && (
         <div className={card ? 'absolute top-0 right-0 z-1 aspect-[4/3] w-full' : 'relative z-1'}>
           <div className={card ? 'absolute right-2 bottom-2' : ''}>
             {quantity > 0 ? (
@@ -200,9 +186,8 @@ function Dish({ item, tenantId, card, serving, quantity, onOpen, onCount }: Dish
   )
 }
 
-/** Hàng nhóm món dính trên cùng; tự cuộn tới nhóm khách đang xem. */
-function CategoryBar(props: { categories: { id: string; name: string }[]; noun: string }) {
-  const { categories, noun } = props
+/** Hàng nhóm mặt hàng dính trên cùng; tự cuộn tới nhóm khách đang xem. */
+function CategoryBar({ categories }: { categories: { id: string; name: string }[] }) {
   const current = useCurrent(categories.map((c) => c.id).join())
   const strip = useRef<HTMLFieldSetElement>(null)
   useEffect(() => {
@@ -212,7 +197,7 @@ function CategoryBar(props: { categories: { id: string; name: string }[]; noun: 
   return (
     <fieldset
       ref={strip}
-      aria-label={`Nhóm ${noun}`}
+      aria-label="Nhóm hàng"
       className="relative -my-1 -mr-4 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 pr-4 pl-1 [scrollbar-width:none] max-md:group-has-[input:focus]/tools:hidden"
     >
       {categories.map((c) => (
@@ -230,7 +215,7 @@ function CategoryBar(props: { categories: { id: string; name: string }[]; noun: 
   )
 }
 
-/** Nhóm đang nằm ngay dưới thanh lọc, để khách biết mình đang ở đâu trong thực đơn dài. */
+/** Nhóm đang nằm ngay dưới thanh lọc, để khách biết mình đang ở đâu trong danh sách hàng dài. */
 function useCurrent(ids: string) {
   const [current, setCurrent] = useState<string>()
   useEffect(() => {

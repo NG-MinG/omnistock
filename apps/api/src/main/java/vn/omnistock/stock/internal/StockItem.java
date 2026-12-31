@@ -12,7 +12,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Nguyên liệu hoặc hàng để trong kho. Đơn vị cố định vì mọi số trong sổ tính theo nó. */
+/** Vật tư hoặc hàng để trong kho. Đơn vị cố định vì mọi số trong sổ tính theo nó. */
 @Entity
 @DynamicUpdate
 @Getter(AccessLevel.PACKAGE)
@@ -57,7 +57,7 @@ class StockItem extends VersionedEntity {
     updatedAt = Instant.now();
   }
 
-  /** Hàng hóa trên thực đơn đổi tên, đổi ảnh thì mục kho của nó đổi theo. */
+  /** Hàng hóa trên danh sách hàng đổi tên, đổi ảnh thì mục kho của nó đổi theo. */
   void follow(String newName, @Nullable UUID newPhotoId) {
     if (!name.equals(newName) || !Objects.equals(photoId, newPhotoId)) {
       name = newName;

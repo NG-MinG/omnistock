@@ -163,7 +163,6 @@ class RiskAlertService {
         aboutOrder ? labels.get(a.subjectId()) : null,
         item == null ? null : new RiskAlertView.StockItem(item.name(), item.unit()),
         a.rule().aboutCustomer() ? guests.get(a.subjectId()) : null,
-        a.problem() == null ? null : new RiskAlertView.GuestReport(a.problem(), a.asked()),
         a.named() ? a.people().stream().map(p -> names.getOrDefault(p, "")).toList() : List.of(),
         a.amount(),
         a.hits(),

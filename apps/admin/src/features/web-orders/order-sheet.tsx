@@ -1,4 +1,4 @@
-import { Bike, Clock, MapPin, NotebookPen, Phone, Printer, Store, Truck } from 'lucide-react'
+import { Bike, Clock, Copy, MapPin, NotebookPen, Phone, Printer, Store, Truck } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import {
   putWebOrderDelivered,
@@ -6,15 +6,19 @@ import {
   type StoreView,
   type WebOrderView,
 } from '@/api/generated/api'
+import { ChannelMark } from '@/components/channel-mark'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { toast } from '@/components/ui/toast'
 import { deliverySlip } from '@/features/printing/order-slips'
 import { usePrinting } from '@/features/printing/printing'
 import { handlesCash } from '@/features/selling/labels'
+import { channelOf } from '@/lib/channels'
 import { formatDateTime, formatKm, formatTime, formatVnd } from '@/lib/format'
 import { useAction } from '@/lib/use-action'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
+import { isChanged, orderMessage, wantedText } from './message'
 import { deliveredText, RejectDialog } from './order-actions'
 import { carrierOf, ENDED, guestOf, STAGES, stageOf } from './stage'
 
@@ -24,7 +28,7 @@ type Props = {
   onClose: () => void
   onDispatch: () => void
   onReturn: () => void
-  /** Mở đơn bán: thu tiền, thêm, hủy món. */
+  /** Mở đơn bán: thu tiền, thêm, hủy mặt hàng. */
   onOrder: () => void
   accept: () => Promise<unknown>
 }
@@ -81,7 +85,6 @@ export function OrderSheet(props: Props) {
         )}
       </>
     ),
-    MAKING: second('Mở đơn bán', onOrder),
     READY: (
       <>
         {second('Mở đơn bán', onOrder)}
@@ -112,23 +115,41 @@ export function OrderSheet(props: Props) {
         <div className="grid flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-5">
           <OrderFacts order={o} />
           <OrderLines order={o} />
-          {o.delivery && (stage === 'MAKING' || stage === 'READY' || stage === 'OUT') && desk && (
-            <Button
-              variant="secondary"
-              className="justify-self-start"
-              disabled={printing.busy}
-              onClick={() =>
-                void printing.print({
-                  store,
-                  kind: 'DELIVERY',
-                  documentId: o.id,
-                  body: () => deliverySlip(tenant, store, o.id),
-                })
-              }
-            >
-              <Printer aria-hidden />
-              In phiếu giao
-            </Button>
+          {desk && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                onClick={async () => {
+                  const text = orderMessage(o, store.name)
+                  try {
+                    await navigator.clipboard.writeText(text)
+                    toast.add({ type: 'success', title: 'Đã chép tin nhắn, dán vào khung chat' })
+                  } catch {
+                    toast.add({ type: 'error', title: 'Chưa chép được', description: text })
+                  }
+                }}
+              >
+                <Copy aria-hidden />
+                Chép tin nhắn
+              </Button>
+              {o.delivery && (stage === 'READY' || stage === 'OUT') && (
+                <Button
+                  variant="secondary"
+                  disabled={printing.busy}
+                  onClick={() =>
+                    void printing.print({
+                      store,
+                      kind: 'DELIVERY',
+                      documentId: o.id,
+                      body: () => deliverySlip(tenant, store, o.id),
+                    })
+                  }
+                >
+                  <Printer aria-hidden />
+                  In phiếu giao
+                </Button>
+              )}
+            </div>
           )}
         </div>
         {actions[stage] && (
@@ -144,8 +165,16 @@ export function OrderSheet(props: Props) {
 /** Gọi ai, tới đâu, lúc nào. Ghi chú của khách không cắt. */
 export function OrderFacts({ order: o }: { order: WebOrderView }) {
   const callable = /^\d+$/.test(o.phone)
+  const from = channelOf(o.channel)
   return (
     <dl className="grid gap-3 text-sm">
+      <div className="flex items-center gap-3">
+        <dt>
+          <ChannelMark {...from} small />
+          <span className="sr-only">Nguồn</span>
+        </dt>
+        <dd>{o.typed ? `${from.label}, nhân viên nhập` : from.label}</dd>
+      </div>
       <Fact icon={Phone} label="Điện thoại">
         {callable ? (
           <a href={`tel:${o.phone}`} className="font-medium text-primary tabular-nums">
@@ -212,8 +241,8 @@ function Fact(props: { icon: typeof Clock; label: string; children: ReactNode })
 }
 
 export function OrderLines({ order: o }: { order: WebOrderView }) {
-  // Quán đã bớt món thì số phải thu khác số khách đặt; nói rõ để người giao thu đúng.
-  const changed = o.due != null && o.due > 0 && o.due !== o.total
+  // Cửa hàng đã bớt mặt hàng thì số phải thu khác số khách đặt; nói rõ để người giao thu đúng.
+  const changed = isChanged(o)
   return (
     <div>
       <ul className="divide-y border-y">
@@ -223,8 +252,7 @@ export function OrderLines({ order: o }: { order: WebOrderView }) {
             className="flex justify-between gap-3 py-2.5"
           >
             <span className="min-w-0">
-              <span className="font-medium tabular-nums">{l.quantity} × </span>
-              {l.name}
+              {wantedText(l)}
               {l.options.length > 0 && (
                 <span className="block text-muted-foreground text-sm">{l.options.join(', ')}</span>
               )}

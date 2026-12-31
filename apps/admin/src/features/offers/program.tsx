@@ -22,7 +22,6 @@ import { Section } from '@/components/section'
 import { StatusPill, type Tone } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
 import { formatDay, formatDigits, formatVnd } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { exampleText, factorText, percentText } from './formula'
 import { placesText } from './labels'
 import type { Part } from './program-editor'
@@ -50,7 +49,7 @@ export function Program({ program: p, started, setUp, stores, menu, onEdit }: Pr
     return (
       <EmptyState
         icon={Coins}
-        title={say('Quán chưa bật tích điểm.')}
+        title="Cửa hàng chưa bật tích điểm."
         detail="Khách mua thì được điểm, lần sau trừ vào bill."
         action={setUp}
       />
@@ -94,14 +93,14 @@ export function Program({ program: p, started, setUp, stores, menu, onEdit }: Pr
         </ul>
       </Section>
       <Section
-        title={say('Mức riêng theo món')}
+        title="Mức riêng theo hàng"
         {...(p.rates.length > 0 && { count: p.rates.length })}
-        action={edit('rates', say('mức riêng theo món'), p.rates.length > 0 ? 'Sửa' : 'Thêm')}
+        action={edit('rates', 'mức riêng theo hàng', p.rates.length > 0 ? 'Sửa' : 'Thêm')}
       >
         {p.rates.length === 0 ? (
-          <Nothing>{say('Mọi món tích theo hạng của khách.')}</Nothing>
+          <Nothing>Mọi mặt hàng tích theo hạng của khách.</Nothing>
         ) : (
-          <Paged rows={p.rates} label={say('mức riêng')} inset>
+          <Paged rows={p.rates} label="mức riêng" inset>
             {(rows) => (
               <ul aria-label="Các mức riêng" className="divide-y">
                 {rows.map((r) => (
@@ -150,16 +149,14 @@ export function Program({ program: p, started, setUp, stores, menu, onEdit }: Pr
       </Section>
       <Section title="Giới hạn" action={edit('limits', 'giới hạn')}>
         <dl className="grid max-w-2xl divide-y">
-          <Limit label={say('Bill bắt đầu tích')}>
+          <Limit label="Bill bắt đầu tích">
             {p.limits.minBill > 0 ? `Từ ${formatVnd(p.limits.minBill)}` : 'Bill nào cũng tích'}
           </Limit>
           <Limit label="Mỗi bill nhiều nhất">
             {p.limits.maxPoints ? `${formatDigits(p.limits.maxPoints)} điểm` : 'Không có trần'}
           </Limit>
           <Limit label="Mỗi lần dùng ít nhất">{formatDigits(p.limits.minUse)} điểm</Limit>
-          <Limit label="Điểm trả được nhiều nhất">
-            {say(`${p.limits.maxUsePercent}% tiền món`)}
-          </Limit>
+          <Limit label="Điểm trả được nhiều nhất">{`${p.limits.maxUsePercent}% tiền hàng`}</Limit>
         </dl>
       </Section>
     </>

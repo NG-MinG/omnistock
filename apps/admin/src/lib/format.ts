@@ -17,7 +17,7 @@ const WEEKDAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'U
 /** "2026-12-23" -> "Thứ Tư" */
 export const weekday = (day: string) => WEEKDAY.format(Date.parse(day))
 
-/** Giờ chốt ngày của quán đang mở, đặt cùng lúc với `speakAs`. Ngoài quán thì theo mặc định. */
+/** Giờ chốt ngày của cửa hàng đang mở, đặt cùng lúc với `speakAs`. Ngoài cửa hàng thì theo mặc định. */
 let dayClosesAt = 4
 export const closeDaysAt = (hour: number) => {
   dayClosesAt = hour

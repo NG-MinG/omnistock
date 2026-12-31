@@ -67,7 +67,7 @@ class ShopProfileIT extends ShopIT {
   @Test
   void everyoneInTheShopSeesTheLogoAndResendingChangesNothing() throws Exception {
     var photo = photoOf(shop.id());
-    var waiter = member("WAITER", shop.store1());
+    var waiter = member("SELLER", shop.store1());
 
     ok(put("/api/v1/logo"), shop.owner(), logo(photo));
     ok(put("/api/v1/logo"), shop.owner(), logo(photo));
@@ -94,7 +94,7 @@ class ShopProfileIT extends ShopIT {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"MANAGER", "CASHIER", "WAITER", "KITCHEN", "WAREHOUSE"})
+  @ValueSource(strings = {"MANAGER", "CASHIER", "SELLER", "WAREHOUSE"})
   void onlyTheOwnerChangesTheProfile(String role) throws Exception {
     var person = member(role, shop.store1(), shop.store2());
     assertThat(call(put("/api/v1/logo"), person, logo(null)).getStatus()).isEqualTo(403);

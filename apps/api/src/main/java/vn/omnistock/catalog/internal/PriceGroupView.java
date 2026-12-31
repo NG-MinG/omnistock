@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Một nhóm giá (docs/specs/CAT-11). {@code percent}: bớt chung so với giá thường. {@code prices}:
- * món có giá riêng, không theo phần trăm.
+ * mặt hàng có giá riêng, không theo phần trăm.
  */
 record PriceGroupView(
     UUID id,
@@ -27,7 +27,7 @@ record PriceGroupView(
 
   record GroupPrice(@NotNull UUID itemId, @NotNull @Min(0) @Max(Menu.MAX_PRICE) Long price) {}
 
-  @AssertTrue(message = "mỗi món chỉ có một giá trong nhóm")
+  @AssertTrue(message = "mỗi mặt hàng chỉ có một giá trong nhóm")
   boolean isEachItemOnce() {
     return prices == null
         || prices.stream().map(p -> p == null ? null : p.itemId()).distinct().count()

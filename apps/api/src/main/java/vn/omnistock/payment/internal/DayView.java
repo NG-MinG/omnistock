@@ -13,13 +13,10 @@ record DayView(LocalDate date, SalesView sales, long pendingApprovals, List<Shif
       long openOrders,
       long sales,
       long discounted,
-      long serviceFees,
       long surcharges,
-      long timeCharges,
       long refunded,
       long cancelledItems,
       long cancelledAmount,
-      long wastedAmount,
       long refusedCancels,
       List<HourView> hours) {}
 

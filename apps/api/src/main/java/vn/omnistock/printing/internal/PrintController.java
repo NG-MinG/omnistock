@@ -30,11 +30,7 @@ class PrintController {
   private final PrintService prints;
   private final PrintTemplateService templates;
 
-  /** {@code part}: khu bếp, chỉ với phiếu bếp. */
-  record PrintRequest(
-      @NotNull PrintKind kind,
-      @NotNull UUID documentId,
-      @Size(min = 1, max = 100) @Nullable String part) {}
+  record PrintRequest(@NotNull PrintKind kind, @NotNull UUID documentId) {}
 
   /** {@code layout}: thiếu thì giữ bố cục đang có; có thì {@code hidden} tính theo bố cục. */
   record PrintTemplateRequest(
@@ -50,7 +46,7 @@ class PrintController {
       @PathVariable UUID storeId,
       @PathVariable UUID id,
       @Valid @RequestBody PrintRequest body) {
-    return prints.print(user, storeId, id, body.kind(), body.documentId(), body.part());
+    return prints.print(user, storeId, id, body.kind(), body.documentId());
   }
 
   @GetMapping("/prints")

@@ -18,13 +18,12 @@ import { formatDay, formatVnd } from '@/lib/format'
 import { formatQuantity } from '@/lib/quantity'
 import { sameKey } from '@/lib/table'
 import { useSaving } from '@/lib/use-saving'
-import { say } from '@/lib/wording'
 import { type Opening, type Plan, planOf, SAMPLE } from './import'
 
 /** Máy chủ nhận tối đa ngần này dòng một phiếu. */
 const MAX_LINES = 200
 
-/** Dán bảng, xem trước, tạo nguyên liệu còn thiếu rồi ghi tồn bằng phiếu nhập như phiếu lập tay. */
+/** Dán bảng, xem trước, tạo vật tư còn thiếu rồi ghi tồn bằng phiếu nhập như phiếu lập tay. */
 export function StockImportSheet(props: {
   store: StoreView
   items: StockLevelView[]
@@ -120,7 +119,7 @@ export function StockImportSheet(props: {
       setStarted(true)
     }
     await add(plan.items)
-    toast.add({ type: 'success', title: say(`Đã ghi ${plan.items.length} nguyên liệu`) })
+    toast.add({ type: 'success', title: `Đã ghi ${plan.items.length} vật tư` })
     onClose()
   })
 
@@ -135,7 +134,7 @@ export function StockImportSheet(props: {
           : saving && started
             ? `Đã xong ${done}/${count}`
             : count > 0
-              ? say(`${started ? 'Ghi tiếp' : 'Ghi'} ${count} nguyên liệu`)
+              ? `${started ? 'Ghi tiếp' : 'Ghi'} ${count} vật tư`
               : 'Đóng'
       }
       dirty={!!text && (!plan || count > 0)}
@@ -149,7 +148,7 @@ export function StockImportSheet(props: {
       ) : (
         <TableSource
           hint="Cột: Tên, Đơn vị, Tồn. Thêm Nhắc khi còn dưới, Giá vốn, Hạn dùng nếu có."
-          placeholder={'Thịt bò\tkg\t12,5\t2\t250.000\nBia lon\tlon\t240'}
+          placeholder={'Hạt điều\tkg\t12,5\t2\t250.000\nBia lon\tlon\t240'}
           sample={{ name: 'ton-dau-ky-mau.csv', rows: SAMPLE }}
           text={text}
           onText={setText}

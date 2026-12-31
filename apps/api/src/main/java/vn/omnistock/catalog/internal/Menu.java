@@ -100,28 +100,18 @@ record Menu(
     }
   }
 
-  /** {@code ticketOnly}: chỉ gọi được ở bàn có vé buffet kèm nhóm này; trống là không. */
   record CategoryView(
       UUID id,
       @NotBlank @Size(max = 100) String name,
       @NotNull Integer position,
       @NotNull Boolean active,
       @Nullable @Valid Hours hours,
-      @Nullable @Size(max = 30) String station,
-      @Nullable Boolean ticketOnly,
       @Nullable Integer version)
       implements Editable.View<CategoryView> {
     @Override
     public CategoryView normalized(UUID id, @Nullable Integer version) {
       return new CategoryView(
-          id,
-          name.strip(),
-          position,
-          active,
-          hours == null ? null : hours.normalized(),
-          station == null || station.isBlank() ? null : station.strip(),
-          Boolean.TRUE.equals(ticketOnly),
-          version);
+          id, name.strip(), position, active, hours == null ? null : hours.normalized(), version);
     }
   }
 
@@ -180,9 +170,9 @@ record Menu(
       @NotNull @Min(2) @Max(99_999) Integer from, @NotNull @Min(0) @Max(MAX_PRICE) Long price) {}
 
   /**
-   * Phần riêng của hàng hóa, thứ bán nguyên món và không qua bếp. {@code service}: dịch vụ, không
-   * có tồn (docs/specs/CAT-9). {@code tiers} theo số lượng tăng dần. {@code warrantyMonths} trống
-   * là không ghi serial, 0 là ghi nhưng không bảo hành (docs/specs/INV-11).
+   * Phần riêng của hàng hóa. {@code service}: dịch vụ, không có tồn (docs/specs/CAT-9). {@code
+   * tiers} theo số lượng tăng dần. {@code warrantyMonths} trống là không ghi serial, 0 là ghi nhưng
+   * không bảo hành (docs/specs/INV-11).
    */
   record Goods(
       @NotBlank @Size(max = 20) String unit,
@@ -230,13 +220,12 @@ record Menu(
     }
   }
 
-  /** {@code quantity} phần của món {@code itemId} trong một combo. */
+  /** {@code quantity} phần của mặt hàng {@code itemId} trong một combo. */
   record Part(@NotNull UUID itemId, @NotNull @Min(1) @Max(20) Integer quantity) {}
 
   /**
-   * {@code productId}: biến thể của sản phẩm nào; chỉ để đọc. {@code goods} trống là món nấu.
-   * {@code parts} có thì đây là combo. {@code measure} có thì {@code price} là giá một kg, mét,
-   * lít.
+   * {@code productId}: biến thể của sản phẩm nào; chỉ để đọc. {@code goods} trống khi và chỉ khi là
+   * combo, tức {@code parts} có. {@code measure} có thì {@code price} là giá một kg, mét, lít.
    */
   record ItemView(
       UUID id,
@@ -258,7 +247,7 @@ record Menu(
       return parts != null && !parts.isEmpty();
     }
 
-    @AssertTrue(message = "combo cần ít nhất 2 phần, không trùng món và không phải hàng hóa")
+    @AssertTrue(message = "combo cần ít nhất 2 cái, không trùng hàng và không phải hàng hóa")
     boolean isPartsFitting() {
       if (parts == null || parts.isEmpty() || parts.contains(null)) {
         return true;
@@ -271,7 +260,12 @@ record Menu(
           && distinct(parts.stream().map(Part::itemId).toList());
     }
 
-    @AssertTrue(message = "món cân không có combo, thùng, giá sỉ, serial; đơn vị theo cách bán")
+    @AssertTrue(message = "phải có đơn vị bán, trừ combo")
+    boolean isSellable() {
+      return goods != null || combo();
+    }
+
+    @AssertTrue(message = "hàng cân không có combo, thùng, giá sỉ, serial; đơn vị theo cách bán")
     boolean isMeasureFitting() {
       return measure == null || (!combo() && (goods == null || goods.fits(measure)));
     }

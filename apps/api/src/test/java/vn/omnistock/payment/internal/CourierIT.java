@@ -67,14 +67,14 @@ class CourierIT extends ShopIT {
     assertThat(refusal(put("/api/v1/couriers/" + id), manager, named("Anh Năm", 9)))
         .isEqualTo("409 EDIT_CONFLICT");
 
-    var waiter = member("WAITER", shop.store2());
+    var waiter = member("SELLER", shop.store2());
     var seen = read("/api/v1/couriers", waiter);
     assertThat(JsonPath.<List<String>>read(seen, "$[*].name"))
         .containsExactlyInAnyOrder("Anh Tư", "Giao Chậm", "Giao Nhanh");
     assertThat(JsonPath.<List<String>>read(seen, "$[*].phone")).containsOnlyNulls();
     assertThat(JsonPath.<List<String>>read(read("/api/v1/couriers", cashier), "$[*].phone"))
         .containsOnly("0900000001");
-    for (var role : List.of("KITCHEN", "WAREHOUSE", "DRIVER")) {
+    for (var role : List.of("WAREHOUSE", "DRIVER")) {
       assertThat(status(get("/api/v1/couriers"), member(role, shop.store1()), null)).isEqualTo(403);
     }
     assertThat(
@@ -126,27 +126,11 @@ class CourierIT extends ShopIT {
   }
 
   @Test
-  void ordersAtATableAndOnMarketplacesAreNotShipped() throws Exception {
+  void ordersOnMarketplacesAreNotShipped() throws Exception {
     var market = UUID.randomUUID();
     ok(put(sale(market)), cashier, order("SHOPEE", "A123", 1));
     assertThat(
             refusal(put(byCourier(market, UUID.randomUUID())), cashier, pay(fast, null, 200_000)))
-        .isEqualTo("409 COURIER_NOT_ALLOWED");
-
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"T1\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    var session = UUID.randomUUID();
-    var opened =
-        ok(put(inStore("/sessions/" + session)), cashier, "{\"tableId\": \"" + table + "\"}");
-    var bill = JsonPath.<String>read(opened, "$.orderId");
-    assertThat(
-            refusal(
-                put(byCourier(UUID.fromString(bill), UUID.randomUUID())),
-                cashier,
-                pay(fast, null, 1)))
         .isEqualTo("409 COURIER_NOT_ALLOWED");
   }
 
@@ -263,7 +247,7 @@ class CourierIT extends ShopIT {
   void onlyManagersOfTheStoreSeeTheBook() throws Exception {
     shipped(fast, "VD1");
     var path = "/channel-accounts/" + fast;
-    for (var role : List.of("CASHIER", "WAITER", "KITCHEN", "WAREHOUSE", "DRIVER")) {
+    for (var role : List.of("CASHIER", "SELLER", "WAREHOUSE", "DRIVER")) {
       assertThat(status(get(inStore(path)), member(role, shop.store1()), null)).isEqualTo(403);
     }
     assertThat(status(get(inStore(path)), member("MANAGER", shop.store2()), null)).isEqualTo(404);

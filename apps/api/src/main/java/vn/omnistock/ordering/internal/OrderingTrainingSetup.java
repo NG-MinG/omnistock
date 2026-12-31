@@ -10,6 +10,6 @@ import vn.omnistock.tenancy.TrainingSetup;
 class OrderingTrainingSetup implements TrainingSetup {
   @Override
   public List<Table> tables() {
-    return List.of(Table.of("discount_policy"), Table.of("service_charge"));
+    return List.of(Table.of("discount_policy"));
   }
 }

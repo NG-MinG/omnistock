@@ -6,7 +6,7 @@ import { PlainBar } from '@/components/plain-page'
 import { buttonVariants } from '@/components/ui/button'
 import { ShopBrowser } from './shop-browser'
 
-/** Chỉ làm ở một quán thì vào thẳng; từ hai quán trở lên mới phải chọn. */
+/** Chỉ làm ở một cửa hàng thì vào thẳng; từ hai cửa hàng trở lên mới phải chọn. */
 export function TenantPicker() {
   const { account } = useRouteContext({ from: '__root__' })
   const tenants = useListMyTenants()

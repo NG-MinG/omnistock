@@ -213,20 +213,6 @@ class ReturnIT extends ShopIT {
   }
 
   @Test
-  void cookedFoodNeverGoesBackToTheShelf() throws Exception {
-    var pho = addItem("Phở", 50_000);
-    var order = UUID.randomUUID();
-    ok(put(inStore("/takeaways/" + order)), cashier, items(List.of(new Sold(pho, 1))));
-    pay(order, 50_000);
-    var line = lineIds(order).getFirst();
-    assertThat(refuse(order, back(line, 1, KEPT, 50_000))).isEqualTo("409 NOT_RETURNABLE");
-    ok(put(inStore("/takeaways/" + order + "/handed-over")), cashier, null);
-    assertThat(refuse(order, back(line, 1, GOOD, 50_000))).isEqualTo("409 NOT_RESTOCKABLE");
-    approve(giveBack(order, line, 1, KEPT));
-    assertThat(number(view(order), "$.refunded")).isEqualTo(50_000);
-  }
-
-  @Test
   void anExchangeOnlyMovesTheDifference() throws Exception {
     var order = sell(can, 5);
     var line = lineIds(order).getFirst();
@@ -289,10 +275,11 @@ class ReturnIT extends ShopIT {
   @Test
   void anExchangeThatCannotBeSoldLeavesNoTicket() throws Exception {
     var order = sell(can, 1);
-    var pho = addItem("Phở", 50_000);
+    var gone = addItem("Bánh", 50_000);
+    ok(put(inStore("/menu/items/" + gone + "/sold-out")), manager, "{\"soldOut\": true}");
     var line = lineIds(order).getFirst();
-    assertThat(refuse(order, back(line, 1, GOOD, 20_000, new Sold(pho, 1))))
-        .isEqualTo("409 NEEDS_KITCHEN");
+    assertThat(refuse(order, back(line, 1, GOOD, 20_000, new Sold(gone, 1))))
+        .isEqualTo("409 ITEMS_UNAVAILABLE");
     assertThat(rows("order_return")).isZero();
     assertThat(rows("sales_order")).isEqualTo(1);
   }
@@ -409,7 +396,7 @@ class ReturnIT extends ShopIT {
     var order = sell(can, 1);
     var line = lineIds(order).getFirst();
     var body = back(line, 1, GOOD, 20_000);
-    for (var role : List.of("WAITER", "KITCHEN", "WAREHOUSE")) {
+    for (var role : List.of("SELLER", "WAREHOUSE")) {
       var person = member(role, shop.store1());
       assertThat(status(put(ticket(order)), person, body)).isEqualTo(403);
       assertThat(status(get(inStore("/orders/" + order + "/returns")), person, null))

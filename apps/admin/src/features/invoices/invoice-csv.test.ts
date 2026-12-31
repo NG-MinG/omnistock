@@ -6,7 +6,7 @@ import { invoiceRows } from './invoice-csv'
 const request: InvoiceView = {
   id: '1',
   orderId: '2',
-  orderTitle: 'Bàn 1',
+  orderTitle: 'Đơn 1',
   orderNumber: 12,
   day: '2026-12-29',
   status: 'RECORDED',

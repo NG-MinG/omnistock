@@ -21,7 +21,6 @@ import type {
   StockDocumentRequestReason,
   StockDocumentViewKind,
 } from '@/api/generated/api'
-import { say } from '@/lib/wording'
 
 export const DOCUMENT_KIND: Record<StockDocumentViewKind, string> = {
   ISSUE: 'Xuất kho',
@@ -73,9 +72,7 @@ export const ENTRY_ICON: Record<StockCardEntryKind, LucideIcon> = {
 }
 export const ENTRY_KIND: Record<StockCardEntryKind, string> = {
   SOLD: 'Bán',
-  get SALE_CANCELLED() {
-    return say('Hủy món')
-  },
+  SALE_CANCELLED: 'Hủy hàng',
   SALE_RETURNED: 'Khách trả lại',
   WRITTEN_OFF: 'Hủy, hỏng, mất',
   USED: 'Dùng nội bộ',

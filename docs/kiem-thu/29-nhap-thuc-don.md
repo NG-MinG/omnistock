@@ -1,6 +1,6 @@
 # Phần 29: Nhập thực đơn từ Excel
 
-**Ngày thử:** 24/12/2026, máy dev, trình duyệt và PostgreSQL thật · **Đặc tả:** [CAT-7](../specs/CAT-7-nhap-thuc-don-tu-file.md) · **Cách dùng:** [hướng dẫn 2, mục 7](../huong-dan/2-thuc-don.md#7-nhập-cả-thực-đơn-từ-excel) · **Kết luận: đạt, chưa có người đọc lại, chưa thử bảng thật của quán**
+**Ngày thử:** 24/12/2026, máy dev, trình duyệt và PostgreSQL thật · **Đặc tả:** [CAT-7](../specs/CAT-7-nhap-thuc-don-tu-file.md) · **Cách dùng:** [hướng dẫn 2, mục 7](../huong-dan/2-hang-hoa.md#7-nhập-cả-thực-đơn-từ-excel) · **Kết luận: đạt, chưa có người đọc lại, chưa thử bảng thật của quán**
 
 ## Quy trình đã thử
 Dán bảng hoặc chọn tệp CSV → xem trước số món mới, trùng, lỗi → thêm → mất mạng giữa chừng, bấm lại → tải lại trang, nhập lại đúng bảng đó.

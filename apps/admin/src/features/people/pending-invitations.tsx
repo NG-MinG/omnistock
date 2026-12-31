@@ -19,7 +19,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { errorText } from '@/lib/form'
 import { formatDateTime } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { InvitationDialog } from './owner-invitation'
 
 type Props = {
@@ -81,7 +80,7 @@ function InvitationSheet(props: {
   const [issued, setIssued] = useState<Issued>()
   const places =
     i.role === 'OWNER'
-      ? say('Mọi cửa hàng')
+      ? 'Mọi chi nhánh'
       : props.stores
           .filter((s) => i.storeIds.includes(s.id))
           .map((s) => s.name)
@@ -130,8 +129,8 @@ function InvitationSheet(props: {
           facts={[
             { icon: Mail, label: 'Email', value: i.email },
             { icon: IdCard, label: 'Vai trò', value: props.role },
-            { icon: Store, label: say('Cửa hàng'), value: places },
-            { icon: UserRound, label: 'Người mời', value: i.invitedBy ?? say('Ngoài quán') },
+            { icon: Store, label: 'Chi nhánh', value: places },
+            { icon: UserRound, label: 'Người mời', value: i.invitedBy ?? 'Ngoài cửa hàng' },
             {
               icon: CalendarClock,
               label: i.expired ? 'Đã hết hạn lúc' : 'Dùng được tới',

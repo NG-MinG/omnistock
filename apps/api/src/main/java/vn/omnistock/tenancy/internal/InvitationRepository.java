@@ -23,7 +23,8 @@ interface InvitationRepository extends JpaRepository<Invitation, UUID> {
   void revokePending(String email, Instant now);
 
   /**
-   * Quán chưa có chủ thì chỉ một người được mời làm chủ: email gõ sai lần trước phải hết hiệu lực.
+   * Cửa hàng chưa có chủ thì chỉ một người được mời làm chủ: email gõ sai lần trước phải hết hiệu
+   * lực.
    */
   @Modifying
   @Query(

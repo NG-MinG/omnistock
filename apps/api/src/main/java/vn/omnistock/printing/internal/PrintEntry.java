@@ -6,7 +6,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.Objects;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -33,7 +32,6 @@ class PrintEntry extends TenantEntity {
 
   private UUID documentId;
   private @Nullable UUID orderId;
-  private @Nullable String part;
   private int number;
   private UUID printedBy;
   private Instant printedAt;
@@ -44,7 +42,6 @@ class PrintEntry extends TenantEntity {
       PrintKind kind,
       UUID documentId,
       @Nullable UUID orderId,
-      @Nullable String part,
       int number,
       UUID printedBy) {
     this.id = id;
@@ -52,18 +49,15 @@ class PrintEntry extends TenantEntity {
     this.kind = kind;
     this.documentId = documentId;
     this.orderId = orderId;
-    this.part = part;
     this.number = number;
     this.printedBy = printedBy;
     printedAt = Instant.now();
   }
 
-  boolean sameAs(
-      UUID store, PrintKind wanted, UUID document, @Nullable String wantedPart, UUID by) {
+  boolean sameAs(UUID store, PrintKind wanted, UUID document, UUID by) {
     return storeId.equals(store)
         && kind == wanted
         && documentId.equals(document)
-        && Objects.equals(part, wantedPart)
         && printedBy.equals(by);
   }
 }

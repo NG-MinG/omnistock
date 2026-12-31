@@ -2,7 +2,7 @@
 
 **Kết luận: đạt.** 27/27 bước nghiệm thu đúng. Chưa thử với kho ảnh của nhà cung cấp thật và ảnh chụp từ điện thoại của quán.
 
-Đặc tả: [CAT-4](../specs/CAT-4-anh-mon-nguyen-lieu.md) · Kịch bản: `infra/local/acceptance/10-anh.ts` · Cách dùng: [thực đơn](../huong-dan/2-thuc-don.md), [kho](../huong-dan/7-kho.md)
+Đặc tả: [CAT-4](../specs/CAT-4-anh-mon-nguyen-lieu.md) · Kịch bản: `infra/local/acceptance/10-anh.ts` · Cách dùng: [thực đơn](../huong-dan/2-hang-hoa.md), [kho](../huong-dan/7-kho.md)
 
 ## Đã kiểm
 

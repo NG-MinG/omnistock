@@ -27,9 +27,6 @@ class MenuTrainingSetup implements TrainingSetup {
         Table.of("channel_item"),
         Table.of("price_schedule"),
         Table.of("price_schedule_category"),
-        Table.of("buffet_plan"),
-        Table.of("buffet_plan_category"),
-        Table.of("buffet_ticket"),
         Table.of("price_group"),
         Table.of("price_group_item"));
   }

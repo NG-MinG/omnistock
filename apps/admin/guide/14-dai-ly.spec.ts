@@ -5,7 +5,7 @@ import { shot } from './shots'
 const OWNER = 'chu.quan@omnistock.localhost'
 type Code = { code: string }
 
-/** Đưa quán tới bước thứ mấy: 0 chưa có chủ, 1 có chủ, 2 có món, 3 mở ca, 4 bán được. */
+/** Đưa cửa hàng tới bước thứ mấy: 0 chưa có chủ, 1 có chủ, 2 có hàng, 3 mở ca, 4 bán được. */
 async function shopAt(agency: string, name: string, step: number) {
   const id = randomUUID()
   const { code } = await call<Code>('chu.quan', 'PUT', `/partner/shops/${id}`, agency, {
@@ -21,14 +21,15 @@ async function shopAt(agency: string, name: string, step: number) {
   await call('chu.quan', 'POST', '/invitations/accept', undefined, { code })
   if (step < 2) return
   const [category, item, drawer, order] = [1, 2, 3, 4].map(() => randomUUID())
-  await api('PUT', `/menu/categories/${category}`, { name: 'Món chính', position: 0, active: true })
+  await api('PUT', `/menu/categories/${category}`, { name: 'Gia dụng', position: 0, active: true })
   await api('PUT', `/menu/items/${item}`, {
     categoryId: category,
-    name: 'Phở bò',
+    name: 'Nước rửa chén',
     price: 50_000,
     position: 0,
     active: true,
     optionGroupIds: [],
+    goods: { unit: 'chai', barcodes: [] },
   })
   if (step < 3) return
   const [store] = await api<{ id: string }[]>('GET', '/stores')
@@ -46,7 +47,7 @@ async function shopAt(agency: string, name: string, step: number) {
   await api('PUT', `${at}/takeaways/${order}/handed-over`)
 }
 
-test('đại lý mở quán và theo dõi', async ({ page }) => {
+test('đại lý mở cửa hàng và theo dõi', async ({ page }) => {
   const agency = randomUUID()
   const { code } = await call<Code>('van.hanh', 'PUT', `/platform/partners/${agency}`, undefined, {
     name: 'Đại lý Sao Mai',
@@ -54,37 +55,36 @@ test('đại lý mở quán và theo dõi', async ({ page }) => {
     ownerEmail: OWNER,
   })
   await call('chu.quan', 'POST', '/invitations/accept', undefined, { code })
-  await shopAt(agency, 'Phở Thìn Bờ Hồ', 4)
-  await shopAt(agency, 'Trà sữa Mây', 3)
-  await shopAt(agency, 'Cơm tấm Cô Ba', 2)
-  await shopAt(agency, 'Bún chả Hương', 1)
-  await shopAt(agency, 'Quán Bà Lan', 0)
+  await shopAt(agency, 'Tạp hóa Bờ Hồ', 4)
+  await shopAt(agency, 'Mỹ phẩm Mây', 3)
+  await shopAt(agency, 'Phụ kiện Cô Ba', 2)
+  await shopAt(agency, 'Điện máy Hương', 1)
+  await shopAt(agency, 'Tạp hóa Bà Lan', 0)
 
   await signIn(page, 'chu.quan', `/shops/${agency}/managed-shops`)
   const open = page.getByRole('button', { name: 'Mở cửa hàng' })
-  const more = page.getByRole('button', { name: 'Việc với Quán Bà Lan' })
+  const more = page.getByRole('button', { name: 'Việc với Tạp hóa Bà Lan' })
   await expect(more).toBeVisible()
   await call('chu.quan', 'PUT', `/partner/templates/${randomUUID()}`, agency, {
     id: randomUUID(),
-    name: 'Quán ăn vỉa hè',
-    line: 'EATERY',
+    name: 'Tạp hóa khu phố',
+    line: 'GROCERY',
     active: true,
     content: {
       groups: [
         {
-          name: 'Món chính',
-          dishes: [
-            { name: 'Phở bò', price: 50_000 },
-            { name: 'Bún chả', price: 45_000 },
+          name: 'Gia dụng',
+          items: [
+            { name: 'Nước rửa chén', price: 50_000, unit: 'chai' },
+            { name: 'Khăn giấy hộp', price: 45_000, unit: 'hộp' },
           ],
         },
-        { name: 'Đồ uống', dishes: [{ name: 'Nước suối', price: 10_000, unit: 'chai' }] },
+        { name: 'Đồ uống', items: [{ name: 'Nước suối', price: 10_000, unit: 'chai' }] },
       ],
-      areas: [{ name: 'Tầng trệt', called: 'Bàn', count: 10 }],
       levels: [],
     },
   })
-  const first = page.getByRole('listitem').filter({ hasText: 'Phở Thìn' })
+  const first = page.getByRole('listitem').filter({ hasText: 'Tạp hóa Bờ Hồ' })
   await shot(page, '14-1-danh-sach', [
     open,
     page.getByLabel('Tìm cửa hàng'),
@@ -93,10 +93,10 @@ test('đại lý mở quán và theo dõi', async ({ page }) => {
   ])
 
   await open.click()
-  const template = page.getByRole('combobox', { name: 'Mẫu quán' })
+  const template = page.getByRole('combobox', { name: 'Mẫu cửa hàng' })
   await template.click()
-  await page.getByRole('option', { name: /Quán ăn vỉa hè/ }).click()
-  await page.getByLabel('Tên cửa hàng').fill('Ốc Đêm Vĩnh Khánh')
+  await page.getByRole('option', { name: /Tạp hóa khu phố/ }).click()
+  await page.getByLabel('Tên cửa hàng').fill('Tạp hóa Vĩnh Khánh')
   await page.getByLabel('Mã số thuế').fill(newTaxCode())
   await page.getByLabel('Email chủ cửa hàng').fill('chi.hanh@gmail.com')
   await page.getByLabel('Tên chi nhánh đầu tiên').fill('Quận 4')
@@ -127,7 +127,7 @@ test('đại lý mở quán và theo dõi', async ({ page }) => {
   ])
   await page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: 'Trà sữa Mây', exact: true }).click()
+  await page.getByRole('button', { name: 'Mỹ phẩm Mây', exact: true }).click()
   const sheet = page.getByRole('dialog')
   const note = sheet.getByLabel('Ghi chú mới')
   await note.fill('Đã gọi, thu ngân chưa biết đóng ca')
@@ -146,16 +146,15 @@ test('đại lý mở quán và theo dõi', async ({ page }) => {
 
   await page.setViewportSize(usual)
   await page.goto(`/shops/${agency}/shop-templates`)
-  await page.getByRole('button', { name: 'Quán ăn vỉa hè' }).click()
+  await page.getByRole('button', { name: 'Tạp hóa khu phố' }).click()
   const paste = page.getByRole('button', { name: 'Dán bảng' })
   await expect(paste).toBeVisible()
   await page.setViewportSize({ ...usual, height: 860 })
   await shot(page, '14-9-mau-quan', [
     page.getByRole('textbox', { name: 'Tên mẫu' }),
     paste,
-    page.getByLabel('Giá của Phở bò'),
-    page.getByRole('heading', { name: 'Bàn, phòng' }).locator('../..'),
-    page.getByRole('group', { name: 'Kiểu quán' }),
+    page.getByLabel('Giá của Nước rửa chén'),
+    page.getByRole('group', { name: 'Kiểu cửa hàng' }),
   ])
 })
 
@@ -173,7 +172,7 @@ test('vận hành mở đại lý', async ({ page }) => {
   ])
 })
 
-/** Quán của một đại lý: người đại lý là `van.hanh`, chủ quán là `chu.quan`. */
+/** Cửa hàng của một đại lý: người đại lý là `van.hanh`, chủ là `chu.quan`. */
 async function helpedShop() {
   const [agency, shop] = [randomUUID(), randomUUID()]
   const agent = await call<Code>('van.hanh', 'PUT', `/platform/partners/${agency}`, undefined, {
@@ -183,7 +182,7 @@ async function helpedShop() {
   })
   await call('van.hanh', 'POST', '/invitations/accept', undefined, { code: agent.code })
   const owner = await call<Code>('van.hanh', 'PUT', `/partner/shops/${shop}`, agency, {
-    name: 'Phở Thìn Bờ Hồ',
+    name: 'Tạp hóa Bờ Hồ',
     taxCode: newTaxCode(),
     ownerEmail: OWNER,
     storeName: 'Chi nhánh 1',
@@ -192,11 +191,11 @@ async function helpedShop() {
   const api = <T>(method: string, path: string, body?: unknown) =>
     call<T>('chu.quan', method, path, shop, body)
   const category = randomUUID()
-  await api('PUT', `/menu/categories/${category}`, { name: 'Món chính', position: 0, active: true })
+  await api('PUT', `/menu/categories/${category}`, { name: 'Gia dụng', position: 0, active: true })
   for (const [name, price] of [
-    ['Phở bò tái', 50_000],
-    ['Phở gà', 45_000],
-    ['Quẩy', 5_000],
+    ['Nước rửa chén', 50_000],
+    ['Khăn giấy hộp', 45_000],
+    ['Nước suối', 5_000],
   ] as const) {
     await api('PUT', `/menu/items/${randomUUID()}`, {
       categoryId: category,
@@ -205,6 +204,7 @@ async function helpedShop() {
       position: 0,
       active: true,
       optionGroupIds: [],
+      goods: { unit: 'cái', barcodes: [] },
     })
   }
   return { agency, shop, api }
@@ -215,7 +215,7 @@ const inDays = (days: number) =>
     timeZone: 'Asia/Ho_Chi_Minh',
   })
 
-test('chủ quán xem gói, cho đại lý vào xem', async ({ page, browser }) => {
+test('chủ cửa hàng xem gói, cho đại lý vào xem', async ({ page, browser }) => {
   const { agency, shop } = await helpedShop()
   await call('van.hanh', 'PUT', `/platform/tenants/${shop}/plan-terms/${randomUUID()}`, undefined, {
     planName: 'Gói năm, 3 cửa hàng',
@@ -231,7 +231,7 @@ test('chủ quán xem gói, cho đại lý vào xem', async ({ page, browser }) 
   await expect(paid).toBeVisible()
   await shot(page, '1-20-goi-ho-tro', [
     page.getByText(/^Gói Omnistock còn tới/),
-    page.getByText('1/3 cửa hàng').locator('..'),
+    page.getByText('1/3 chi nhánh').locator('..'),
     paid,
     allow,
   ])
@@ -244,14 +244,14 @@ test('chủ quán xem gói, cho đại lý vào xem', async ({ page, browser }) 
 
   const agent = await (await browser.newContext({ locale: 'vi-VN' })).newPage()
   await signIn(agent, 'van.hanh', `/shops/${agency}/managed-shops`)
-  const enter = agent.getByRole('button', { name: 'Vào xem Phở Thìn Bờ Hồ' })
+  const enter = agent.getByRole('button', { name: 'Vào xem Tạp hóa Bờ Hồ' })
   await expect(enter).toBeVisible()
   await shot(agent, '14-6-vao-xem', [enter])
   await enter.click()
   const bar = agent.getByText(/^Đang vào xem để hỗ trợ/)
   await expect(bar).toBeVisible()
-  await expect(agent.getByText('Phở bò tái')).toBeVisible()
-  await shot(agent, '14-7-dang-xem', [bar, agent.getByRole('link', { name: 'Cửa hàng' }).first()])
+  await expect(agent.getByText('Nước rửa chén')).toBeVisible()
+  await shot(agent, '14-7-dang-xem', [bar, agent.getByRole('link', { name: 'Chi nhánh' }).first()])
   await agent.goto(`/shops/${shop}/stores`)
   await expect(agent.getByText('Chi nhánh 1')).toBeVisible()
   await agent.context().close()
@@ -267,7 +267,7 @@ test('vận hành ghi gói cước', async ({ page }) => {
   const shop = randomUUID()
   const tag = newTaxCode()
   await call('van.hanh', 'PUT', `/platform/tenants/${shop}`, undefined, {
-    name: 'Bún chả Hương',
+    name: 'Điện máy Hương',
     taxCode: tag,
     ownerEmail: OWNER,
     storeName: 'Chi nhánh 1',
@@ -282,13 +282,13 @@ test('vận hành ghi gói cước', async ({ page }) => {
   await page.getByLabel('Tên, mã số thuế').fill(tag)
   await page
     .getByRole('row', { name: new RegExp(tag) })
-    .getByRole('button', { name: 'Việc với Bún chả Hương' })
+    .getByRole('button', { name: 'Việc với Điện máy Hương' })
     .click()
   await page.getByRole('menuitem', { name: 'Gói cước' }).click()
   await page.getByLabel('Tên gói').fill('Gói năm, 3 cửa hàng')
   await page.getByLabel('Số tiền đã thu').fill('4800000')
   await page.getByRole('button', { name: '12 tháng' }).click()
-  await page.getByLabel('Số cửa hàng').fill('3')
+  await page.getByLabel('Số chi nhánh').fill('3')
   await shot(page, '8-1-goi-cuoc', [
     page.getByLabel('Tên gói'),
     page.getByLabel('Số tiền đã thu'),
@@ -297,11 +297,11 @@ test('vận hành ghi gói cước', async ({ page }) => {
   ])
   await page.getByRole('button', { name: 'Ghi lần đóng tiền' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Việc với Bún chả Hương' }).click()
+  await page.getByRole('button', { name: 'Việc với Điện máy Hương' }).click()
   await page.getByRole('menuitem', { name: 'Gói cước' }).click()
   const cancel = page.getByRole('button', { name: /^Hủy lần đóng 4\.800\.000/ })
   await cancel.click()
-  await page.getByLabel('Lý do').fill('Ghi nhầm quán')
+  await page.getByLabel('Lý do').fill('Ghi nhầm cửa hàng')
   await shot(page, '8-2-huy-goi', [
     page.getByLabel('Lý do'),
     page.getByRole('button', { name: /^Hủy 4\.800\.000/ }),
@@ -332,7 +332,7 @@ test('hoa hồng đại lý', async ({ page, browser }) => {
 
   const agent = await (await browser.newContext({ locale: 'vi-VN' })).newPage()
   await signIn(agent, 'van.hanh', `/shops/${agency}/commissions`)
-  await expect(agent.getByText('Phở Thìn Bờ Hồ')).toBeVisible()
+  await expect(agent.getByText('Tạp hóa Bờ Hồ')).toBeVisible()
   await shot(agent, '14-8-hoa-hong', [
     agent.getByText('Chờ Omnistock trả').locator('..'),
     agent.getByText('Chưa tới hạn').first().locator('..'),

@@ -32,13 +32,13 @@ import vn.omnistock.tenancy.VersionedEntity;
 class Voucher extends VersionedEntity {
   /**
    * @param amount số tiền giảm, hoặc nhiều nhất bấy nhiêu nếu giảm theo {@code percent}
-   * @param minSubtotal đơn tối thiểu, tính sau món tặng
+   * @param minSubtotal đơn tối thiểu, tính sau mặt hàng tặng
    * @param endsOn ngày cuối còn dùng được
    * @param storeIds rỗng: mọi cửa hàng
    * @param from trống cùng {@code to}: cả ngày; {@code to} sớm hơn là qua đêm
    * @param days 1 là thứ Hai
-   * @param itemIds chỉ giảm trên các món này và các nhóm sau; cả hai rỗng: mọi món
-   * @param categoryIds cả nhóm, gồm món thêm sau khi tạo voucher
+   * @param itemIds chỉ giảm trên các mặt hàng này và các nhóm sau; cả hai rỗng: mọi mặt hàng
+   * @param categoryIds cả nhóm, gồm mặt hàng thêm sau khi tạo voucher
    * @param channels rỗng: mọi kênh nhận voucher
    */
   record VoucherSpec(
@@ -158,7 +158,7 @@ class Voucher extends VersionedEntity {
     return channels.isEmpty() || channels.contains(channel.name());
   }
 
-  /** Chỉ giảm một số món. */
+  /** Chỉ giảm một số mặt hàng. */
   boolean narrow() {
     return !itemIds.isEmpty() || !categoryIds.isEmpty();
   }
@@ -172,7 +172,7 @@ class Voucher extends VersionedEntity {
   }
 
   /**
-   * @param covered các món được giảm lúc này; rỗng là cả bill
+   * @param covered các mặt hàng được giảm lúc này; rỗng là cả bill
    */
   VoucherTerms terms(Set<UUID> covered) {
     return new VoucherTerms(code, percent, amount, minSubtotal, covered.stream().sorted().toList());

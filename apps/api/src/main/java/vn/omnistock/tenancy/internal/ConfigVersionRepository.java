@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import vn.omnistock.tenancy.ConfigKey;
 
 interface ConfigVersionRepository extends JpaRepository<ConfigVersion, UUID> {
-  /** Giữ tới hết transaction. {@code scope}: quán, cửa hàng và phần. */
+  /** Giữ tới hết transaction. {@code scope}: cửa hàng, cửa hàng và phần. */
   @Query(
       nativeQuery = true,
       value =

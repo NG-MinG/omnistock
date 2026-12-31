@@ -10,8 +10,6 @@ type Job = {
   store: StoreView
   kind: PrintKind
   documentId: string
-  /** Khu bếp. */
-  part?: string | undefined
   /** Nội dung lấy ngay lúc in, để tiền trên giấy là số mới nhất của máy chủ. */
   body: () => ReactNode | Promise<ReactNode>
 }
@@ -27,7 +25,7 @@ const PrintingContext = createContext<Printing | null>(null)
 
 export function usePrinting(): Printing {
   const printing = useContext(PrintingContext)
-  if (!printing) throw new Error('Nút in phải nằm trong một quán')
+  if (!printing) throw new Error('Nút in phải nằm trong một cửa hàng')
   return printing
 }
 
@@ -57,7 +55,7 @@ export function PrintingProvider({ children }: { children: ReactNode }) {
     window.print()
   }
 
-  const print = ({ store, kind, documentId, part, body }: Job) =>
+  const print = ({ store, kind, documentId, body }: Job) =>
     run('Chưa in được', async () => {
       const [templates, content] = await Promise.all([
         queries.fetchQuery(getListPrintTemplatesQueryOptions(store.id)),
@@ -65,10 +63,10 @@ export function PrintingProvider({ children }: { children: ReactNode }) {
       ])
       const look = templates.find((t) => t.kind === kind)
       if (!look) throw new Error(`Thiếu mẫu in ${kind}`)
-      const key = [store.id, kind, documentId, part].join()
+      const key = [store.id, kind, documentId].join()
       const id = unsent.current.get(key) ?? crypto.randomUUID()
       unsent.current.set(key, id)
-      const printed = await putPrint(store.id, id, { kind, documentId, part: part ?? null })
+      const printed = await putPrint(store.id, id, { kind, documentId })
       unsent.current.delete(key)
       await show({ store, look, printed, body: content })
     })

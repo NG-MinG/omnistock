@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import vn.omnistock.ShopIT;
 import vn.omnistock.ordering.BusinessDay;
 
-/** Tiêu chí của docs/specs/CAT-12: tiền, kho, báo cáo của món bán theo cân. */
+/** Tiêu chí của docs/specs/CAT-12: tiền, kho, báo cáo của mặt hàng bán theo cân. */
 class WeighedIT extends ShopIT {
   private static final String APPROVE = "{\"approve\": true}";
 
@@ -113,52 +113,29 @@ class WeighedIT extends ShopIT {
     assertThat(onHand(pork)).isEqualTo(-500);
   }
 
-  /** AC4, AC7. */
   @Test
-  void aWeighedDishScalesItsRecipeButNotItsOptions() throws Exception {
+  void aWeighedItemScalesItsRecipe() throws Exception {
     var crabMeat = UUID.randomUUID();
-    var sauce = UUID.randomUUID();
-    for (var stocked : List.of(crabMeat, sauce)) {
-      ok(
-          put("/api/v1/stock-items/" + stocked),
-          shop.owner(),
-          "{\"name\": \"%s\", \"unit\": \"g\", \"lowAt\": 0, \"active\": true}"
-              .formatted(stocked.equals(sauce) ? "Sốt" : "Cua sống"));
-    }
-    var group = UUID.randomUUID();
-    var withSauce = UUID.randomUUID();
     ok(
-        put("/api/v1/menu/option-groups/" + group),
+        put("/api/v1/stock-items/" + crabMeat),
         shop.owner(),
-        """
-        {"name": "Kèm", "minSelect": 0, "maxSelect": 1,
-         "options": [{"id": "%s", "name": "Thêm sốt", "price": 20000}]}\
-        """
-            .formatted(withSauce));
+        "{\"name\": \"Cua sống\", \"unit\": \"g\", \"lowAt\": 0, \"active\": true}");
     var crab = UUID.randomUUID();
     ok(
         put(item(crab)),
         shop.owner(),
-        """
-        {"categoryId": "%s", "name": "Cua hấp", "price": 480000, "position": 0, "active": true,
-         "optionGroupIds": ["%s"], "measure": "KILOGRAM"}\
-        """
-            .formatted(category, group));
-    recipe(crab, "ITEM", crabMeat, 1_200);
-    recipe(withSauce, "OPTION", sauce, 50);
-    var order = UUID.randomUUID();
+        porkJson(480_000, "", null).replace("Thịt ba chỉ", "Cua hấp"));
     ok(
-        put(inStore("/takeaways/" + order)),
-        cashier,
+        put("/api/v1/recipes/" + crab),
+        shop.owner(),
         """
-        {"lines": [{"itemId": "%s", "optionIds": ["%s"], "quantity": 1, "measured": 1500}]}\
+        {"target": "ITEM", "version": 0, "lines": [{"stockItemId": "%s", "quantity": 1200}]}\
         """
-            .formatted(crab, withSauce));
-    assertThat(number(view(order), "$.total")).isEqualTo(720_000 + 20_000);
+            .formatted(crabMeat));
+    var order = UUID.randomUUID();
+    ok(put(inStore("/takeaways/" + order)), cashier, lines(weighed(crab, 1_500)));
+    assertThat(number(view(order), "$.total")).isEqualTo(720_000);
     assertThat(onHand(crabMeat)).isEqualTo(-1_800);
-    assertThat(onHand(sauce)).isEqualTo(-50);
-    var cooking = read(inStore("/kitchen"), member("KITCHEN", shop.store1()));
-    assertThat(cooking).contains("1,5 kg", "Thêm sốt").doesNotContain("480000", "720000");
   }
 
   /** AC6. */

@@ -13,7 +13,10 @@ import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.Setting;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Một mức quán tự đặt. {@code storeId} trống là cho cả quán; {@code value} trống là đã trả về. */
+/**
+ * Một mức cửa hàng tự đặt. {@code storeId} trống là cho cả cửa hàng; {@code value} trống là đã trả
+ * về.
+ */
 @Entity
 @DynamicUpdate // database chỉ cho sửa giá trị
 @Getter(AccessLevel.PACKAGE)

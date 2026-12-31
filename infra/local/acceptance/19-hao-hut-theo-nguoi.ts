@@ -1,31 +1,32 @@
-// Phần 21: so hao hụt kho theo người (INV-6). Bò giá vốn 250 đ/g; bia chưa ghi giá.
-import { call, check, finish, id, line, must, outcome, readyToSell } from './lib.ts'
+// Phần 21: so hao hụt kho theo người (INV-6). Hương liệu giá vốn 250 đ/g; chai dầu chưa ghi giá.
+import { call, check, finish, id, line, must, newOrder, outcome, readyToSell } from './lib.ts'
 
-const shop = await readyToSell('Quán Hao Hụt')
-const { as, ids, tables, hire, owner, tenant } = shop
-const [managerP, keeperP, cookP, helperP, waiterP] = await Promise.all([
+const shop = await readyToSell('Cửa hàng Hao Hụt')
+const { as, ids, hire, owner, tenant } = shop
+const [managerP, keeperP, headP, juniorP, sellerP] = await Promise.all([
   hire('MANAGER', 'quan-ly'),
   hire('WAREHOUSE', 'thu-kho'),
-  hire('KITCHEN', 'bep-truong'),
-  hire('KITCHEN', 'phu-bep'),
-  hire('WAITER', 'phuc-vu'),
+  hire('WAREHOUSE', 'thu-kho-2'),
+  hire('WAREHOUSE', 'thu-kho-3'),
+  hire('SELLER', 'ban-hang'),
 ])
-const [boss, manager, keeper, cook, helper, waiter] = [
+const [boss, manager, keeper, head, junior, seller] = [
   as(owner),
   as(managerP),
   as(keeperP),
-  as(cookP),
-  as(helperP),
-  as(waiterP),
+  as(headP),
+  as(juniorP),
+  as(sellerP),
 ]
 type Who = typeof boss
 const shared = (path: string, body: unknown) => must(call(owner, tenant, 'PUT', path, body))
 const [beef, can, butcher] = [id(), id(), id()]
-await shared(`/stock-items/${beef}`, { name: 'Thịt bò', unit: 'g', lowAt: 0, active: true })
-await shared(`/stock-items/${can}`, { name: 'Bia lon', unit: 'lon', lowAt: 0, active: true })
+await shared(`/stock-items/${beef}`, { name: 'Hương liệu', unit: 'g', lowAt: 0, active: true })
+await shared(`/stock-items/${can}`, { name: 'Dầu ăn lon', unit: 'lon', lowAt: 0, active: true })
 await shared(`/suppliers/${butcher}`, { name: 'Lò mổ Tư', phone: '0903111222', active: true })
-await shared(`/recipes/${ids.pho}`, {
+await shared(`/recipes/${ids.soap}`, {
   target: 'ITEM',
+  version: 0,
   lines: [{ stockItemId: beef, quantity: 100 }],
 })
 
@@ -71,19 +72,19 @@ const people = async (who: Who) => (await report(who)).people as Loss[]
 
 check('Chưa ai khai: danh sách trống', [], await people(boss))
 
-await lose(helper, 160)
+await lose(junior, 160)
 await lose(keeper, 160)
-await lose(cook, 200)
-await lose(cook, 200, 'LOST')
-await paper(cook, 'ISSUE', beef, 5_000, { reason: 'BROKEN' })
+await lose(head, 200)
+await lose(head, 200, 'LOST')
+await paper(head, 'ISSUE', beef, 5_000, { reason: 'BROKEN' })
 check(
-  'Phụ bếp, thủ kho mỗi người 160 g; bếp trưởng 400 g',
+  'Hai thủ kho mỗi người 160 g; người thứ ba 400 g',
   [100_000, 40_000, 40_000],
   [...(await people(boss)).map((p) => p.cost.amount)],
 )
 const top = async (who: Who) => (await people(who))[0]
-check('Bếp trưởng mới 2 phiếu: chưa nêu', null, (await top(boss))?.standout ?? null)
-await lose(cook, 80)
+check('Người thứ ba mới 2 phiếu: chưa nêu', null, (await top(boss))?.standout ?? null)
+await lose(head, 80)
 check(
   'Phiếu thứ ba, 120.000 đ, gấp 3 lần mức chung 40.000 đ',
   { reason: 'ABOVE_OTHERS', usual: 40_000, times: 3 },
@@ -109,13 +110,11 @@ const keeperId = members.find((m) => m.email === keeperP.email)?.userId
 const mine = async () => (await people(boss)).find((p) => p.userId === keeperId)?.cost.amount
 check('Dùng nội bộ, trả nhà cung cấp, phiếu bị từ chối: thủ kho vẫn 40.000', 40_000, await mine())
 
-const seated = await must(waiter('PUT', `/sessions/${id()}`, { tableId: tables[0] }))
-await must(waiter('PUT', `/orders/${seated.orderId}/rounds/${id()}`, { lines: [line(ids.pho, 1)] }))
-const dish = (await must(waiter('GET', `/orders/${seated.orderId}`))).lines[0].id
-await must(cook('PUT', `/order-lines/${dish}/status`, { status: 'PREPARING' }))
+const seated = await newOrder(seller, [line(ids.soap, 1)])
+const dish = (await must(seller('GET', `/orders/${seated.orderId}`))).lines[0].id
 const request = id()
 await must(
-  waiter('PUT', `/order-lines/${dish}/cancel-requests/${request}`, {
+  seller('PUT', `/order-lines/${dish}/cancel-requests/${request}`, {
     quantity: 1,
     reason: 'CUSTOMER_CHANGED',
   }),
@@ -125,23 +124,23 @@ const onHand = (await must(boss('GET', '/stock'))).find((i: { id: string }) => i
 await decide(manager, await paper(keeper, 'COUNT', beef, onHand - 200))
 const all = await report(boss)
 check(
-  'Khai 200.000; đếm thiếu 200 g và món đã nấu 100 g đứng riêng',
-  [200_000, 50_000, 25_000],
+  'Khai 200.000; đếm thiếu 200 g đứng riêng; hàng hủy đã về kho nên không tính',
+  [200_000, 50_000, 0],
   [all.declared.amount, all.shortage.amount, all.returned.amount],
 )
 check('Người đếm không bị cộng phần thiếu', 40_000, await mine())
 
-await lose(helper, 5, 'BROKEN', can)
+await lose(junior, 5, 'BROKEN', can)
 const partly = (await people(boss)).find((p) => p.cost.unpriced)
 check(
-  'Bia chưa ghi giá: báo còn thiếu, không tính 0 đồng',
+  'Dầu ăn chưa ghi giá: báo còn thiếu, không tính 0 đồng',
   [40_000, true],
   [partly?.cost.amount, partly?.cost.unpriced],
 )
 
 // Từng phiếu.
-const cookId = (await top(boss))?.userId
-const slips = await must(boss('GET', `/stock-losses/${cookId}/documents${span}`))
+const headId = (await top(boss))?.userId
+const slips = await must(boss('GET', `/stock-losses/${headId}/documents${span}`))
 check(
   'Mở bếp trưởng: ba phiếu, không có phiếu đang chờ',
   [80, 200, 200],
@@ -151,7 +150,7 @@ check(
 // Người đang xem.
 for (let i = 0; i < 3; i++) await lose(manager, 400)
 check(
-  'Chủ quán thấy quản lý khai 300.000, có nhãn',
+  'Chủ cửa hàng thấy quản lý khai 300.000, có nhãn',
   'ABOVE_OTHERS',
   (await top(boss))?.standout?.reason,
 )
@@ -163,21 +162,21 @@ check(
 
 // Quyền.
 check(
-  'Thủ kho, bếp, phục vụ mở báo cáo',
+  'Thủ kho, bếp, nhân viên bán hàng mở báo cáo',
   ['403', '403', '403'],
-  (await Promise.all([keeper, cook, waiter].map((w) => w('GET', `/stock-losses${span}`)))).map(
+  (await Promise.all([keeper, head, seller].map((w) => w('GET', `/stock-losses${span}`)))).map(
     outcome,
   ),
 )
 check(
   'Bếp mở phiếu của chính mình ở đây',
   '403',
-  outcome(await cook('GET', `/stock-losses/${cookId}/documents${span}`)),
+  outcome(await head('GET', `/stock-losses/${headId}/documents${span}`)),
 )
-const other = await readyToSell('Quán Khác')
+const other = await readyToSell('Cửa hàng Khác')
 const spy = await other.hire('MANAGER', 'quan-ly-khac')
 check(
-  'Quản lý quán khác hỏi cửa hàng này',
+  'Quản lý cửa hàng khác hỏi cửa hàng này',
   404,
   (await call(spy, other.tenant, 'GET', `${shop.at}/stock-losses${span}`)).status,
 )

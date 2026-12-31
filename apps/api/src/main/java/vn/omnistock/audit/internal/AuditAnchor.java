@@ -10,8 +10,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import software.amazon.awssdk.core.exception.SdkException;
 
 /**
- * Mỗi giờ chép băm cuối của từng quán ra kho không xóa được, để người có toàn quyền database không
- * lặng lẽ viết lại nhật ký được. Đối chiếu: {@link AuditCheck}. Quy tắc: docs/specs/RSK-1.
+ * Mỗi giờ chép băm cuối của từng cửa hàng ra kho không xóa được, để người có toàn quyền database
+ * không lặng lẽ viết lại nhật ký được. Đối chiếu: {@link AuditCheck}. Quy tắc: docs/specs/RSK-1.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -20,7 +20,9 @@ class AuditAnchor {
   private final AnchorVault vault;
   private final Duration keep;
 
-  /** Lần neo thành công gần nhất của máy này; khởi động lại thì trống nên neo lại đủ mọi quán. */
+  /**
+   * Lần neo thành công gần nhất của máy này; khởi động lại thì trống nên neo lại đủ mọi cửa hàng.
+   */
   private Map<UUID, Head> anchored = Map.of();
 
   @Scheduled(cron = "${omnistock.audit.anchor.cron:0 0 * * * *}")

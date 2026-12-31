@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import vn.omnistock.ShopIT;
 import vn.omnistock.ordering.BusinessDay;
 
-/** docs/specs/CHN-0. Áo bán tại quán 200.000, trên Shopee 250.000. */
+/** docs/specs/CHN-0. Áo bán tại cửa hàng 200.000, trên Shopee 250.000. */
 class ChannelIT extends ShopIT {
   private static final String APPROVE = "{\"approve\": true}";
 
@@ -83,14 +83,6 @@ class ChannelIT extends ShopIT {
     assertThat(refusal(put(elsewhere), shop.owner(), order("SHOPEE", "AAA1", null)))
         .isEqualTo("409 CHANNEL_CODE_USED");
     ok(put(sale(UUID.randomUUID())), cashier, order("LAZADA", "AAA1", null));
-    // App giao đồ ăn quay vòng mã ngắn, nên hai cửa hàng có thể trùng.
-    ok(put(sale(UUID.randomUUID())), cashier, order("GRABFOOD", "GF-1", null));
-    ok(
-        put(elsewhere.replaceAll("[^/]+$", UUID.randomUUID().toString())),
-        shop.owner(),
-        order("GRABFOOD", "GF-1", null));
-    assertThat(refusal(put(sale(UUID.randomUUID())), cashier, order("GRABFOOD", "GF-1", null)))
-        .isEqualTo("409 CHANNEL_CODE_USED");
 
     var line = JsonPath.<String>read(view(first), "$.lines[0].id");
     var request = UUID.randomUUID();
@@ -301,7 +293,7 @@ class ChannelIT extends ShopIT {
     var order = sold("AAA1", 1);
     var paths =
         List.of("/channel-accounts", "/channel-accounts/SHOPEE", "/channel-payouts?" + today());
-    for (var role : List.of("CASHIER", "WAITER", "KITCHEN", "WAREHOUSE")) {
+    for (var role : List.of("CASHIER", "SELLER", "WAREHOUSE")) {
       var person = member(role, shop.store1());
       for (var path : paths) {
         assertThat(status(get(inStore(path)), person, null)).as(role + path).isEqualTo(403);
@@ -474,7 +466,7 @@ class ChannelIT extends ShopIT {
     ok(put(takeaway()), cashier, tea(tea, "LAZADA", "AAA3", large));
     ok(put(takeaway()), cashier, tea(tea, null, null, large));
 
-    // Nhóm bắt buộc không còn tùy chọn nào ở kênh: món cũng không bán được ở đó.
+    // Nhóm bắt buộc không còn tùy chọn nào ở kênh: mặt hàng cũng không bán được ở đó.
     sizes(group, 0, small, "[\"SHOPEE\", \"WEB\"]", large, "[\"SHOPEE\"]");
     var item = "$.categories[*].items[?(@.id == '" + tea + "')]";
     var menu = read(inStore("/menu"), cashier);

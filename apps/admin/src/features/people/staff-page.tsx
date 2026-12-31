@@ -2,13 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   Bike,
   Calculator,
-  ChefHat,
-  ConciergeBell,
   Crown,
   IdCard,
   type LucideIcon,
   Package,
   Phone,
+  ShoppingBag,
   UserCog,
   UserMinus,
   UserPlus,
@@ -39,7 +38,6 @@ import { TabsBar } from '@/components/tabs-bar'
 import { Button } from '@/components/ui/button'
 import { errorText } from '@/lib/form'
 import { searchKey } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { roleName, useTenant } from '@/session/tenant'
 import { AccessEditor } from './access-editor'
 import { PendingInvitations } from './pending-invitations'
@@ -197,7 +195,7 @@ export function StaffPage(props: { view: StaffView; onView: (view: StaffView) =>
                   },
                   {
                     key: 'stores',
-                    label: say('Cửa hàng'),
+                    label: 'Chi nhánh',
                     cell: (m: Row) => storeNames(m, places),
                   },
                 ]
@@ -228,7 +226,7 @@ export function StaffPage(props: { view: StaffView; onView: (view: StaffView) =>
         title="Nhân viên"
         hint="Mỗi người một tài khoản riêng, để biết ai đã làm gì."
         action={
-          // Chỗ tập huấn chép người từ quán thật, không mời riêng (TEN-5).
+          // Chỗ tập huấn chép người từ cửa hàng thật, không mời riêng (TEN-5).
           !tenant.trainingEndsAt &&
           (showsRights ? (
             tenant.role === 'OWNER' && (
@@ -290,16 +288,15 @@ const ROLE_ICONS: Record<MemberRole, LucideIcon> = {
   OWNER: Crown,
   MANAGER: UserCog,
   CASHIER: Calculator,
-  WAITER: ConciergeBell,
-  KITCHEN: ChefHat,
+  SELLER: ShoppingBag,
   WAREHOUSE: Package,
   DRIVER: Bike,
 }
 
 function storeNames(member: Member, stores: StoreView[]) {
-  if (member.role === 'OWNER') return say('Mọi cửa hàng')
+  if (member.role === 'OWNER') return 'Mọi chi nhánh'
   const names = stores.filter((s) => member.storeIds.includes(s.id)).map((s) => s.name)
-  return names.join(', ') || say('Chưa có cửa hàng')
+  return names.join(', ') || 'Chưa có chi nhánh'
 }
 
 function DisableDialog({ member, onClose }: { member: Member; onClose: () => void }) {

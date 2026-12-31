@@ -67,7 +67,7 @@ class VoucherBook {
     return found.stream().map(v -> view(v, totals.get(v.id()))).toList();
   }
 
-  /** Chỉ chủ quán: quản lý tạo được voucher thì hạn mức giảm giá không còn nghĩa. */
+  /** Chỉ chủ cửa hàng: quản lý tạo được voucher thì hạn mức giảm giá không còn nghĩa. */
   @Transactional
   public VoucherView create(CurrentUser user, UUID id, VoucherSpec spec) {
     user.require(Role.OWNER);
@@ -153,7 +153,7 @@ class VoucherBook {
         .anyMatch(u -> u.customerId() != null && voucherOf(u).oncePerCustomer());
   }
 
-  /** Danh sách món được giảm theo thực đơn lúc này, để chụp vào bill. */
+  /** Danh sách mặt hàng được giảm theo danh sách hàng lúc này, để chụp vào bill. */
   VoucherTerms termsNow(Voucher voucher) {
     return voucher.terms(covered(voucher));
   }
@@ -187,7 +187,7 @@ class VoucherBook {
     }
     if (!voucher.usableAt(storeId)) {
       throw BusinessException.conflict(
-          "VOUCHER_WRONG_STORE", "Voucher này không dùng ở cửa hàng này");
+          "VOUCHER_WRONG_STORE", "Voucher này không dùng ở chi nhánh này");
     }
     if (!voucher.usableOn(bill.channel())) {
       throw BusinessException.conflict(
@@ -199,7 +199,7 @@ class VoucherBook {
     }
     if (bill.dishes() < voucher.minSubtotal()) {
       throw BusinessException.conflict(
-          "VOUCHER_MINIMUM", "Tiền món phải từ %,d đồng".formatted(voucher.minSubtotal()));
+          "VOUCHER_MINIMUM", "Tiền hàng phải từ %,d đồng".formatted(voucher.minSubtotal()));
     }
     var paidItems =
         bill.dishesByItem().entrySet().stream()
@@ -208,7 +208,7 @@ class VoucherBook {
             .collect(Collectors.toSet());
     if (voucher.narrow() && Collections.disjoint(paidItems, covered(voucher))) {
       throw BusinessException.conflict(
-          "VOUCHER_NO_ITEM", "Bill chưa có món nào được giảm theo voucher này");
+          "VOUCHER_NO_ITEM", "Bill chưa có mặt hàng nào được giảm theo voucher này");
     }
     if (voucher.oncePerCustomer()) {
       if (customerId == null || !hasPhone) {

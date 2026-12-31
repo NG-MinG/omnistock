@@ -7,7 +7,6 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { useAction } from '@/lib/use-action'
-import { say } from '@/lib/wording'
 
 export function TipPage({ store }: { store: StoreView }) {
   // Đổi mã sau khi gửi xong, nên bấm lại lúc đứt mạng không thành hai tin.
@@ -26,19 +25,19 @@ export function TipPage({ store }: { store: StoreView }) {
     if (!sent) return
     setId(crypto.randomUUID())
     setMessage('')
-    toast.add({ type: 'success', title: say('Đã gửi cho chủ quán') })
+    toast.add({ type: 'success', title: 'Đã gửi cho chủ cửa hàng' })
   }
 
   return (
     <>
       <PageHeader
-        title={say('Báo chủ quán')}
-        detail={say('Tin đi thẳng tới chủ quán. Quản lý không đọc được.')}
+        title="Báo chủ cửa hàng"
+        detail="Tin đi thẳng tới chủ cửa hàng. Quản lý không đọc được."
       />
       <form noValidate onSubmit={send} className="grid max-w-xl gap-5 py-6">
         <LabeledField
           label="Bạn thấy chuyện gì"
-          hint="Ghi ngày, giờ, bàn nào nếu nhớ được"
+          hint="Ghi ngày, giờ, đơn nào nếu nhớ được"
           error={missing ? 'Ghi nội dung trước khi gửi' : undefined}
         >
           {(c) => (
@@ -55,17 +54,16 @@ export function TipPage({ store }: { store: StoreView }) {
         <div className="grid gap-1">
           <div className="flex items-center gap-3">
             <Switch id={nameId} checked={named} onCheckedChange={setNamed} />
-            <label htmlFor={nameId}>{say('Cho chủ quán biết tên tôi')}</label>
+            <label htmlFor={nameId}>Cho chủ cửa hàng biết tên tôi</label>
           </div>
           <p className="text-muted-foreground">
-            {say(
-              'Khi tắt, chủ quán không thấy tên bạn. Quán ít người thì chủ vẫn có thể đoán ra, và hệ thống vẫn lưu người gửi để chống phá.',
-            )}
+            Khi tắt, chủ cửa hàng không thấy tên bạn. Cửa hàng ít người thì chủ vẫn có thể đoán ra,
+            và hệ thống vẫn lưu người gửi để chống phá.
           </p>
         </div>
         <div>
           <Button type="submit" disabled={busy} focusableWhenDisabled>
-            {say('Gửi cho chủ quán')}
+            Gửi cho chủ cửa hàng
           </Button>
         </div>
       </form>

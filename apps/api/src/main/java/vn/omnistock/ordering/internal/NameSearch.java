@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Tìm tên món không dấu: mỗi từ đã gõ phải là phần đầu của một từ trong tên. */
+/** Tìm tên mặt hàng không dấu: mỗi từ đã gõ phải là phần đầu của một từ trong tên. */
 final class NameSearch {
   private static final Pattern MARKS = Pattern.compile("\\p{M}+");
   private static final Pattern BETWEEN_WORDS = Pattern.compile("[^\\p{L}\\p{N}]+");

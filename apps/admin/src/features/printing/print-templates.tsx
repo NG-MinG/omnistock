@@ -25,12 +25,10 @@ import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
 import { ViewSwitch } from '@/components/view-switch'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say, servesFood } from '@/lib/wording'
-import { useTenant } from '@/session/tenant'
 import {
   KIND_ICONS,
   KIND_NAMES,
-  kindsFor,
+  KINDS,
   PAPER_NAMES,
   PART_NAMES,
   type Paper,
@@ -44,7 +42,6 @@ import { SAMPLE_NAMES, SAMPLE_PRINT, type Sample, sampleOf } from './samples'
 import { SlipPaper } from './slip'
 
 export function PrintTemplates({ store }: { store: StoreView }) {
-  const tenant = useTenant()
   const templates = useListPrintTemplates(store.id)
   const [kind, setKind] = useState<PrintKind>('BILL')
   if (templates.isPending) return <LoadingPage shape="rows" />
@@ -52,15 +49,7 @@ export function PrintTemplates({ store }: { store: StoreView }) {
   if (!template) {
     return <LoadError error={templates.error} retry={() => void templates.refetch()} />
   }
-  return (
-    <Editor
-      key={kind}
-      store={store}
-      template={template}
-      kinds={kindsFor(servesFood(tenant.trade))}
-      onKind={setKind}
-    />
-  )
+  return <Editor key={kind} store={store} template={template} kinds={KINDS} onKind={setKind} />
 }
 
 type Form = { paper: Paper; shown: Part[]; blocks: KeyedBlock[] }
@@ -164,7 +153,7 @@ function Editor({ store, template, kinds, onKind }: Props) {
         ...(others.length > 0
           ? [
               {
-                label: say('Chép sang cửa hàng khác'),
+                label: 'Chép sang chi nhánh khác',
                 icon: Copy,
                 onClick: () => setCopying(true),
               },
@@ -335,13 +324,13 @@ function CopyDialog(props: {
       description={
         target
           ? `Mẫu ${name} của ${target.name} sẽ bị thay bằng mẫu đang sửa.`
-          : say('Chọn cửa hàng nhận mẫu này.')
+          : 'Chọn chi nhánh nhận mẫu này.'
       }
       submitLabel="Chép mẫu"
       onClose={onClose}
       onDone={() => toast.add({ type: 'success', title: `Đã chép mẫu sang ${target?.name}` })}
       onSubmit={async () => {
-        if (!target) return say('Chọn cửa hàng')
+        if (!target) return 'Chọn chi nhánh'
         const now = (await listPrintTemplates(target.id)).find((t) => t.kind === kind)
         await putPrintTemplate(target.id, kind, {
           paper,
@@ -352,13 +341,13 @@ function CopyDialog(props: {
         return undefined
       }}
     >
-      <LabeledField label={say('Cửa hàng')} required>
+      <LabeledField label="Chi nhánh" required>
         {(c) => (
           <PickOne
             {...c}
             value={to}
             onChange={setTo}
-            placeholder={say('Chọn cửa hàng')}
+            placeholder="Chọn chi nhánh"
             options={stores.map((s) => ({ value: s.id, label: s.name }))}
           />
         )}

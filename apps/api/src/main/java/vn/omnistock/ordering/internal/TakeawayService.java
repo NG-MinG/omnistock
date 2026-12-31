@@ -12,14 +12,13 @@ import vn.omnistock.error.BusinessException;
 import vn.omnistock.ordering.BuyerNamed;
 import vn.omnistock.ordering.Buyers;
 import vn.omnistock.ordering.Orders.RoundLine;
-import vn.omnistock.ordering.ServicePeople;
 import vn.omnistock.ordering.internal.SalesOrder.Source;
 import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.Right;
 import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.StoreDirectory;
 
-/** Đơn không có bàn: mang đi (docs/specs/ORD-1) và bán tại quầy (docs/specs/CAT-1). */
+/** Đơn mang đi (docs/specs/ORD-1) và bán tại quầy (docs/specs/CAT-1). */
 @Service
 @RequiredArgsConstructor
 class TakeawayService {
@@ -32,7 +31,6 @@ class TakeawayService {
   private final StoreDirectory stores;
   private final Buyers buyers;
   private final SalesQuoteService quotes;
-  private final ServicePeople people;
   private final ApplicationEventPublisher publisher;
 
   /** {@code quote}: báo giá mà đơn này giao một chuyến; khi đó tên gọi là tên công trình. */
@@ -42,10 +40,9 @@ class TakeawayService {
       @Nullable String guest,
       @Nullable UUID buyer,
       @Nullable UUID quote,
-      @Nullable UUID appointment,
       List<RoundLine> lines) {}
 
-  /** {@code id} cũng là mã của lượt món đầu tiên: đơn không có bàn không bao giờ rỗng. */
+  /** {@code id} cũng là mã của lượt mặt hàng đầu tiên: đơn không bao giờ rỗng. */
   @Transactional
   public OrderView create(CurrentUser user, UUID storeId, UUID id, NewOrder wanted) {
     requireSeller(user, wanted.kind());
@@ -55,7 +52,6 @@ class TakeawayService {
       var order = existing.get();
       if (!order.storeId().equals(storeId)
           || !Objects.equals(order.quoteId(), wanted.quote())
-          || !Objects.equals(order.appointmentId(), wanted.appointment())
           || !order.isFor(
               wanted.kind(),
               wanted.source(),
@@ -71,13 +67,12 @@ class TakeawayService {
   }
 
   private void open(CurrentUser user, UUID storeId, UUID id, NewOrder wanted) {
-    requireUnbilled(storeId, wanted.appointment());
     // Khóa báo giá trước khi lấy số đơn: hai quầy cùng giao phần cuối thì người sau phải chờ.
     var trip = wanted.quote() == null ? null : quotes.deliver(storeId, wanted.quote(), wanted);
     var buyer = wanted.buyer();
     var priceGroup = buyer == null ? null : buyers.priceGroup(buyer).orElse(null);
     var order =
-        opening.withoutTable(
+        opening.open(
             user,
             storeId,
             id,
@@ -86,7 +81,6 @@ class TakeawayService {
             trip == null ? wanted.guest() : trip.title());
     order.soldTo(buyer, priceGroup);
     order.deliver(wanted.quote());
-    order.serve(wanted.appointment());
     if (trip == null) {
       book.sendRound(user.userId(), storeId, id, id, wanted.lines());
     } else {
@@ -95,20 +89,6 @@ class TakeawayService {
     if (buyer != null) {
       publisher.publishEvent(new BuyerNamed(user, storeId, id, buyer));
     }
-  }
-
-  /** Khóa lịch hẹn rồi mới kiểm, để hai người cùng bấm tính tiền không ra hai đơn. */
-  private void requireUnbilled(UUID storeId, @Nullable UUID appointment) {
-    if (appointment == null) {
-      return;
-    }
-    people.lockArrived(storeId, appointment);
-    orders.findOfAppointments(List.of(appointment)).stream()
-        .findFirst()
-        .ifPresent(o -> {
-          throw BusinessException.conflict(
-              "APPOINTMENT_BILLED", "Lịch này đã tính tiền ở đơn " + o.title());
-        });
   }
 
   /** Giao hết cho khách rồi đóng đơn. Đơn đã đóng thì trả nguyên. */
@@ -121,9 +101,6 @@ class TakeawayService {
             .lock(id)
             .filter(o -> o.storeId().equals(storeId))
             .orElseThrow(BusinessException::notFound);
-    if (order.kind() == OrderKind.DINE_IN) {
-      throw BusinessException.conflict("AT_TABLE", "Đơn tại bàn thì đóng ở trang của bàn");
-    }
     if (order.kind() != kind) {
       throw BusinessException.notFound();
     }

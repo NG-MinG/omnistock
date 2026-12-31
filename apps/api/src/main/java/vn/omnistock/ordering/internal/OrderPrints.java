@@ -7,13 +7,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.omnistock.error.BusinessException;
-import vn.omnistock.ordering.LineStatus;
 import vn.omnistock.printing.PrintKind;
 import vn.omnistock.printing.PrintSource;
 import vn.omnistock.tenancy.ApprovalStatus;
@@ -40,24 +37,17 @@ class OrderPrints implements PrintSource {
   @Override
   public Set<PrintKind> kinds() {
     return EnumSet.of(
-        PrintKind.BILL,
-        PrintKind.RECEIPT,
-        PrintKind.KITCHEN,
-        PrintKind.DELIVERY,
-        PrintKind.RETURN,
-        PrintKind.QUOTE);
+        PrintKind.BILL, PrintKind.RECEIPT, PrintKind.DELIVERY, PrintKind.RETURN, PrintKind.QUOTE);
   }
 
   @Override
-  public Printed print(
-      CurrentUser user, UUID storeId, PrintKind kind, UUID documentId, @Nullable String part) {
+  public Printed print(CurrentUser user, UUID storeId, PrintKind kind, UUID documentId) {
     requireDuty(user, kind);
     stores.requireAccess(user, storeId);
     return switch (kind) {
       case BILL -> bill(user, lock(storeId, documentId));
       case RECEIPT -> receipt(lock(storeId, documentId));
       case DELIVERY -> delivery(lock(storeId, documentId));
-      case KITCHEN -> kitchen(storeId, documentId, part);
       case RETURN -> returned(storeId, documentId);
       case QUOTE -> quote(storeId, documentId);
       default -> throw new IllegalArgumentException(kind.name());
@@ -73,14 +63,6 @@ class OrderPrints implements PrintSource {
       case DELIVERY -> {
         user.require(OrderService.ORDER_TAKERS);
         user.requireAnyRight(Right.WEB_ORDER, Right.ORDER);
-      }
-      case KITCHEN -> {
-        // Quyền không bị tắt chưa chắc là việc của người này, nên hỏi kèm vai trò.
-        boolean orders = user.is(OrderService.ORDER_TAKERS) && user.has(Right.ORDER);
-        boolean cooks = user.is(Role.OWNER, Role.MANAGER, Role.KITCHEN) && user.has(Right.COOK);
-        if (!orders && !cooks) {
-          throw new AccessDeniedException("Không đủ quyền");
-        }
       }
       case RETURN -> {
         user.require(CASHIERS);
@@ -101,7 +83,7 @@ class OrderPrints implements PrintSource {
         .orElseThrow(BusinessException::notFound);
   }
 
-  /** Dấu "đã in tạm tính" đổi cách duyệt hủy món, giảm giá, nên đơn tự giữ và tự đếm. */
+  /** Dấu "đã in tạm tính" đổi cách duyệt hủy mặt hàng, giảm giá, nên đơn tự giữ và tự đếm. */
   private Printed bill(CurrentUser user, SalesOrder order) {
     order.requireOpen();
     if (order.held() > 0 && due(order) <= 0) {
@@ -137,26 +119,6 @@ class OrderPrints implements PrintSource {
       throw BusinessException.conflict("ORDER_CLOSED", "Đơn này đã hủy");
     }
     return new Printed(order.id(), null);
-  }
-
-  /** Món chưa chia khu thì phiếu khu nào cũng có, như trên màn Bếp. */
-  private Printed kitchen(UUID storeId, UUID roundId, @Nullable String part) {
-    var sent =
-        lines.findAllByRoundIdAndStoreId(roundId, storeId).stream()
-            .filter(l -> !l.goods())
-            .toList();
-    if (sent.isEmpty()) {
-      throw BusinessException.notFound();
-    }
-    var left =
-        sent.stream()
-            .filter(l -> l.status() != LineStatus.VOIDED)
-            .filter(l -> part == null || l.station() == null || part.equals(l.station()))
-            .toList();
-    if (left.isEmpty()) {
-      throw BusinessException.conflict("NOTHING_TO_COOK", "Lượt gọi này không còn món nào để nấu");
-    }
-    return new Printed(left.getFirst().orderId(), null);
   }
 
   private Printed quote(UUID storeId, UUID id) {
@@ -195,21 +157,12 @@ class OrderPrints implements PrintSource {
         yield slips.stream()
             .collect(Collectors.toMap(OrderReturn::id, r -> sold.getOrDefault(r.orderId(), "")));
       }
-      case KITCHEN -> {
-        var orderByRound =
-            lines.findAllByRoundIdIn(ids).stream()
-                .collect(Collectors.toMap(OrderLine::roundId, OrderLine::orderId, (a, b) -> a));
-        var called = orderTitles(orderByRound.values().stream().distinct().toList());
-        yield orderByRound.entrySet().stream()
-            .collect(
-                Collectors.toMap(Map.Entry::getKey, r -> called.getOrDefault(r.getValue(), "")));
-      }
       default -> orderTitles(ids);
     };
   }
 
   private Map<UUID, String> orderTitles(Collection<UUID> ids) {
     return orders.findAllById(ids).stream()
-        .collect(Collectors.toMap(SalesOrder::id, SalesOrder::title));
+        .collect(Collectors.toMap(SalesOrder::id, SalesOrder::label));
   }
 }

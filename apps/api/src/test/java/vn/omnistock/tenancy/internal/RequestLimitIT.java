@@ -20,7 +20,6 @@ import vn.omnistock.tenancy.PublicCode;
       "omnistock.limits.map-per-minute=2",
       "omnistock.limits.map-address-per-minute=5",
       "omnistock.limits.address-per-minute=60",
-      "omnistock.limits.table-per-minute=8",
       "omnistock.limits.guests-per-minute=12"
     })
 class RequestLimitIT extends ShopIT {
@@ -43,7 +42,7 @@ class RequestLimitIT extends ShopIT {
     assertThat(status(get("/api/v1/menu"), shop.owner(), null)).isEqualTo(200);
     int refused = 0;
     for (int i = 0; i < 6; i++) {
-      refused += refusedWithin(5, member("WAITER", shop.store1()));
+      refused += refusedWithin(5, member("SELLER", shop.store1()));
     }
     assertThat(refused).isPositive();
   }
@@ -61,7 +60,7 @@ class RequestLimitIT extends ShopIT {
   }
 
   @Test
-  void guestsAreHeldPerTableAndPerShopWithoutSlowingStaff() throws Exception {
+  void guestsAreHeldPerShopWithoutSlowingStaff() throws Exception {
     assertThat(guestsRefused(18, new PublicCode(shop.id(), PublicCode.newSecret()), "10.0.0.1"))
         .isPositive();
     int refused = 0;
@@ -125,8 +124,8 @@ class RequestLimitIT extends ShopIT {
     for (int i = 0; i < requests; i++) {
       var response =
           mvc.perform(
-                  get("/api/v1/public/table")
-                      .header("X-Table-Code", code.text())
+                  get("/api/v1/public/shop")
+                      .header("X-Shop-Code", code.text())
                       .header("X-Guest-Key", UUID.randomUUID())
                       .with(r -> {
                         r.setRemoteAddr(address);

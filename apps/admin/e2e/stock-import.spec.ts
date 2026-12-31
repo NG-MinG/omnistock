@@ -55,9 +55,9 @@ test('nhập tồn đầu kỳ: xem trước, đứt mạng ở phiếu, bấm l
     await route.fetch()
     await route.abort()
   })
-  await page.getByRole('button', { name: 'Ghi 2 nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Ghi 2 vật tư' }).click()
   await expect(page.getByText(/Bấm lại, không bị trùng/)).toBeVisible()
-  await page.getByRole('button', { name: 'Ghi tiếp 2 nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Ghi tiếp 2 vật tư' }).click()
   await expect(sheet).toHaveCount(0)
   const expected = [
     ['Bia lon', 'lon', 240],
@@ -100,9 +100,9 @@ test('người khác vừa ghi tồn thì không cộng chồng; thủ kho khôn
     kind: 'RECEIPT',
     lines: [{ stockItemId: beer, quantity: 100 }],
   })
-  await page.getByRole('button', { name: 'Ghi 2 nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Ghi 2 vật tư' }).click()
   await expect(page.getByText(/Kho vừa có thay đổi/)).toBeVisible()
-  await page.getByRole('button', { name: 'Ghi 1 nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Ghi 1 vật tư' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(seen(await levels(shop))).toEqual([
     ['Bia lon', 'lon', 100],
@@ -140,9 +140,9 @@ test('giá vốn đầu kỳ: phiếu đã ghi mà đứt mạng lúc ghi giá, 
     await route.fetch()
     await route.abort()
   })
-  await page.getByRole('button', { name: 'Ghi 2 nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Ghi 2 vật tư' }).click()
   await expect(page.getByText(/Bấm lại, không bị trùng/)).toBeVisible()
-  await page.getByRole('button', { name: 'Ghi tiếp 2 nguyên liệu' }).click()
+  await page.getByRole('button', { name: 'Ghi tiếp 2 vật tư' }).click()
   await expect(sheet).toHaveCount(0)
 
   type Slip = { needsBill: boolean; total: number | null; lines: { name: string }[] }

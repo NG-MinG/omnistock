@@ -18,10 +18,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Một lịch đổi giá (docs/specs/CAT-8). Đúng một trong ba: {@code percent} và {@code amount} (đồng)
- * âm là giảm, {@code fixedPrice} là đồng giá. {@code categoryIds} rỗng là mọi món, {@code storeId}
- * trống là mọi cửa hàng, {@code from} trống là cả ngày. {@code online}: áp cả cho đơn web và các
- * kênh khác, không chỉ khách tại quán. {@code tableTime}: áp cho tiền phòng, bàn theo giờ thay vì
- * cho món (docs/specs/DIN-6); trống là áp cho món.
+ * âm là giảm, {@code fixedPrice} là đồng giá. {@code categoryIds} rỗng là mọi mặt hàng, {@code
+ * storeId} trống là mọi cửa hàng, {@code from} trống là cả ngày. {@code online}: áp cả cho đơn web
+ * và các kênh khác, không chỉ khách tại cửa hàng.
  */
 record PriceScheduleView(
     UUID id,
@@ -38,7 +37,6 @@ record PriceScheduleView(
     @NotNull @Size(min = 1, max = 7, message = "chọn ít nhất một ngày")
         List<@NotNull @Min(1) @Max(7) Integer> days,
     @NotNull Boolean online,
-    @Nullable Boolean tableTime,
     @NotNull Boolean active,
     @Nullable Integer version)
     implements Editable.View<PriceScheduleView> {
@@ -58,12 +56,6 @@ record PriceScheduleView(
     return Stream.of(percent, amount, fixedPrice).filter(Objects::nonNull).count() == 1
         && !Integer.valueOf(0).equals(percent)
         && !Long.valueOf(0).equals(amount);
-  }
-
-  @AssertTrue(message = "lịch tiền giờ không chọn nhóm món và không áp cho đơn web")
-  boolean isTimeOnly() {
-    return !Boolean.TRUE.equals(tableTime)
-        || (!Boolean.TRUE.equals(online) && (categoryIds == null || categoryIds.isEmpty()));
   }
 
   @AssertTrue(message = "ngày kết thúc phải từ ngày bắt đầu trở đi")
@@ -92,7 +84,6 @@ record PriceScheduleView(
         to,
         days.stream().distinct().sorted().toList(),
         online,
-        Boolean.TRUE.equals(tableTime),
         active,
         version);
   }

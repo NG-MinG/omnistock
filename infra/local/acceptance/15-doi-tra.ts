@@ -1,19 +1,19 @@
 // Phần 17: đổi, trả hàng (ORD-6). Mọi số tiền mong đợi ở đây tính tay.
 import { call, check, finish, id, line, must, openShop, outcome, readyToSell } from './lib.ts'
 
-const shop = await readyToSell('Quán Đổi Trả')
+const shop = await readyToSell('Cửa hàng Đổi Trả')
 const { as, ids, hire, owner, tenant } = shop
-const [managerP, cashierP, waiterP, keeperP] = await Promise.all([
+const [managerP, cashierP, sellerP, keeperP] = await Promise.all([
   hire('MANAGER', 'quan-ly'),
   hire('CASHIER', 'thu-ngan'),
-  hire('WAITER', 'phuc-vu'),
+  hire('SELLER', 'ban-hang'),
   hire('WAREHOUSE', 'thu-kho'),
 ])
-const [boss, manager, cashier, waiter, keeper] = [
+const [boss, manager, cashier, seller, keeper] = [
   as(owner),
   as(managerP),
   as(cashierP),
-  as(waiterP),
+  as(sellerP),
   as(keeperP),
 ]
 type Who = typeof boss
@@ -27,12 +27,12 @@ const goods = (key: string, name: string, price: number, more: object) =>
   )
 await goods(shirtM, 'Áo M', 150_000, { unit: 'cái' })
 await goods(shirtL, 'Áo L', 160_000, { unit: 'cái' })
-await goods(can, 'Bia lon', 15_000, { unit: 'lon' })
-await goods(box, 'Bia thùng', 330_000, { unit: 'thùng', pack: { itemId: can, size: 24 } })
+await goods(can, 'Dầu ăn lon', 15_000, { unit: 'lon' })
+await goods(box, 'Dầu ăn thùng', 330_000, { unit: 'thùng', pack: { itemId: can, size: 24 } })
 /** Tồn của lon, áo M, áo L. */
 const stock = async () => {
   const levels: { name: string; onHand: number }[] = await must(boss('GET', '/stock'))
-  return ['Bia lon', 'Áo M', 'Áo L'].map((n) => levels.find((l) => l.name === n)?.onHand)
+  return ['Dầu ăn lon', 'Áo M', 'Áo L'].map((n) => levels.find((l) => l.name === n)?.onHand)
 }
 const shift = id()
 await must(cashier('PUT', `/shifts/${shift}`, { drawerId: shop.drawer, openingCash: 500_000 }))
@@ -75,9 +75,9 @@ const decide = (who: Who, key: string, approve = true) =>
 const desk = (order: string, who: Who = cashier) => who('GET', `/orders/${order}/returns`)
 
 // Đơn A: áo M 150.000 + 3 lon 45.000, giảm 7.000.
-// Phần giảm: áo 5.384, bia 1.615, dư 1 đồng dồn vào áo. Khách trả áo 144.615, bia 43.385.
+// Phần giảm: áo 5.384, chai dầu 1.615, dư 1 đồng dồn vào áo. Khách trả áo 144.615, chai dầu 43.385.
 const a = await sell([line(shirtM, 1), line(can, 3)], 188_000, 7_000)
-const [shirt, beer] = [a.lineOf('Áo M'), a.lineOf('Bia lon')]
+const [shirt, beer] = [a.lineOf('Áo M'), a.lineOf('Dầu ăn lon')]
 check(
   'Giảm 7.000 chia về từng món, cộng lại đủ 188.000',
   [144_615, 43_385],
@@ -88,7 +88,7 @@ check(
 check('Sau khi bán: kho âm 3 lon, 1 áo M', [-3, -1, 0], await stock())
 
 const open = id()
-await must(cashier('PUT', `/takeaways/${open}`, { lines: [line(ids.pho, 1)] }))
+await must(cashier('PUT', `/takeaways/${open}`, { lines: [line(ids.soap, 1)] }))
 const openLine = (await view(open)).lines[0].id
 check(
   'Trả đơn chưa đóng',
@@ -96,10 +96,10 @@ check(
   outcome(await giveBack(cashier, open, [[openLine, 1, 'NOT_RETURNED']], 60_000)),
 )
 check(
-  'Phục vụ, thủ kho lập phiếu',
+  'Nhân viên bán hàng, thủ kho lập phiếu',
   ['403', '403'],
   [
-    outcome(await giveBack(waiter, a.order, [[beer, 1, 'RESELLABLE']], 14_461)),
+    outcome(await giveBack(seller, a.order, [[beer, 1, 'RESELLABLE']], 14_461)),
     outcome(await giveBack(keeper, a.order, [[beer, 1, 'RESELLABLE']], 14_461)),
   ],
 )
@@ -198,18 +198,12 @@ check(
 )
 await must(give(down))
 check('Kho sau khi đổi', [-4, 0, -1], await stock())
-const single = await sell([line(can, 1)], 15_000)
-const single1: Part[] = [[single.lineOf('Bia lon'), 1, 'RESELLABLE']]
-const pho = [{ itemId: ids.pho, quantity: 1 }]
-check(
-  'Đổi sang món phải nấu',
-  '409 NEEDS_KITCHEN',
-  outcome(await giveBack(cashier, single.order, single1, 15_000, pho)),
-)
+
+await sell([line(can, 1)], 15_000)
 
 // Đơn C: xin đổi thùng, bị từ chối, rồi trả hẳn.
 const c = await sell([line(box, 1)], 330_000)
-const c1: Part[] = [[c.lineOf('Bia thùng'), 1, 'RESELLABLE']]
+const c1: Part[] = [[c.lineOf('Dầu ăn thùng'), 1, 'RESELLABLE']]
 const refused = id()
 await must(giveBack(cashier, c.order, c1, 330_000, toL, refused))
 await must(decide(manager, refused, false))
@@ -238,9 +232,9 @@ const noGoods = async () =>
 await handBack(99_999)
 check('Hoàn 99.999 không có hàng: chưa báo', [], await noGoods())
 await handBack(1)
-check('Cộng dồn đủ 100.000: chủ quán nhận cảnh báo', [100_000], await noGoods())
+check('Cộng dồn đủ 100.000: chủ cửa hàng nhận cảnh báo', [100_000], await noGoods())
 const rest = id()
-const d1: Part[] = [[d.lineOf('Bia thùng'), 1, 'RESELLABLE']]
+const d1: Part[] = [[d.lineOf('Dầu ăn thùng'), 1, 'RESELLABLE']]
 check(
   'Trả thùng sau khi đã hoàn 100.000: đòi hoàn đủ 330.000',
   '409 RETURN_CHANGED',
@@ -273,9 +267,9 @@ check(
   [705_000, 0],
   [closed.result.expected, closed.result.difference],
 )
-const other = await openShop('Quán Đổi Trả Khác')
+const other = await openShop('Cửa hàng Đổi Trả Khác')
 check(
-  'Quán khác xem đơn, duyệt phiếu',
+  'Cửa hàng khác xem đơn, duyệt phiếu',
   ['404', '404'],
   await Promise.all([
     call(other.owner, other.tenant, 'GET', `${other.at}/orders/${a.order}/returns`),

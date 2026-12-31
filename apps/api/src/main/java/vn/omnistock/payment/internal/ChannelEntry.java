@@ -17,7 +17,8 @@ import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.tenancy.TenantEntity;
 
 /**
- * Một dòng sổ sàn hoặc đơn vị giao hàng còn nợ quán, chỉ ghi thêm. Dương là nợ thêm, âm là bớt nợ.
+ * Một dòng sổ sàn hoặc đơn vị giao hàng còn nợ cửa hàng, chỉ ghi thêm. Dương là nợ thêm, âm là bớt
+ * nợ.
  */
 @Entity
 @Immutable
@@ -28,7 +29,7 @@ class ChannelEntry extends TenantEntity {
     CHARGE,
     /** Hoàn tiền cho khách của bill đó. */
     RETURNED,
-    /** Đã trả quán, gồm cả phí giữ lại. */
+    /** Đã trả cửa hàng, gồm cả phí giữ lại. */
     SETTLED,
     /** Hủy một lần đối soát ghi sai. */
     REVERSED

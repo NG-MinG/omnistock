@@ -1,16 +1,10 @@
-import { Link, useRouteContext } from '@tanstack/react-router'
+import { useRouteContext } from '@tanstack/react-router'
 import {
-  Armchair,
   Banknote,
-  Check,
-  CheckCheck,
-  ChefHat,
   CircleCheck,
   CircleX,
   Clock,
-  Combine,
   FileCheck,
-  Flame,
   Gift,
   HandCoins,
   HandPlatter,
@@ -20,9 +14,7 @@ import {
   Percent,
   PiggyBank,
   Printer,
-  ReceiptText,
   Repeat2,
-  Split,
   Ticket,
   Truck,
   UserPlus,
@@ -36,7 +28,6 @@ import {
   type PaymentView,
   putCancelApplied,
   putDiscountRemoved,
-  putLineStatuses,
   type RefundView,
   type StoreView,
   useGetBillMember,
@@ -46,12 +37,10 @@ import {
 import { FoodTile, tileKind } from '@/components/food-tile'
 import { Meta } from '@/components/meta'
 import { MoreMenu } from '@/components/more-menu'
-import { Problem } from '@/components/problem'
 import { StatusPill } from '@/components/status-pill'
 import { Button } from '@/components/ui/button'
 import { InvoiceAsk } from '@/features/invoices/invoice-ask'
 import { OrderInvoiceRow } from '@/features/invoices/invoice-dialog'
-import { KitchenPrintDialog, roundsOf } from '@/features/printing/kitchen-dialog'
 import { billSlip, deliverySlip, receiptSlip } from '@/features/printing/order-slips'
 import { usePrinting } from '@/features/printing/printing'
 import { usePhotosByName } from '@/features/reports/use-menu-items'
@@ -61,12 +50,10 @@ import { perUnit } from '@/lib/measure'
 import { sayReason } from '@/lib/reasons'
 import { useAction } from '@/lib/use-action'
 import { useClock } from '@/lib/use-clock'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useRules } from '@/session/rules'
 import { useTenant } from '@/session/tenant'
 import { BillMember, MemberDialog, VoucherDialog } from './bill-member'
-import { pourInto, SplitDialog } from './bills'
 import { DiscountDialog } from './discount-dialog'
 import {
   CANCEL_REASONS,
@@ -77,39 +64,25 @@ import {
   heldByOthers,
   LINE_STATUS,
   LIVE,
-  surchargeName,
+  SURCHARGE,
 } from './labels'
-import { LineWorker } from './line-worker'
 import { CancelDialog, PayDialog, RefundDialog, WaiveSurchargeDialog } from './order-dialogs'
 import { Extras } from './order-taking'
 
 type Props = { store: StoreView; order: OrderView }
 type DetailsProps = Props & {
-  /** Có khi đang ở trang của bàn: xem bill khác, không có ID là về bill chính. */
-  onBill?: (id?: string) => void
   /** Việc tiếp theo khi đã thu đủ, nằm đúng chỗ nút thu. */
   children?: ReactNode
   /** Vừa tạo đơn xong là thu tiền luôn. */
   startPaying?: boolean
-  /** Bàn buffet còn thiếu mấy vé so với số khách. */
-  ticketsShort?: number
   onPaid?: () => void
 }
 
-/** Món, tổng, thu tiền. Dùng cho bàn đang mở và để xem lại đơn cũ. */
-export function OrderDetails({
-  store,
-  order,
-  onBill,
-  startPaying,
-  ticketsShort = 0,
-  onPaid,
-  children,
-}: DetailsProps) {
+/** Hàng, tổng, thu tiền. Dùng cho đơn đang mở và để xem lại đơn cũ. */
+export function OrderDetails({ store, order, startPaying, onPaid, children }: DetailsProps) {
   const tenant = useTenant()
   const cashier = handlesCash(tenant.role)
   const collects = can(tenant, 'SHIFT')
-  const { run, busy } = useAction()
   const photoOf = usePhotosByName(store)
   const [cancelling, setCancelling] = useState<OrderLineView | null>(null)
   const [paying, setPaying] = useState(
@@ -117,8 +90,6 @@ export function OrderDetails({
   )
   const [discounting, setDiscounting] = useState(false)
   const [asking, setAsking] = useState<'member' | 'voucher' | null>(null)
-  const [splitting, setSplitting] = useState(false)
-  const [pourId] = useState(() => crypto.randomUUID())
   // Đơn đổi hàng chờ duyệt thì chưa làm gì được với nó.
   const open = order.status === 'OPEN' && !order.awaitingReturn
   // Khách của sàn không tích điểm, không dùng voucher của cửa hàng.
@@ -126,45 +97,11 @@ export function OrderDetails({
   const loyalty = useGetBillMember(store.id, order.id, {
     query: { enabled: cashier && ownGuest, ...(open && LIVE) },
   }).data
-  // Đơn không có bàn giao một lần cho cả đơn, sau khi thu đủ.
   const rules = useRules(store.id)
-  const servesEach =
-    open &&
-    can(tenant, 'SERVED') &&
-    order.kind === 'DINE_IN' &&
-    (rules.serveFirst || !rules.hidden.includes('SHOW_KITCHEN'))
-  const unserved = order.lines.filter((l) => l.status !== 'SERVED' && l.status !== 'VOIDED')
-
-  const unservedFirst = STAGES.find((stage) =>
-    unserved.some((l) => l.status === stage.status),
-  )?.status
-
-  const serve = (lines: OrderLineView[]) =>
-    run('Chưa ghi được', () =>
-      putLineStatuses(store.id, order.id, { lineIds: lines.map((l) => l.id), status: 'SERVED' }),
-    )
-
-  const main = order.bills.find((b) => b.main)
-  const isSubBill = open && !!main && main.id !== order.id
-  const portions = order.lines
-    .filter((l) => l.status !== 'VOIDED')
-    .reduce((sum, l) => sum + l.quantity, 0)
-
-  const pour = async (mainId: string) => {
-    const done = await run(
-      `Chưa dồn được ${order.label}`,
-      () => pourInto(store, order, mainId, pourId),
-      `Đã dồn ${order.label} về bill 1`,
-    )
-    if (done) onBill?.()
-  }
-
-  // Bàn chỉ chơi bida không gọi món vẫn có tiền giờ phải thu.
-  const empty = order.lines.length === 0 && order.timeCharge === 0 && order.paid === 0
+  const empty = order.lines.length === 0 && order.paid === 0
   const collecting = open && collects && order.due > 0
 
   const printing = usePrinting()
-  const [kitchen, setKitchen] = useState(false)
   // Đủ tiền rồi thì khách cần phiếu thanh toán, không phải tạm tính.
   const settled = order.status === 'COMPLETED' || (open && order.paid > 0 && order.due <= 0)
   const printMoney = () =>
@@ -180,13 +117,9 @@ export function OrderDetails({
     query: { enabled: invoices && (open || order.status === 'COMPLETED') },
   }).data
   const mayAsk = !!invoice && !invoice.current && order.total > 0
-  const rounds = open && can(tenant, 'ORDER') ? roundsOf(order) : []
   const delivers =
     order.kind === 'DELIVERY' && (open || settled) && can(tenant, 'WEB_ORDER', 'ORDER')
   const otherPrints = [
-    ...(rounds.length > 0
-      ? [{ label: 'In phiếu bếp', icon: ChefHat, onClick: () => setKitchen(true) }]
-      : []),
     ...(delivers
       ? [
           {
@@ -206,87 +139,43 @@ export function OrderDetails({
 
   return (
     <>
-      {order.mergedInto && <MergedNotice store={store} mergedInto={order.mergedInto} />}
-      {empty && order.mergedInto ? null : empty ? (
-        <p className="py-6 text-muted-foreground print:hidden">{say('Chưa gọi món nào.')}</p>
+      {empty ? (
+        <p className="py-6 text-muted-foreground print:hidden">Chưa thêm hàng nào.</p>
       ) : (
         <div className="split lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] print:hidden">
           <div className="max-lg:border-b lg:border-r">
             {order.lines.length === 0 && (
-              <p className="py-4 text-muted-foreground">{say('Chưa gọi món nào.')}</p>
+              <p className="py-4 text-muted-foreground">Chưa thêm hàng nào.</p>
             )}
             {STAGES.map((stage) => {
-              const first = stage.status === unservedFirst
               const lines = order.lines.filter((l) => l.status === stage.status)
               return (
                 lines.length > 0 && (
-                  <Stage
-                    key={stage.status}
-                    {...stage}
-                    count={lines.length}
-                    action={
-                      servesEach &&
-                      first &&
-                      unserved.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          className="-my-1.5 -mr-3 text-primary"
-                          disabled={busy}
-                          onClick={() => serve(unserved)}
-                        >
-                          <CheckCheck aria-hidden />
-                          {say('Đã ra hết món')}
-                        </Button>
-                      )
-                    }
-                  >
+                  <Stage key={stage.status} {...stage} count={lines.length}>
                     {lines.map((l) => (
                       <Line
                         key={l.id}
                         line={l}
                         photoId={photoOf(l.name)}
-                        worker={<LineWorker store={store} order={order} line={l} />}
                         early={open && <CancelFirst store={store} line={l} />}
                       >
-                        {open && (
-                          // Mỗi nút một chỗ cố định, thiếu nút kia cũng không dịch sang.
-                          <span className="flex shrink-0 items-center justify-end gap-1">
-                            {servesEach &&
-                              unserved.length > 0 &&
-                              (l.status === 'SERVED' || l.status === 'VOIDED') && (
-                                <span className="w-24 max-sm:hidden" />
-                              )}
-                            {servesEach && l.status !== 'SERVED' && l.status !== 'VOIDED' && (
-                              <Button
-                                variant="soft"
-                                className="w-24 max-sm:w-11 max-sm:px-0"
-                                title={say('Đã ra món')}
-                                aria-label={`${say('Đã ra món ')}${l.name}`}
-                                disabled={busy}
-                                onClick={() => serve([l])}
-                              >
-                                <Check aria-hidden />
-                                <span className="max-sm:sr-only">Đã ra</span>
-                              </Button>
-                            )}
-                            {l.pendingCancel ||
-                            l.status === 'VOIDED' ||
-                            !can(tenant, 'CANCEL_ASK') ? (
-                              <span className="w-10 max-sm:hidden pointer-coarse:w-11" />
-                            ) : (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                title={say('Hủy món')}
-                                className="text-muted-foreground"
-                                onClick={() => setCancelling(l)}
-                              >
-                                <X aria-hidden />
-                                <span className="sr-only">Hủy {l.name}</span>
-                              </Button>
-                            )}
-                          </span>
-                        )}
+                        {open &&
+                          (l.pendingCancel ||
+                          l.status === 'VOIDED' ||
+                          !can(tenant, 'CANCEL_ASK') ? (
+                            <span className="w-10 max-sm:hidden pointer-coarse:w-11" />
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Hủy hàng"
+                              className="text-muted-foreground"
+                              onClick={() => setCancelling(l)}
+                            >
+                              <X aria-hidden />
+                              <span className="sr-only">Hủy {l.name}</span>
+                            </Button>
+                          ))}
                       </Line>
                     ))}
                   </Stage>
@@ -310,11 +199,6 @@ export function OrderDetails({
                 )}
               <Totals store={store} order={order} collects={open && collects} />
             </div>
-            {open && ticketsShort > 0 && (
-              <Problem tone="attention" className="mt-3 max-lg:mx-4">
-                Bàn còn thiếu {ticketsShort} vé so với số khách.
-              </Problem>
-            )}
             {collecting ? (
               <NextStep>
                 <Button size="lg" className="w-full" onClick={() => setPaying(true)}>
@@ -331,7 +215,7 @@ export function OrderDetails({
                   <Button
                     variant="secondary"
                     className="flex-1"
-                    disabled={busy || printing.busy}
+                    disabled={printing.busy}
                     onClick={printMoney}
                   >
                     <Printer aria-hidden />
@@ -388,23 +272,6 @@ export function OrderDetails({
                           },
                         ]
                       : []),
-                    ...(open && onBill && can(tenant, 'BILL') && (portions > 1 || isSubBill)
-                      ? [{ label: 'Tách bill', icon: Split, onClick: () => setSplitting(true) }]
-                      : []),
-                    ...(open &&
-                    onBill &&
-                    can(tenant, 'BILL') &&
-                    isSubBill &&
-                    order.paid === order.refunded
-                      ? [
-                          {
-                            label: 'Dồn về bill 1',
-                            icon: Combine,
-                            onClick: () => void pour(main.id),
-                            disabled: busy,
-                          },
-                        ]
-                      : []),
                   ]}
                 />
               </div>
@@ -422,14 +289,6 @@ export function OrderDetails({
           onClose={() => setInvoicing(false)}
         />
       )}
-      {kitchen && (
-        <KitchenPrintDialog
-          store={store}
-          order={order}
-          rounds={rounds}
-          onClose={() => setKitchen(false)}
-        />
-      )}
       {cancelling && (
         <CancelDialog store={store} line={cancelling} onClose={() => setCancelling(null)} />
       )}
@@ -438,14 +297,6 @@ export function OrderDetails({
       )}
       {asking === 'voucher' && (
         <VoucherDialog store={store} order={order} onClose={() => setAsking(null)} />
-      )}
-      {splitting && (
-        <SplitDialog
-          store={store}
-          order={order}
-          onMoved={(id) => onBill?.(id === main?.id ? undefined : id)}
-          onClose={() => setSplitting(false)}
-        />
       )}
       {discounting && (
         <DiscountDialog store={store} order={order} onClose={() => setDiscounting(false)} />
@@ -463,23 +314,6 @@ function NextStep({ children }: { children: ReactNode }) {
     <div className="max-lg:pad pt-4 max-lg:sticky max-lg:bottom-[calc(3.75rem+env(safe-area-inset-bottom))] max-lg:z-20 max-lg:bg-card max-lg:py-2.5 md:max-lg:bottom-0">
       {children}
     </div>
-  )
-}
-
-function MergedNotice({ store, mergedInto }: { store: StoreView; mergedInto: string }) {
-  const tenant = useTenant()
-  return (
-    <p className="py-4 print:hidden">
-      {say('Các món đã dồn sang bill khác.')}{' '}
-      <Link
-        to="/shops/$tenantId/orders/$orderId"
-        params={{ tenantId: tenant.id, orderId: mergedInto }}
-        search={{ store: store.id }}
-        className="font-medium text-primary underline underline-offset-4"
-      >
-        Xem bill đó
-      </Link>
-    </p>
   )
 }
 
@@ -507,10 +341,9 @@ function Totals({ store, order, collects }: Props & { collects: boolean }) {
   }
   return (
     <>
-      {(order.discounts.length > 0 ||
-        order.serviceFee > 0 ||
-        order.surcharge > 0 ||
-        order.timeCharge > 0) && <Breakdown store={store} order={order} />}
+      {(order.discounts.length > 0 || order.surcharge > 0) && (
+        <Breakdown store={store} order={order} />
+      )}
       <dl className="grid gap-1.5 tabular-nums">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <dt className="font-medium">Tổng</dt>
@@ -542,7 +375,7 @@ function Totals({ store, order, collects }: Props & { collects: boolean }) {
 /** Đủ rộng cho số có sáu, bảy chữ số, nên nút bỏ ở các dòng thẳng cột với nhau. */
 const AMOUNT = 'min-w-24 shrink-0 text-right'
 
-/** Từ cộng món tới số phải trả: mỗi khoản một dòng, khoản giảm bỏ được ngay tại dòng đó. */
+/** Từ cộng hàng tới số phải trả: mỗi khoản một dòng, khoản giảm bỏ được ngay tại dòng đó. */
 function Breakdown({ store, order }: Props) {
   const tenant = useTenant()
   const { run, busy } = useAction()
@@ -552,7 +385,7 @@ function Breakdown({ store, order }: Props) {
     <ul aria-label="Cách tính" className="mb-3 grid gap-2 border-b pb-3 tabular-nums">
       <li className="flex justify-between gap-3">
         <span>
-          {say('Cộng món')}
+          Cộng hàng
           {order.priceGroup && (
             <span className="block text-muted-foreground text-xs">Theo giá {order.priceGroup}</span>
           )}
@@ -599,34 +432,22 @@ function Breakdown({ store, order }: Props) {
           </li>
         )
       })}
-      {order.serviceFee > 0 && (
-        <li className="flex justify-between gap-3">
-          <span>Phí dịch vụ {order.servicePercent}%</span>
-          <span>{formatVnd(order.serviceFee)}</span>
-        </li>
-      )}
       {order.surcharge > 0 && (
         <li className="flex items-start gap-2">
-          <span className="flex-1">{surchargeName(order)}</span>
+          <span className="flex-1">{SURCHARGE}</span>
           {order.status === 'OPEN' && can(tenant, 'SURCHARGE') && (
             <Button
               variant="ghost"
               size="icon"
-              title={`Bỏ ${surchargeName(order).toLowerCase()}`}
+              title={`Bỏ ${SURCHARGE.toLowerCase()}`}
               className="-my-2.5 text-muted-foreground"
               onClick={() => setWaiving(true)}
             >
               <X aria-hidden />
-              <span className="sr-only">Bỏ {surchargeName(order).toLowerCase()}</span>
+              <span className="sr-only">Bỏ {SURCHARGE.toLowerCase()}</span>
             </Button>
           )}
           <span className={AMOUNT}>{formatVnd(order.surcharge)}</span>
-        </li>
-      )}
-      {order.timeCharge > 0 && (
-        <li className="flex justify-between gap-3">
-          <span>Tiền giờ</span>
-          <span>{formatVnd(order.timeCharge)}</span>
         </li>
       )}
       {waiving && (
@@ -638,17 +459,15 @@ function Breakdown({ store, order }: Props) {
 
 type StageOf = { status: OrderLineViewStatus; icon: LucideIcon; ink: string }
 
-/** Việc phải làm ngay nằm trên cùng; món đã xong lùi xuống dưới. */
+/** Việc phải làm ngay nằm trên cùng; hàng đã giao lùi xuống dưới. */
 const STAGES: StageOf[] = [
   { status: 'READY', icon: HandPlatter, ink: 'text-warn-ink' },
-  { status: 'PREPARING', icon: Flame, ink: 'text-primary' },
-  { status: 'SENT', icon: ReceiptText, ink: 'text-muted-foreground' },
   { status: 'SERVED', icon: CircleCheck, ink: 'text-muted-foreground' },
   { status: 'VOIDED', icon: CircleX, ink: 'text-gone-ink' },
 ]
 
-/** Các món cùng một chặng: một dải tên như nhóm của mọi danh sách khác, rồi tới các dòng. */
-function Stage(props: StageOf & { count: number; action: ReactNode; children: ReactNode }) {
+/** Các hàng cùng một chặng: một dải tên như nhóm của mọi danh sách khác, rồi tới các dòng. */
+function Stage(props: StageOf & { count: number; children: ReactNode }) {
   const { icon: Icon } = props
   const name = LINE_STATUS[props.status]
   return (
@@ -657,7 +476,6 @@ function Stage(props: StageOf & { count: number; action: ReactNode; children: Re
         <Icon aria-hidden className={`size-4 shrink-0 ${props.ink}`} />
         <h2 className={`font-medium ${props.status === 'READY' ? 'text-warn-ink' : ''}`}>{name}</h2>
         <span className="flex-1 text-muted-foreground tabular-nums">{props.count}</span>
-        {props.action}
       </div>
       <ul className="divide-y">{props.children}</ul>
     </section>
@@ -704,22 +522,16 @@ function CancelFirst({ store, line }: { store: StoreView; line: OrderLineView })
 type LineProps = {
   line: OrderLineView
   photoId: string | null | undefined
-  worker: ReactNode
   early: ReactNode
   children: ReactNode
 }
-function Line({ line, photoId, worker, early, children }: LineProps) {
+function Line({ line, photoId, early, children }: LineProps) {
   const voided = line.status === 'VOIDED'
   return (
     <li
       className={`rise flex items-start gap-x-3 py-3 sm:gap-x-4 ${voided ? 'text-muted-foreground' : ''}`}
     >
-      <FoodTile
-        name={line.name}
-        photoId={photoId}
-        kind={line.ticket ? 'ticket' : tileKind(line.goods || line.service ? line : null)}
-        quiet={voided}
-      />
+      <FoodTile name={line.name} photoId={photoId} kind={tileKind(line)} quiet={voided} />
       <span className="min-w-0 flex-1 break-words">
         <span className="tabular-nums">{line.quantity}×</span>{' '}
         <span className={voided ? '' : 'font-medium'}>{line.name}</span>
@@ -732,29 +544,17 @@ function Line({ line, photoId, worker, early, children }: LineProps) {
         )}
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-muted-foreground text-xs">
           <span className="tabular-nums">
-            <span className="sr-only">gọi lúc </span>
+            <span className="sr-only">ghi lúc </span>
             {formatTime(line.sentAt)}
           </span>
-          {line.from && (
-            <Meta icon={Armchair} label="gọi ở">
-              {line.from}
-            </Meta>
-          )}
-          {line.replaced && <span>đã đổi loại vé</span>}
-          {line.listPrice != null && line.amount > 0 && <span>trong vé, tính tùy chọn</span>}
           {line.channelListPrice != null && line.channelListPrice !== line.unitPrice && (
             <span className="tabular-nums">
               bán {formatVnd(line.unitPrice)}, giá kênh {formatVnd(line.channelListPrice)}
             </span>
           )}
           {line.giftId && !voided && (
-            <Meta icon={Gift} label={say('món')}>
+            <Meta icon={Gift} label="hàng">
               tặng
-            </Meta>
-          )}
-          {line.wasted && (
-            <Meta icon={Flame} label="ghi hao hụt vì">
-              {line.goods ? 'đã giao' : 'đã nấu'}
             </Meta>
           )}
         </span>
@@ -767,14 +567,13 @@ function Line({ line, photoId, worker, early, children }: LineProps) {
             </span>
           </span>
         )}
-        {worker}
         {early}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1 sm:min-h-12 sm:flex-row sm:items-center sm:gap-4">
         <span
           className={`shrink-0 tabular-nums ${voided || line.giftId ? 'text-muted-foreground line-through' : ''}`}
         >
-          {line.listPrice != null && line.amount === 0 ? 'Trong vé' : formatVnd(line.amount)}
+          {formatVnd(line.amount)}
         </span>
         {children}
       </span>

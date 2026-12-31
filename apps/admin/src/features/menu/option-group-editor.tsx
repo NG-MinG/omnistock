@@ -20,10 +20,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { UnitInput } from '@/components/unit-input'
-import { channelOf, channelsFor, type SalesChannel } from '@/lib/channels'
+import { CHANNELS, channelOf, type SalesChannel } from '@/lib/channels'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say, servesFood } from '@/lib/wording'
-import { useTenant } from '@/session/tenant'
 import { price } from './item-editor'
 import { useMenuCache } from './menu-cache'
 
@@ -95,7 +93,7 @@ export function OptionGroupEditor({ id, original, onClose }: Props) {
   return (
     <EditorSheet
       title={original ? 'Sửa nhóm tùy chọn' : 'Thêm nhóm tùy chọn'}
-      description={say('Đổi ở đây là đổi cho mọi món đang dùng nhóm này.')}
+      description="Đổi ở đây là đổi cho mọi mặt hàng đang dùng nhóm này."
       submitLabel="Lưu nhóm tùy chọn"
       dirty={isDirty}
       saving={isSubmitting}
@@ -220,7 +218,6 @@ type OptionMenuProps = {
 
 /** Kênh nào không bán thì ghi ngay dưới hàng, để không phải mở menu mới biết. */
 function OptionMenu({ name, off, onOff, onRemove }: OptionMenuProps) {
-  const channels = channelsFor(servesFood(useTenant().trade))
   return (
     <>
       <DropdownMenu>
@@ -234,7 +231,7 @@ function OptionMenu({ name, off, onOff, onRemove }: OptionMenuProps) {
         <DropdownMenuContent align="end" className="min-w-52">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Bán ở kênh</DropdownMenuLabel>
-            {channels.map((c) => (
+            {CHANNELS.map((c) => (
               <DropdownMenuCheckboxItem
                 key={c.value}
                 className="min-h-9 pl-2.5"

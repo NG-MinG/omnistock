@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarRange, ChevronRight, type LucideIcon, Ticket, Users } from 'lucide-react'
+import { CalendarRange, ChevronRight, type LucideIcon } from 'lucide-react'
 import type { SalesReport, StoreView } from '@/api/generated/api'
 import { BarChart } from '@/components/bar-chart'
 import { Change, Figure, Figures } from '@/components/figures'
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { businessDay, formatDigits, formatVnd, weekday } from '@/lib/format'
 import { ORDER_KIND } from '@/lib/order-kind'
 import { useWide } from '@/lib/use-wide'
-import { say, sayFor } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import { Breakdown } from './breakdown'
 import { ChannelMix } from './channel-mix'
@@ -31,10 +30,8 @@ export function Overview({ store, period, report, onPeriod, onPart }: Props) {
   const mixed = totals.services > 0 && totals.goods > 0
   const parts: [string, number][] = [
     ['Dịch vụ', mixed ? totals.services : 0],
-    [sayFor('Món', 'Hàng'), mixed ? totals.goods : 0],
-    ['Phí dịch vụ', totals.serviceFees],
-    ['Phụ thu, phí giao', totals.surcharges],
-    ['Tiền giờ', totals.timeCharges],
+    ['Hàng', mixed ? totals.goods : 0],
+    ['Phí giao', totals.surcharges],
   ]
   return (
     <>
@@ -61,14 +58,7 @@ export function Overview({ store, period, report, onPeriod, onPart }: Props) {
         </Figure>
         <Figure label="Giảm giá">{formatVnd(totals.discounted)}</Figure>
         <Figure label="Hoàn tiền">{formatVnd(totals.refunded)}</Figure>
-        <Figure
-          label={say('Hủy món')}
-          {...(totals.wastedAmount > 0 && {
-            note: `${sayFor('đã nấu', 'đã giao')} ${formatVnd(totals.wastedAmount)}`,
-          })}
-        >
-          {formatVnd(totals.cancelledAmount)}
-        </Figure>
+        <Figure label="Hủy hàng">{formatVnd(totals.cancelledAmount)}</Figure>
       </Figures>
       <ChannelMix channels={report.channels} />
       {period.from !== period.to && (
@@ -82,14 +72,12 @@ export function Overview({ store, period, report, onPeriod, onPart }: Props) {
               <Share key={k.kind} {...ORDER_KIND[k.kind]} {...k} total={totals.sales} />
             ))}
           </ul>
-          {report.guests.counted > 0 && <Guests {...report.guests} />}
-          {report.buffets.length > 0 && <Buffets rows={report.buffets} />}
         </div>
-        <section aria-label={say('Món bán chạy')} className="pt-4 pb-3 max-lg:border-t lg:border-l">
+        <section aria-label="Hàng bán chạy" className="pt-4 pb-3 max-lg:border-t lg:border-l">
           <div className="flex min-h-8 items-center justify-between gap-3">
-            <h2 className="display text-sm">{say('Món bán chạy')}</h2>
+            <h2 className="display text-sm">Hàng bán chạy</h2>
             <Button variant="ghost" className="-my-1 -mr-2.5" onClick={() => onPart('items')}>
-              {say('Mọi món')}
+              Mọi mặt hàng
               <ChevronRight aria-hidden />
             </Button>
           </div>
@@ -103,59 +91,11 @@ export function Overview({ store, period, report, onPeriod, onPart }: Props) {
           className="bleed pad flex min-h-14 items-center gap-3 border-t font-medium outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <CalendarRange aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1">{say('Doanh thu cả năm, mọi cửa hàng')}</span>
+          <span className="min-w-0 flex-1">Doanh thu cả năm, mọi chi nhánh</span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </Link>
       )}
     </>
-  )
-}
-
-/** Chỉ tính bàn đã ghi số khách, nên luôn nói rõ ghi được bao nhiêu bàn. */
-function Guests({ tables, counted, guests, sales }: SalesReport['guests']) {
-  return (
-    <section aria-label="Số khách" className="flex items-center gap-3 border-t py-4">
-      <Users aria-hidden className="size-4.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium tabular-nums">{formatDigits(guests)} khách</span>
-        <span className="block text-muted-foreground text-xs tabular-nums">
-          {counted < tables
-            ? `ghi được ${formatDigits(counted)} trong ${formatDigits(tables)} bàn`
-            : `${formatDigits(tables)} bàn`}
-        </span>
-      </span>
-      <span className="shrink-0 text-right">
-        <span className="block font-medium tabular-nums">
-          {formatVnd(Math.round(sales / guests))}
-        </span>
-        <span className="block text-muted-foreground text-xs">mỗi khách</span>
-      </span>
-    </section>
-  )
-}
-
-/** Vé bán được theo loại. Số món khách gọi theo vé cho biết vé nào ăn nhiều. */
-function Buffets({ rows }: { rows: SalesReport['buffets'] }) {
-  return (
-    <section aria-label="Vé buffet" className="border-t py-4">
-      <ul className="grid grid-cols-1 gap-3">
-        {rows.map((b) => (
-          <li key={b.planId} className="flex items-center gap-3">
-            <Ticket aria-hidden className="size-4.5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium" title={b.name}>
-                {b.name}
-              </span>
-              <span className="block text-muted-foreground text-xs tabular-nums">
-                {formatDigits(b.tickets)} vé, {formatDigits(b.dishes)}
-                {say(' phần món theo vé')}
-              </span>
-            </span>
-            <span className="shrink-0 font-medium tabular-nums">{formatVnd(b.amount)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 

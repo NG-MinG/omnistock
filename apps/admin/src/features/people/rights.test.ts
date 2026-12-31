@@ -1,19 +1,16 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { MyTenantRole } from '@/api/generated/api'
-import { speakAs } from '@/lib/wording'
 import { HOLDERS, type Right } from '@/session/rights'
-import { AREA_NAMES, AREAS, duties, type Level, levelOf } from './rights'
+import { AREA_NAMES, AREAS, DUTIES, type Level, levelOf } from './rights'
 
 const find = (id: string) => {
-  const found = Object.values(duties('FOOD'))
+  const found = Object.values(DUTIES)
     .flat()
     .find((d) => d.id === id)
   if (!found) throw new Error(id)
   return found
 }
-
-afterEach(() => speakAs('FOOD'))
 
 describe('ma trận phân quyền', () => {
   it('gộp việc thì lấy mức cao nhất', () => {
@@ -30,7 +27,7 @@ describe('ma trận phân quyền', () => {
   })
 
   it('mỗi quyền đúng một việc, và cùng người làm như máy chủ', () => {
-    const switchable = Object.values(duties('FOOD'))
+    const switchable = Object.values(DUTIES)
       .flat()
       .filter((d) => d.right)
     expect(switchable.map((d) => d.right).toSorted()).toEqual(Object.keys(HOLDERS).toSorted())
@@ -42,8 +39,8 @@ describe('ma trận phân quyền', () => {
     }
   })
 
-  it('việc không có công tắc thì chỉ chủ quán làm', () => {
-    const fixed = Object.values(duties('FOOD'))
+  it('việc không có công tắc thì chỉ chủ cửa hàng làm', () => {
+    const fixed = Object.values(DUTIES)
       .flat()
       .filter((d) => !d.right)
     expect(fixed).toHaveLength(7)
@@ -53,13 +50,6 @@ describe('ma trận phân quyền', () => {
         d.id,
       ).toHaveLength(1)
     }
-  })
-
-  it('bán lẻ không có việc của bàn và bếp', () => {
-    speakAs('RETAIL')
-    const sell = duties('RETAIL').sell
-    expect(sell.map((d) => d.id)).not.toContain('table')
-    expect(sell.map((d) => d.label).join()).not.toMatch(/món|bàn/)
   })
 
   it('tài liệu nghiệp vụ mục 9 ghi đúng như bảng này', () => {
@@ -72,11 +62,11 @@ const SIGNS: Record<Level, string> = { yes: '✓', limited: 'có mức', own: 'c
 
 /** Đỏ ở test trên thì chép phần này vào docs/08-nghiep-vu-chuan.md, giữa hai dòng đánh dấu. */
 function asMarkdown() {
-  const all = duties('FOOD')
+  const all = DUTIES
   return AREAS.map((area) =>
     [
-      `| ${AREA_NAMES[area]} | Chủ quán | Quản lý | Thu ngân | Phục vụ | Bếp | Kho | Tài xế |`,
-      '|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|',
+      `| ${AREA_NAMES[area]} | Chủ cửa hàng | Quản lý | Thu ngân | Bán hàng | Kho | Tài xế |`,
+      '|---|:-:|:-:|:-:|:-:|:-:|:-:|',
       ...all[area].map(
         (d) =>
           `| ${d.label}${d.note ? `. *${d.note}*` : ''} | ${Object.values(d.levels)

@@ -344,11 +344,12 @@ class InvoiceService {
   /** Ai in được phiếu cho khách thì lấy được mã để in lên phiếu đó. */
   @Transactional
   public String code(CurrentUser user, UUID storeId, UUID orderId) {
-    user.require(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.WAITER);
+    user.require(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.SELLER);
     user.requireRight(Right.BILL);
     stores.requireAccess(user, storeId);
     if (!settings.at(storeId).on(Setting.INVOICE_BY_GUEST)) {
-      throw BusinessException.conflict("GUEST_INVOICE_OFF", "Quán không cho khách tự điền hóa đơn");
+      throw BusinessException.conflict(
+          "GUEST_INVOICE_OFF", "Cửa hàng không cho khách tự điền hóa đơn");
     }
     var _ = orders.lockSale(storeId, orderId);
     var code =

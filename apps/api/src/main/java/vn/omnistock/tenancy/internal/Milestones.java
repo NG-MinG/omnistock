@@ -18,7 +18,7 @@ class Milestones implements SetupProgress {
 
   private final TenantRepository tenants;
 
-  /** Chủ quán xem quán mình còn thiếu gì để bán được (docs/specs/TEN-16). */
+  /** Chủ cửa hàng xem cửa hàng mình còn thiếu gì để bán được (docs/specs/TEN-16). */
   @Transactional(readOnly = true)
   public List<Step> mine(CurrentUser user) {
     user.require(Role.OWNER);

@@ -104,7 +104,7 @@ class CashMovement extends VersionedEntity {
     return movement;
   }
 
-  /** Trong mức chủ quán cho tự chi: có hiệu lực đúng lúc ghi, không ai duyệt. */
+  /** Trong mức chủ cửa hàng cho tự chi: có hiệu lực đúng lúc ghi, không ai duyệt. */
   void allow() {
     status = ApprovalStatus.APPROVED;
     decidedBy = createdBy;

@@ -20,7 +20,7 @@ export async function httpFile(url: string, signal: AbortSignal): Promise<Blob> 
 
 async function signed(init: RequestInit): Promise<RequestInit> {
   if (!session) throw new Error('Chưa cấu hình phiên đăng nhập')
-  // Đọc quán trước khi chờ token: trong lúc chờ, người dùng có thể đã chuyển quán.
+  // Đọc cửa hàng trước khi chờ token: trong lúc chờ, người dùng có thể đã chuyển cửa hàng.
   const tenantId = session.tenantId()
   const headers = new Headers(init.headers)
   headers.set('Authorization', `Bearer ${await session.token()}`)

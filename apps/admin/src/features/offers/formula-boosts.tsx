@@ -10,7 +10,6 @@ import { LabeledField } from '@/components/labeled-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { shiftDay } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { type BoostRow, FACTORS, factorText, LONGEST_BOOST, MOST_BOOSTS, newBoost } from './formula'
 
 type Props = {
@@ -126,15 +125,15 @@ function OneBoost(props: {
       {b.clock && <Clock clock={b.clock} onChange={(clock) => onChange({ clock })} />}
       {stores.length > 1 && (
         <ActiveField
-          label={say('Chỉ ở một số cửa hàng')}
-          hint={say('Tắt là mọi cửa hàng.')}
+          label="Chỉ ở một số chi nhánh"
+          hint="Tắt là mọi chi nhánh."
           checked={!!b.storeIds}
           onChange={(on) => onChange({ storeIds: on ? [] : null })}
         />
       )}
       {b.storeIds && (
         <CheckGrid
-          legend={say('Cửa hàng')}
+          legend="Chi nhánh"
           legendHidden
           options={stores.map((s) => ({ value: s.id, label: s.name }))}
           values={b.storeIds}

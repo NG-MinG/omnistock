@@ -71,7 +71,7 @@ const WORDS: [LucideIcon, string][] = [
 ]
 
 /**
- * Tìm loại món theo tên. Từ đứng trước thắng: "Bún bò" là tô bún, "Bắp bò nấu bún" là thịt bò. Cùng
+ * Tìm loại mặt hàng theo tên. Từ đứng trước thắng: "Bún bò" là tô bún, "Bắp bò nấu bún" là thịt bò. Cùng
  * chỗ thì cụm dài hơn thắng: "Trà sữa" không phải "Trà".
  */
 export function byName<T>(kinds: [T, string][]): (name: string) => T | null {

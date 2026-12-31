@@ -96,7 +96,7 @@ export function planOf(
       }
       return !undone
         ? planned('SKIP', 'Đã ghi trước đó')
-        : planned('RETURN', existing.orderId ? undoing : `${undoing}, đơn ở cửa hàng khác`)
+        : planned('RETURN', existing.orderId ? undoing : `${undoing}, đơn ở chi nhánh khác`)
     }
     if (order.state === 'CANCELLED') return planned('SKIP', 'Đã hủy trên sàn')
     if (order.state === 'WAITING') return planned('SKIP', 'Chưa xác nhận, nhập ở lần sau')

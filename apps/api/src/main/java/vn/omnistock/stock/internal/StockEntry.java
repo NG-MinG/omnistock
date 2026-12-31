@@ -25,11 +25,11 @@ import vn.omnistock.tenancy.TenantEntity;
 class StockEntry extends TenantEntity {
   enum Kind {
     SOLD,
-    /** Món bị hủy nên không còn là hàng bán. */
+    /** Mặt hàng bị hủy nên không còn là hàng bán. */
     SALE_CANCELLED,
     /** Khách trả lại hàng đã mua. */
     SALE_RETURNED,
-    /** Hỏng, hết hạn, đổ vỡ, mất, hoặc món đã nấu rồi bị hủy. */
+    /** Hỏng, hết hạn, đổ vỡ, mất, hoặc mặt hàng đã nấu rồi bị hủy. */
     WRITTEN_OFF,
     USED,
     /** Trả nhà cung cấp. */
@@ -43,7 +43,7 @@ class StockEntry extends TenantEntity {
     TRANSFER_GAP
   }
 
-  /** Việc gây ra dòng sổ. {@code portions}: số phần món, để trả lại đúng một phần khi hủy. */
+  /** Việc gây ra dòng sổ. {@code portions}: số phần mặt hàng, để trả lại đúng một phần khi hủy. */
   record Source(UUID storeId, UUID id, int line, int portions, @Nullable UUID actorId) {}
 
   @Id
@@ -67,7 +67,7 @@ class StockEntry extends TenantEntity {
   /** Giá vốn lúc ghi sổ, phần nghìn đồng một đơn vị; trống là lúc đó chưa biết giá. */
   private @Nullable Long unitCost;
 
-  /** Món đã bán, chỉ có ở dòng {@link Kind#SOLD}. */
+  /** Mặt hàng đã bán, chỉ có ở dòng {@link Kind#SOLD}. */
   private @Nullable UUID menuItemId;
 
   StockEntry(Source source, Kind kind, UUID stockItemId, long quantity) {

@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 import vn.omnistock.promotion.internal.LoyaltyRules.Rate;
 import vn.omnistock.tenancy.TenantEntity;
 
-/** Mức riêng của một món hoặc nhóm trong một {@code revision} của luật. */
+/** Mức riêng của một mặt hàng hoặc nhóm trong một {@code revision} của luật. */
 @Entity
 @Immutable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

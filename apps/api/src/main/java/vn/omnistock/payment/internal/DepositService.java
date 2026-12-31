@@ -10,16 +10,13 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.omnistock.audit.AuditLog;
-import vn.omnistock.dining.Bookings;
 import vn.omnistock.error.BusinessException;
 import vn.omnistock.ordering.Orders;
-import vn.omnistock.payment.DepositUsedElsewhere;
 import vn.omnistock.payment.internal.DepositEntry.DepositStep;
 import vn.omnistock.payment.internal.DepositEntryRepository.Held;
 import vn.omnistock.payment.internal.DepositViews.DepositLine;
@@ -48,11 +45,9 @@ class DepositService {
   private final PaymentRepository payments;
   private final PaymentService cash;
   private final Orders orders;
-  private final Bookings bookings;
   private final StoreDirectory stores;
   private final StaffDirectory staff;
   private final AuditLog audit;
-  private final ApplicationEventPublisher events;
   private final Settings settings;
 
   /** Khoản còn giữ trước, rồi tới khoản vừa xong. */
@@ -62,14 +57,6 @@ class DepositService {
     stores.requireAccess(user, storeId);
     return views(
         deposits.findCurrent(storeId, Instant.now().minus(kept(storeId)), Limit.of(SHOWN)));
-  }
-
-  /** Cho phục vụ biết lần đặt nào có cọc, không có số tiền. */
-  @Transactional(readOnly = true)
-  public List<UUID> bookingsWithDeposit(CurrentUser user, UUID storeId) {
-    user.require(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.WAITER);
-    stores.requireAccess(user, storeId);
-    return deposits.findBookingsHeld(storeId);
   }
 
   @Transactional
@@ -84,9 +71,6 @@ class DepositService {
         return view(deposit);
       }
       throw BusinessException.conflict("DEPOSIT_REUSED", "Khoản cọc này đã ghi với nội dung khác");
-    }
-    if (content.bookingId() != null && !bookings.exists(storeId, content.bookingId())) {
-      throw BusinessException.notFound();
     }
     var now = Instant.now();
     deposits
@@ -135,29 +119,7 @@ class DepositService {
     entries.saveAndFlush(DepositEntry.used(deposit, payment));
     orders.recordPayment(user, orderId, amount);
     record(user, "DEPOSIT_USED", deposit, amount);
-    reportElsewhere(user, deposit, orderId);
     return view(deposit);
-  }
-
-  /** Cọc không gắn lần đặt bàn thì không biết của lượt khách nào. */
-  private void reportElsewhere(CurrentUser user, Deposit deposit, UUID orderId) {
-    var bookingId = deposit.bookingId();
-    if (bookingId == null || user.role() == Role.OWNER) {
-      return;
-    }
-    Map<UUID, Long> used =
-        entries.findAllByDepositIdInOrderByIdAsc(List.of(deposit.id())).stream()
-            .filter(e -> e.kind() == DepositStep.USED)
-            .collect(
-                Collectors.groupingBy(
-                    e -> Objects.requireNonNull(e.orderId()),
-                    Collectors.summingLong(e -> -e.amount())));
-    var elsewhere = bookings.ordersOfOthers(deposit.storeId(), bookingId, used.keySet());
-    if (elsewhere.contains(orderId)) {
-      long total = elsewhere.stream().mapToLong(id -> used.getOrDefault(id, 0L)).sum();
-      events.publishEvent(
-          new DepositUsedElsewhere(deposit.storeId(), orderId, total, user.userId()));
-    }
   }
 
   /** Tiền ra khỏi két ngay, người khác duyệt sau như mọi khoản chi. */
@@ -273,7 +235,6 @@ class DepositService {
               d.guestName(),
               d.phone(),
               d.note(),
-              d.bookingId(),
               d.amount(),
               own.stream().mapToLong(DepositEntry::amount).sum(),
               waiting.getOrDefault(d.id(), 0L),

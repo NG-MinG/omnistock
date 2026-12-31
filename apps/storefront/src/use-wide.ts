@@ -6,5 +6,5 @@ const subscribe = (changed: () => void) => {
   return () => wide.removeEventListener('change', changed)
 }
 
-/** Đủ chỗ cho giỏ món mở sẵn cạnh thực đơn. */
+/** Đủ chỗ cho giỏ mặt hàng mở sẵn cạnh danh sách hàng. */
 export const useWide = () => useSyncExternalStore(subscribe, () => wide.matches)

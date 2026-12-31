@@ -25,7 +25,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import type { Period } from '@/features/reports/period'
 import { PeriodPicker } from '@/features/reports/period-picker'
 import { calendarDay, formatDateTime, formatDay, formatTime, shiftDay, weekday } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import {
   type AuditGroup,
@@ -50,7 +49,7 @@ type Row = AuditEntry & { id: string }
 const ALL = 'ALL'
 const NO_SETTINGS: SettingView[] = []
 
-/** Ai đã làm gì, chỉ đọc (docs/specs/RSK-4). Chỉ chủ quán. */
+/** Ai đã làm gì, chỉ đọc (docs/specs/RSK-4). Chỉ chủ cửa hàng. */
 export function AuditPage({ period, filter, onPeriod, onFilter }: Props) {
   const [open, setOpen] = useState<Row | null>(null)
   const members = useListMembers()
@@ -97,7 +96,7 @@ export function AuditPage({ period, filter, onPeriod, onFilter }: Props) {
     <>
       <PageHeader
         title="Nhật ký"
-        hint="Ai đã làm gì, vào lúc nào. Không ai sửa hay xóa được, kể cả chủ quán. Ngày tính theo lịch, không theo giờ chốt ngày. Đăng nhập chưa được ghi ở đây."
+        hint="Ai đã làm gì, vào lúc nào. Không ai sửa hay xóa được, kể cả chủ cửa hàng. Ngày tính theo lịch, không theo giờ chốt ngày. Đăng nhập chưa được ghi ở đây."
       />
       <ListToolbar
         total={1}
@@ -169,8 +168,8 @@ export function AuditPage({ period, filter, onPeriod, onFilter }: Props) {
   )
 }
 
-/** Người của Omnistock hay đại lý không có tên trong quán. */
-const nameOf = (e: AuditEntry) => e.actorName ?? say('Ngoài quán')
+/** Người của Omnistock hay đại lý không có tên trong cửa hàng. */
+const nameOf = (e: AuditEntry) => e.actorName ?? 'Ngoài cửa hàng'
 
 function byDay(rows: Row[], today: string) {
   const days = new Map<string, Row[]>()

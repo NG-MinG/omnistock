@@ -35,7 +35,6 @@ import { Input } from '@/components/ui/input'
 import { FormulaLines } from '@/features/offers/formula-result'
 import { formatDateTime, formatDay, formatDigits, formatVnd } from '@/lib/format'
 import { pointsText } from '@/lib/points'
-import { say } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import { useMemberLedger } from './ledgers'
 
@@ -92,7 +91,7 @@ export function PointsBook({ store, customerId }: { store: StoreView; customerId
       <p className="py-4 text-muted-foreground">
         {first.enabled
           ? 'Chưa có điểm. Gắn khách vào bill trước khi thu đủ tiền.'
-          : say('Quán chưa bật tích điểm.')}
+          : 'Cửa hàng chưa bật tích điểm.'}
       </p>
     )
   }

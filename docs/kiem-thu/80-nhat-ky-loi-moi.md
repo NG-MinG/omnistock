@@ -1,6 +1,6 @@
 # 80. Nhật ký và lời mời đang chờ
 
-**Ngày thử:** 29/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [RSK-4](../specs/RSK-4-xem-nhat-ky.md), [TEN-14](../specs/TEN-14-loi-moi-dang-cho.md) · **Cách dùng:** [hướng dẫn 6, phần 4](../huong-dan/6-canh-bao-bao-tin.md#4-xem-ai-đã-làm-gì), [hướng dẫn 1, phần 2](../huong-dan/1-mo-quan-nhan-su.md#2-mời-nhân-viên) · **Kết luận: đạt trên máy dev; chờ người review từng dòng (mức Đỏ)**
+**Ngày thử:** 29/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [RSK-4](../specs/RSK-4-xem-nhat-ky.md), [TEN-14](../specs/TEN-14-loi-moi-dang-cho.md) · **Cách dùng:** [hướng dẫn 6, phần 4](../huong-dan/6-canh-bao-bao-tin.md#4-xem-ai-đã-làm-gì), [hướng dẫn 1, phần 2](../huong-dan/1-mo-cua-hang-nhan-vien.md#2-mời-nhân-viên) · **Kết luận: đạt trên máy dev; chờ người review từng dòng (mức Đỏ)**
 
 ## Quy trình
 - **Nhật ký:** chủ quán vào **Quản lý → Nhật ký** → lọc theo ngày, người, nhóm việc → bấm một dòng xem trước và sau → **Mở đơn** nếu việc gắn với đơn.

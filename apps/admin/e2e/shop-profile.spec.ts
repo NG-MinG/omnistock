@@ -5,6 +5,7 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   openForSale,
+  openWebShop,
   printSlip,
   signIn,
   test,
@@ -19,7 +20,7 @@ test('logo, địa chỉ, điện thoại: chủ quán nhập, hiện trên phi�
   browser,
 }) => {
   const shop = await openForSale('Quán Có Logo')
-  const { session } = await shop.seat(1)
+  const { orderId } = await shop.order(1)
   await signIn(page, 'chu.quan', `/shops/${shop.id}/stores`)
 
   await act(page, 'Thêm logo')
@@ -45,16 +46,16 @@ test('logo, địa chỉ, điện thoại: chủ quán nhập, hiện trên phi�
   await act(page, 'Sửa thông tin', 'Việc với Chi nhánh 1')
   await page.getByLabel('Địa chỉ').fill(ADDRESS)
   await page.getByLabel('Số điện thoại').fill('0901')
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await expect(page.getByText('Số điện thoại có 8 tới 15 chữ số')).toBeVisible()
   await page.getByLabel('Số điện thoại').fill('0901 234 567')
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('main').getByText(ADDRESS)).toBeVisible()
   await expectAccessible(page)
   await expectNoSidewaysScroll(page)
 
-  await page.goto(`/shops/${shop.id}/tables/${session}?store=${shop.store}`)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}?store=${shop.store}`)
   await expect(page.getByRole('button', { name: /^Thu / }).first()).toBeVisible()
   await printSlip(page, 'In tạm tính')
   await expect(page.getByText(ADDRESS)).toBeVisible()
@@ -63,14 +64,10 @@ test('logo, địa chỉ, điện thoại: chủ quán nhập, hiện trên phi�
   await expect(printed).toHaveCount(1)
   expect(await printed.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(100)
 
-  const { code } = await shop.api<{ code: string }>(
-    'PUT',
-    `${shop.at}/tables/${shop.table}/qr-code`,
-    {},
-  )
+  const { code } = await openWebShop(shop)
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } })
   const guest = await context.newPage()
-  await guest.goto(`http://localhost:5174/#${code}`)
+  await guest.goto(`http://localhost:5174/#shop=${code}`)
   await expect(guest.getByText(ADDRESS)).toBeVisible()
   await expect(guest.getByRole('link', { name: 'Gọi 0901 234 567' })).toHaveAttribute(
     'href',
@@ -88,12 +85,12 @@ test('hai người sửa một cửa hàng: người lưu sau được chọn, k
   await act(page, 'Sửa thông tin', 'Việc với Chi nhánh 1')
   await page.getByLabel('Số điện thoại').fill('0901234567')
   await shop.api('PUT', shop.at, { name: 'Chi nhánh 1', address: ADDRESS, version: 0 })
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await expect(page.getByText(`Bản mới: Chi nhánh 1 · ${ADDRESS}`)).toBeVisible()
   await page.getByRole('button', { name: 'Lấy bản mới' }).click()
   await expect(page.getByLabel('Địa chỉ')).toHaveValue(ADDRESS)
   await page.getByLabel('Số điện thoại').fill('0901234567')
-  await page.getByRole('button', { name: 'Lưu cửa hàng' }).click()
+  await page.getByRole('button', { name: 'Lưu chi nhánh' }).click()
   await expect(page.getByRole('main').getByText('0901234567')).toBeVisible()
   await expect(page.getByRole('main').getByText(ADDRESS)).toBeVisible()
 })

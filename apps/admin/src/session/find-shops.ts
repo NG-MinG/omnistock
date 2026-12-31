@@ -7,7 +7,7 @@ export const SHOWN = 30
 const shortCode = (t: MyTenant) => t.id.slice(0, 4).toUpperCase()
 
 export type FoundShop = MyTenant & {
-  /** Chỉ có khi trùng tên với quán khác, để phân biệt. */
+  /** Chỉ có khi trùng tên với cửa hàng khác, để phân biệt. */
   code?: string
 }
 

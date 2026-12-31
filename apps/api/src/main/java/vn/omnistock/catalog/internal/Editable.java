@@ -3,7 +3,7 @@ package vn.omnistock.catalog.internal;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** Mục thực đơn sửa bằng cách gửi lại toàn bộ nội dung {@code V}. */
+/** Mục danh sách hàng sửa bằng cách gửi lại toàn bộ nội dung {@code V}. */
 interface Editable<V extends Editable.View<V>> {
   V view();
 

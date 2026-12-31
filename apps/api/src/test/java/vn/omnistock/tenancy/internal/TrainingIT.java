@@ -29,7 +29,7 @@ class TrainingIT extends ShopIT {
     return id;
   }
 
-  /** Mọi lời gọi sau đó đi vào quán {@code id}, cùng người, cùng mã cửa hàng. */
+  /** Mọi lời gọi sau đó đi vào cửa hàng {@code id}, cùng người, cùng mã cửa hàng. */
   private Shop enter(UUID id) {
     var real = shop;
     shop = new Shop(id, real.owner(), real.store1(), real.store2());
@@ -53,10 +53,6 @@ class TrainingIT extends ShopIT {
   private void setUpRealShop() throws Exception {
     var noodles = addItem("Phở", 50_000);
     ok(
-        put(inStore("/tables/" + UUID.randomUUID())),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    ok(
         put(inStore("/drawers/" + UUID.randomUUID())),
         shop.owner(),
         "{\"name\": \"Quầy\", \"active\": true}");
@@ -78,7 +74,7 @@ class TrainingIT extends ShopIT {
   void copiesTheSetupAndThePeopleButNoBusinessData() throws Exception {
     var cashier = member("CASHIER", shop.store1());
     setUpRealShop();
-    setting("KITCHEN_UNDO", 7);
+    setting("SUPPLIER_DUE_SOON", 7);
     ok(put("/api/v1/reasons/CANCEL"), shop.owner(), "{\"labels\": [\"Khách về sớm\"]}");
     ok(
         put("/api/v1/customers/" + UUID.randomUUID()),
@@ -93,7 +89,6 @@ class TrainingIT extends ShopIT {
             "store",
             "menu_item",
             "menu_category",
-            "dining_table",
             "cash_drawer",
             "setting_value",
             "shop_reason",
@@ -109,23 +104,6 @@ class TrainingIT extends ShopIT {
     assertThat(JsonPath.<List<String>>read(myShops(cashier), "$[*].name"))
         .containsExactly("Quán", "Tập huấn: Quán");
     assertThat(JsonPath.<List<String>>read(myShops(cashier), "$[*].trainingEndsAt")).hasSize(2);
-  }
-
-  @Test
-  void secretsAndStaffPhotosStayBehind() throws Exception {
-    setUpRealShop();
-    inTenant(
-        shop.id(),
-        () -> jdbc.sql("update dining_table set qr_secret = '' || repeat('a', 22) || ''").update());
-    var id = start();
-    assertThat(
-            inTenant(
-                id,
-                () ->
-                    jdbc.sql("select count(*) from dining_table where qr_secret is not null")
-                        .query(Long.class)
-                        .single()))
-        .isZero();
   }
 
   @Test
@@ -180,7 +158,7 @@ class TrainingIT extends ShopIT {
     assertThat(read(TRAINING, shop.owner())).doesNotContain(id.toString());
     assertThat(refusal(put(TRAINING + "/" + id + "/stopped"), shop.owner(), null))
         .startsWith("404");
-    // Mã đang là của quán khác: không ghi đè, không chép vào.
+    // Mã đang là của cửa hàng khác: không ghi đè, không chép vào.
     assertThat(refusal(put(TRAINING + "/" + id), shop.owner(), null))
         .isEqualTo("409 TRAINING_CONFLICT");
     assertThat(refusal(put(TRAINING + "/" + mine.id()), shop.owner(), null))
@@ -232,12 +210,12 @@ class TrainingIT extends ShopIT {
     var real = enter(id);
     assertThat(status(get("/api/v1/stores"), shop.owner(), null)).isEqualTo(403);
     shop = real;
-    start(); // quán hết hạn không chặn quán mới
+    start(); // cửa hàng hết hạn không chặn cửa hàng mới
   }
 
   @Test
   void leavingTheRealShopMeansLeavingTraining() throws Exception {
-    var waiter = member("WAITER", shop.store1());
+    var waiter = member("SELLER", shop.store1());
     var id = start();
     var real = enter(id);
     ok(get("/api/v1/stores"), waiter, null);
@@ -329,7 +307,7 @@ class TrainingIT extends ShopIT {
 
   @Test
   void twoOwnersAtOnceMakeOneShop() throws Exception {
-    // Giữ chỗ bằng một quán chưa commit, nên cả hai chắc chắn cùng chờ ở chỉ mục duy nhất.
+    // Giữ chỗ bằng một cửa hàng chưa commit, nên cả hai chắc chắn cùng chờ ở chỉ mục duy nhất.
     var holder = UUID.randomUUID();
     var real = shop.id();
     List<Integer> statuses;
@@ -368,7 +346,7 @@ class TrainingIT extends ShopIT {
         .isEqualTo(1);
   }
 
-  /** Thêm bảng mới thì phải quyết: chép sang quán tập huấn, hay ghi vào đây vì sao không. */
+  /** Thêm bảng mới thì phải quyết: chép sang cửa hàng tập huấn, hay ghi vào đây vì sao không. */
   @Test
   void everyTableIsEitherCopiedOrLeftBehindOnPurpose() {
     var copied =
@@ -378,7 +356,7 @@ class TrainingIT extends ShopIT {
             .collect(Collectors.toSet());
     var known =
         Set.of(
-            // Của đại lý, quán không có dòng nào.
+            // Của đại lý, cửa hàng không có dòng nào.
             "shop_template",
             "partner_note",
             // Khách, nhà cung cấp, đối tác.
@@ -392,10 +370,6 @@ class TrainingIT extends ShopIT {
             "bill_member",
             "point_entry",
             "point_entry_line",
-            "worker_payment",
-            "table_booking",
-            "appointment",
-            "appointment_service",
             // Đơn, tiền, ca.
             "print_log",
             "invoice_request",
@@ -427,18 +401,13 @@ class TrainingIT extends ShopIT {
             "deposit",
             "deposit_entry",
             "warranty",
-            "table_session",
-            "table_call",
-            "guest_round",
-            "order_buffet",
-            "buffet_extension",
             "web_order",
             "voucher",
             "voucher_category",
             "voucher_item",
             "voucher_store",
             "voucher_use",
-            // Sổ kho: quán tập huấn bắt đầu từ kho trống.
+            // Sổ kho: cửa hàng tập huấn bắt đầu từ kho trống.
             "stock_batch",
             "stock_document",
             "stock_document_line",

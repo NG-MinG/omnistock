@@ -43,8 +43,8 @@ test('tích điểm, voucher', async ({ page, browser }) => {
   await apply.click()
   await expect(form).toHaveCount(0)
 
-  await boss.getByRole('button', { name: 'Thêm mức riêng theo món' }).click()
-  const target = form.getByLabel('Thêm món hoặc nhóm')
+  await boss.getByRole('button', { name: 'Thêm mức riêng theo hàng' }).click()
+  const target = form.getByLabel('Thêm hàng hoặc nhóm')
   await target.click()
   await boss
     .getByRole('option', { name: /^Cả nhóm/ })
@@ -73,11 +73,11 @@ test('tích điểm, voucher', async ({ page, browser }) => {
   await save()
 
   await boss.getByRole('button', { name: 'Sửa giới hạn' }).click()
-  await form.getByLabel('Bill có tiền món từ').fill('50000')
+  await form.getByLabel('Bill có tiền hàng từ').fill('50000')
   await form.getByLabel('Mỗi bill nhiều nhất').fill('50000')
   await form.getByLabel('Điểm trả được nhiều nhất').fill('50')
   await shot(boss, '16-15-gioi-han', [
-    form.getByLabel('Bill có tiền món từ'),
+    form.getByLabel('Bill có tiền hàng từ'),
     form.getByLabel('Mỗi bill nhiều nhất'),
     form.getByLabel('Mỗi lần dùng ít nhất'),
     form.getByLabel('Điểm trả được nhiều nhất'),
@@ -88,17 +88,17 @@ test('tích điểm, voucher', async ({ page, browser }) => {
   await shot(boss, '16-16-trang-tich-diem', [
     trial,
     boss.getByRole('button', { name: 'Sửa hạng khách' }),
-    boss.getByRole('button', { name: 'Sửa mức riêng theo món' }),
+    boss.getByRole('button', { name: 'Sửa mức riêng theo hàng' }),
   ])
   await trial.click()
-  await form.getByLabel('Khách mua món').click()
+  await form.getByLabel('Khách mua').click()
   await boss.getByRole('option').first().click()
   await form.getByRole('button', { name: 'Tính thử' }).click()
-  const points = form.getByRole('list', { name: 'Điểm từng món' })
+  const points = form.getByRole('list', { name: 'Điểm từng mặt hàng' })
   await expect(points).toBeVisible()
   await shot(boss, '16-17-thu-cong-thuc', [
     form.getByLabel('Hạng của khách'),
-    form.getByLabel('Khách mua món'),
+    form.getByLabel('Khách mua'),
     form.getByRole('button', { name: 'Tính thử' }),
     points,
   ])
@@ -111,8 +111,8 @@ test('tích điểm, voucher', async ({ page, browser }) => {
     points: 32_000,
     note: 'Chuyển từ thẻ giấy',
   })
-  const { session } = await shop.seat(4)
-  await signIn(page, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
+  const { orderId } = await shop.order(4)
+  await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
   const pick = page.getByRole('button', { name: 'Khách tích điểm' })
   await expect(pick).toBeVisible()
   await shot(page, '16-2-nut-gan-khach', [pick])
@@ -161,7 +161,7 @@ test('tích điểm, voucher', async ({ page, browser }) => {
   await form.getByLabel('Phần trăm giảm').fill('15')
   await form.getByLabel('Giảm tối đa').fill('20000')
   await form.getByLabel('Mã voucher').fill('TRUA')
-  await form.getByLabel('Tên chương trình').fill('Trưa văn phòng')
+  await form.getByLabel('Tên chương trình').fill('Giờ vàng buổi trưa')
   await form.getByLabel('Tổng số lượt').fill('100')
   await form.getByRole('switch', { name: 'Theo khung giờ' }).click()
   for (const day of ['T7', 'CN']) await form.getByRole('button', { name: day }).click()
@@ -179,15 +179,15 @@ test('tích điểm, voucher', async ({ page, browser }) => {
   await form.getByLabel('Phần trăm giảm').fill('30')
   await form.getByLabel('Giảm tối đa').fill('50000')
   await form.getByLabel('Mã voucher').fill('NUOC30')
-  await form.getByRole('switch', { name: 'Chỉ giảm một số món' }).click()
-  const add = form.getByLabel('Thêm món được giảm')
+  await form.getByRole('switch', { name: 'Chỉ giảm một số hàng' }).click()
+  const add = form.getByLabel('Thêm hàng được giảm')
   await add.click()
   await boss
     .getByRole('option', { name: /^Cả nhóm/ })
     .last()
     .click()
   await shot(boss, '16-11-voucher-theo-mon', [
-    form.getByRole('switch', { name: 'Chỉ giảm một số món' }),
+    form.getByRole('switch', { name: 'Chỉ giảm một số hàng' }),
     add,
     form.getByRole('button', { name: /^Chọn lẻ/ }),
     form.getByRole('button', { name: /^Bỏ / }).first(),

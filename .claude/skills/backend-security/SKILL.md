@@ -12,7 +12,7 @@ Sửa `SecurityConfig`, `TenantAccessFilter`, mã hóa, webhook, quyền là **m
 ## Đã có, đừng làm lại hay phá
 
 - Mọi đường dẫn mặc định cần đăng nhập **và** cần quán. Chỉ `/actuator/health`, `/api/v1/platform/`, `/api/v1/me/`, `/api/v1/invitations/accept` và `/api/v1/public/` là ngoại lệ.
-- `/api/v1/public/` là đường duy nhất không cần đăng nhập (khách quét QR, DIN-2): `GuestAccessFilter` đọc mã bàn, giới hạn tần suất rồi mới mở phạm vi quán; controller nhận `Guest`, service phải tìm bàn theo mã trước khi trả bất cứ gì. Hai đường không cần mã: ảnh món, và gửi đăng ký thí điểm (LND-1, chỉ ghi, mức riêng theo IP). Không thêm đường công khai ở chỗ khác.
+- `/api/v1/public/` là đường duy nhất không cần đăng nhập (khách đặt web, tự điền hóa đơn; ORD-3, EIN-1): `GuestAccessFilter` đọc mã bàn, giới hạn tần suất rồi mới mở phạm vi quán; controller nhận `Guest`, service phải tìm bàn theo mã trước khi trả bất cứ gì. Hai đường không cần mã: ảnh món, và gửi đăng ký thí điểm (LND-1, chỉ ghi, mức riêng theo IP). Không thêm đường công khai ở chỗ khác.
 - Token kiểm chữ ký, hạn, nơi phát hành, `audience`. Vai trò trong quán đọc từ database mỗi request nên ngừng nhân viên có hiệu lực ngay.
 - API chỉ nhận Bearer token, không cookie, nên tắt CSRF là đúng. **Ngày nào dùng cookie đăng nhập thì phải bật lại.**
 - RLS, tài khoản database ít quyền, log database không kèm giá trị cột, tài liệu API tắt ngoài local.
@@ -32,7 +32,7 @@ Sửa `SecurityConfig`, `TenantAccessFilter`, mã hóa, webhook, quyền là **m
 4. Request là record riêng, chỉ có trường client được phép gửi. Không nhận `tenantId`, `role`, `status`, `total`, `approvedBy` từ client; không gắn thẳng JSON vào entity.
 5. Mọi chuỗi có `@Size`, danh sách có giới hạn số phần tử, số có min/max, trang có trần. Tập giá trị đóng thì dùng enum.
 6. Phản hồi chỉ có trường màn hình cần. Không trả token sàn, băm mã mời, số điện thoại đầy đủ khi chỉ cần 3 số cuối.
-7. Đường công khai (QR bàn, tra bill) dùng mã ngẫu nhiên từ 128 bit, không dùng số thứ tự; trả tối thiểu dữ liệu và phải có giới hạn tần suất trước khi mở.
+7. Đường công khai (đơn web, tra bill) dùng mã ngẫu nhiên từ 128 bit, không dùng số thứ tự; trả tối thiểu dữ liệu và phải có giới hạn tần suất trước khi mở.
 
 ## Dữ liệu vào câu lệnh
 
@@ -89,7 +89,7 @@ Mẫu này đã chạy với 6 ca: đúng, sửa nội dung, sửa thời gian, 
 
 ## Lạm dụng
 
-- Giới hạn tần suất theo người dùng, theo quán và theo IP cho: nhận lời mời, OTP, tra bill, QR gọi món, xuất file. OTP có thêm trần chi phí mỗi ngày.
+- Giới hạn tần suất theo người dùng, theo quán và theo IP cho: nhận lời mời, OTP, tra bill, đơn web, xuất file. OTP có thêm trần chi phí mỗi ngày.
 - Một quán bị đánh không được làm chậm quán khác: hạn mức tính theo quán.
 - Hai request song song phải do database phân xử (ràng buộc duy nhất, cập nhật có điều kiện), không phải "đọc rồi ghi".
 

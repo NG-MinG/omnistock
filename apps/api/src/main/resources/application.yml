@@ -13,7 +13,7 @@ spring:
     deserialization:
       accept-float-as-int: false # 45000.5 đồng phải bị từ chối, không âm thầm cắt phần lẻ
   datasource: # role ứng dụng: không sở hữu bảng, chịu RLS
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/omnistock}
+    url: ${DB_URL:jdbc:postgresql://localhost:5443/omnistock}
     username: ${DB_APP_USER:omnistock_app}
     password: ${DB_APP_PASSWORD}
     hikari:
@@ -36,7 +36,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/omnistock}
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8181/realms/omnistock}
           audiences: omnistock-api
 omnistock:
   storage: # kho tệp chuẩn S3 cho ảnh
@@ -49,6 +49,8 @@ omnistock:
     endpoint: ${MAPS_ENDPOINT:https://maps.track-asia.com}
     key: ${MAPS_KEY:}
     quote-secret: ${MAPS_QUOTE_SECRET:} # từ 32 ký tự, mọi bản API dùng chung
+  web:
+    order-origin: ${ORDER_ORIGIN:} # trang đặt hàng, để thẻ xem trước có ảnh (docs/specs/CHN-9)
   audit:
     anchor: # kho Object Lock giữ băm nhật ký; phải là tài khoản KHÁC kho ảnh
       endpoint: ${AUDIT_S3_ENDPOINT}

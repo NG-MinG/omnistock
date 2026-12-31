@@ -23,14 +23,13 @@ import vn.omnistock.ordering.ItemSales;
 import vn.omnistock.ordering.Period;
 import vn.omnistock.stock.internal.PurchasingViews.MarginReport;
 import vn.omnistock.stock.internal.PurchasingViews.MarginRow;
-import vn.omnistock.stock.internal.PurchasingViews.TicketCost;
 import vn.omnistock.stock.internal.StockEntryRepository.PortionCost;
 import vn.omnistock.tenancy.CurrentUser;
 import vn.omnistock.tenancy.Right;
 import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.StoreDirectory;
 
-/** Lãi gộp ước tính theo món. Cách tính: docs/specs/INV-5, quy tắc 11–14. */
+/** Lãi gộp ước tính theo mặt hàng. Cách tính: docs/specs/INV-5, quy tắc 11–14. */
 @Service
 @RequiredArgsConstructor
 class MarginService {
@@ -57,7 +56,6 @@ class MarginService {
             .filter(r -> !r.lines().isEmpty() || r.otherCost() > 0)
             .collect(Collectors.toMap(Recipe::id, Function.identity()));
     var unknownCombos = addCombos(recipeByItem);
-    var inTicket = ticketCost(sold.inTicket(), costs, recipeByItem, unknownCombos);
     var unitCosts =
         levels.findAllByIdStoreId(storeId).stream()
             .filter(l -> l.unitCost() != null)
@@ -65,7 +63,7 @@ class MarginService {
                 Collectors.toMap(
                     l -> l.id().stockItemId(), l -> Objects.requireNonNull(l.unitCost())));
     var rows = new ArrayList<MarginRow>();
-    long cost = inTicket == null ? 0 : inTicket.cost();
+    long cost = 0;
     long unknownSales = 0;
     for (var item : sold.items()) {
       var recipe = recipeByItem.remove(item.itemId());
@@ -128,45 +126,14 @@ class MarginService {
         cost,
         returnedCost,
         sold.sales() - sold.refunded() - unknownSales - cost + returnedCost,
-        inTicket,
         rows);
   }
 
-  /** Món theo vé không có giá bán riêng, nên tính lãi từng món sẽ ra lỗ sai. */
-  private static @Nullable TicketCost ticketCost(
-      List<ItemSales.TicketDish> dishes,
-      Map<UUID, PortionCost> costs,
-      Map<UUID, Recipe> recipeByItem,
-      Set<UUID> unknownCombos) {
-    if (dishes.isEmpty()) {
-      return null;
-    }
-    long quantity = 0;
-    long cost = 0;
-    long unknown = 0;
-    for (var dish : dishes) {
-      quantity += dish.quantity();
-      var recipe = recipeByItem.get(dish.itemId());
-      var known = unknownCombos.contains(dish.itemId()) ? null : costs.get(dish.itemId());
-      if (known == null && (recipe == null || !recipe.lines().isEmpty())) {
-        unknown += dish.quantity();
-        continue;
-      }
-      long other = recipe == null ? 0 : recipe.otherCost();
-      cost +=
-          (known == null ? 0 : costOf(known, dish.quantity()))
-              + (dish.measured() > 0
-                  ? Measure.share(other, dish.measured())
-                  : other * dish.quantity());
-    }
-    return new TicketCost(quantity, cost, unknown);
-  }
-
   /**
-   * Định lượng của combo gộp cả các món bên trong.
+   * Định lượng của combo gộp cả các mặt hàng bên trong.
    *
-   * @return combo có món chưa khai định lượng: giá vốn tính ra sẽ thấp hơn thật nên coi là chưa
-   *     biết
+   * @return combo có mặt hàng chưa khai định lượng: giá vốn tính ra sẽ thấp hơn thật nên coi là
+   *     chưa biết
    */
   private Set<UUID> addCombos(Map<UUID, Recipe> recipeByItem) {
     var unknown = new HashSet<UUID>();
@@ -222,7 +189,7 @@ class MarginService {
     return toVnd(Math.multiplyExact(cost.cost(), portions), cost.portions());
   }
 
-  /** Trống khi còn một nguyên liệu chưa biết giá: thiếu một thứ thì con số thấp hơn thật. */
+  /** Trống khi còn một vật tư chưa biết giá: thiếu một thứ thì con số thấp hơn thật. */
   private static @Nullable Long costNow(Recipe recipe, Map<UUID, Long> unitCosts) {
     List<Recipe.Ingredient> lines = recipe.lines();
     if (!lines.stream().allMatch(l -> unitCosts.containsKey(l.stockItemId()))) {

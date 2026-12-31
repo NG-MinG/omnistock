@@ -8,7 +8,7 @@ Khách quen được bớt, món ra chậm được đền. Chưa có chỗ ghi 
 ## Phạm vi
 Làm: giảm toàn đơn theo phần trăm hoặc số tiền; tặng món (cả dòng hay một số phần); hạn mức theo vai trò từng cửa hàng; duyệt khi vượt mức; hiện trên bill, trang khách và "Trong ngày".
 
-Không làm: voucher, đổi điểm (nay có ở [CRM-2](CRM-2-diem-hang-voucher.md)), giảm giá một phần cho một món, phí dịch vụ ([DIN-5](DIN-5-phi-dich-vu.md)), cảnh báo riêng cho giảm giá. **Chưa phân bổ** phần giảm về từng dòng món: chỉ hóa đơn (P0-14) và trả hàng cần tới; số đã lưu đủ để tính lại.
+Không làm: voucher, đổi điểm (nay có ở [CRM-2](CRM-2-diem-hang-voucher.md)), giảm giá một phần cho một món, phí dịch vụ (DIN-5), cảnh báo riêng cho giảm giá. **Chưa phân bổ** phần giảm về từng dòng món: chỉ hóa đơn (P0-14) và trả hàng cần tới; số đã lưu đủ để tính lại.
 
 ## Quy tắc
 1. Thứ tự tính theo [08, mục 3](../08-nghiep-vu-chuan.md#3-tính-tiền): cộng món chưa hủy → trừ món tặng → trừ giảm toàn đơn. Phần trăm tính trên số **sau khi trừ món tặng**, làm tròn nửa lên về đồng. Giảm theo số tiền không vượt quá số đó, nên tổng không bao giờ âm.

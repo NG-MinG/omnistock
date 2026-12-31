@@ -29,13 +29,10 @@ class PartnerRolloutIT extends ShopIT {
   private static final String CONTENT =
       """
       {"groups": [
-         {"name": "Cà phê", "dishes": [{"name": "Cà phê sữa đá", "price": 25000},
-                                        {"name": "Bạc xỉu", "price": 29000}]},
-         {"name": "Đồ uống", "dishes": [{"name": "Nước suối", "price": 10000, "unit": "chai"}]}],
-       "areas": [{"name": "Trong nhà", "called": "Bàn", "count": 3},
-                 {"name": "Sân", "called": "bàn", "count": 2},
-                 {"name": "Lầu", "called": "Phòng", "count": 1}],
-       "levels": [{"name": "SERVE_FIRST", "value": 1}]}\
+         {"name": "Cà phê", "items": [{"name": "Cà phê sữa đá", "price": 25000, "unit": "gói"},
+                                        {"name": "Bạc xỉu", "price": 29000, "unit": "gói"}]},
+         {"name": "Đồ uống", "items": [{"name": "Nước suối", "price": 10000, "unit": "chai"}]}],
+       "levels": [{"name": "CLOSE_WHEN_PAID", "value": 0}]}\
       """;
 
   private record Partner(UUID id, UUID person) {}
@@ -49,15 +46,19 @@ class PartnerRolloutIT extends ShopIT {
 
   @Test
   void aShopOpenedFromATemplateIsReadyForItsOwner() throws Exception {
-    var template = saved("Quán cà phê", "CAFE", CONTENT);
+    var template = saved("Quán cà phê", "GROCERY", CONTENT);
     var owner = UUID.randomUUID();
     var id = UUID.randomUUID();
     var tax = randomTaxCode();
     var first = open(partner, id, tax, owner, template);
     assertThat(first.getStatus()).isEqualTo(201);
     // Gửi lại, kể cả sau khi mẫu đổi rồi ngừng dùng, không ghi thêm gì.
-    ok(putTemplate(template, "Quán cà phê", "CAFE", CONTENT.replace("Bạc xỉu", "Khác"), true, 0));
-    ok(putTemplate(template, "Quán cà phê", "CAFE", CONTENT.replace("Bạc xỉu", "Khác"), false, 1));
+    ok(
+        putTemplate(
+            template, "Quán cà phê", "GROCERY", CONTENT.replace("Bạc xỉu", "Khác"), true, 0));
+    ok(
+        putTemplate(
+            template, "Quán cà phê", "GROCERY", CONTENT.replace("Bạc xỉu", "Khác"), false, 1));
     var again = open(partner, id, tax, owner, template);
     assertThat(again.getStatus()).isEqualTo(200);
     assertThat(accept(owner, code(again))).isEqualTo(200);
@@ -70,15 +71,12 @@ class PartnerRolloutIT extends ShopIT {
     assertThat(JsonPath.<List<Integer>>read(menu, "$.items[?(@.name=='Bạc xỉu')].price"))
         .containsExactly(29_000);
     assertThat(JsonPath.<List<String>>read(menu, "$.items[?(@.goods)].goods.unit"))
-        .containsExactly("chai");
+        .containsExactlyInAnyOrder("gói", "gói", "chai");
     var store = JsonPath.<String>read(asOwner(id, owner, "/stores"), "$[0].id");
-    var tables = asOwner(id, owner, "/stores/" + store + "/tables");
-    assertThat(JsonPath.<List<String>>read(tables, "$[*].name"))
-        .containsExactlyInAnyOrder("Bàn 1", "Bàn 2", "Bàn 3", "bàn 4", "bàn 5", "Phòng 1");
     assertThat(asOwner(id, owner, "/stores/" + store + "/drawers")).contains("Quầy");
     var levels = asOwner(id, owner, "/settings");
-    assertThat(JsonPath.<List<Integer>>read(levels, "$[?(@.name=='SERVE_FIRST')].shop"))
-        .containsExactly(1);
+    assertThat(JsonPath.<List<Integer>>read(levels, "$[?(@.name=='CLOSE_WHEN_PAID')].shop"))
+        .containsExactly(0);
     assertThat(asOwner(id, owner, "/stores/" + store + "/stock")).contains("Nước suối");
 
     inTenant(
@@ -98,25 +96,8 @@ class PartnerRolloutIT extends ShopIT {
   }
 
   @Test
-  void linesWithAUnitAreServicesInAServiceShop() throws Exception {
-    var content =
-        """
-        {"groups": [{"name": "Tóc", "dishes": [{"name": "Cắt tóc", "price": 80000, "unit": "lần"}]}],
-         "areas": [], "levels": []}\
-        """;
-    var template = saved("Tiệm tóc", "SERVICES", content);
-    var owner = UUID.randomUUID();
-    var id = UUID.randomUUID();
-    assertThat(accept(owner, code(open(partner, id, randomTaxCode(), owner, template))))
-        .isEqualTo(200);
-    assertThat(
-            JsonPath.<List<Boolean>>read(asOwner(id, owner, "/menu"), "$.items[*].goods.service"))
-        .containsExactly(true);
-  }
-
-  @Test
   void aTemplateThatCannotBeWrittenOpensNoShop() throws Exception {
-    var broken = saved("Hỏng", "CAFE", CONTENT);
+    var broken = saved("Hỏng", "GROCERY", CONTENT);
     // Mức này còn hợp lệ lúc lưu mẫu; giả như về sau giới hạn hẹp lại.
     inTenant(
         partner.id(),
@@ -124,7 +105,7 @@ class PartnerRolloutIT extends ShopIT {
             jdbc.sql(
                     """
                     update shop_template set content =
-                      jsonb_set(content, '{levels}', '[{"name": "SERVE_FIRST", "value": 9}]')
+                      jsonb_set(content, '{levels}', '[{"name": "CLOSE_WHEN_PAID", "value": 9}]')
                     where id = ?\
                     """)
                 .param(broken)
@@ -138,13 +119,13 @@ class PartnerRolloutIT extends ShopIT {
 
   @Test
   void templatesStayInsideOnePartner() throws Exception {
-    var template = saved("Quán cà phê", "CAFE", CONTENT);
+    var template = saved("Quán cà phê", "GROCERY", CONTENT);
     var rival = newPartner();
     assertThat(text(as(rival, get(API + "/templates"), null))).isEqualTo("[]");
     assertThat(why(open(rival, UUID.randomUUID(), randomTaxCode(), UUID.randomUUID(), template)))
         .isEqualTo("404 TEMPLATE_NOT_FOUND");
     // Khóa gồm cả đại lý, nên cùng mã ở đại lý khác là một mẫu khác, không đè lên nhau.
-    as(rival, put(API + "/templates/" + template), json("Lén", "CAFE", CONTENT, true, null));
+    as(rival, put(API + "/templates/" + template), json("Lén", "GROCERY", CONTENT, true, null));
     assertThat(text(as(partner, get(API + "/templates"), null)))
         .contains("Quán cà phê")
         .doesNotContain("Lén");
@@ -155,17 +136,17 @@ class PartnerRolloutIT extends ShopIT {
 
   @Test
   void aStoppedTemplateOpensNothingAndTheLaterEditIsRefused() throws Exception {
-    var template = saved("Quán cà phê", "CAFE", CONTENT);
-    ok(putTemplate(template, "Quán cà phê 2", "CAFE", CONTENT, false, 0));
-    assertThat(why(putTemplate(template, "Bản cũ", "CAFE", CONTENT, true, 0)))
+    var template = saved("Quán cà phê", "GROCERY", CONTENT);
+    ok(putTemplate(template, "Quán cà phê 2", "GROCERY", CONTENT, false, 0));
+    assertThat(why(putTemplate(template, "Bản cũ", "GROCERY", CONTENT, true, 0)))
         .isEqualTo("409 EDIT_CONFLICT");
     // Gửi lại đúng nội dung đã lưu thì không đổi gì.
-    var same = putTemplate(template, "Quán cà phê 2", "CAFE", CONTENT, false, 0);
+    var same = putTemplate(template, "Quán cà phê 2", "GROCERY", CONTENT, false, 0);
     assertThat(JsonPath.<Integer>read(text(same), "$.version")).isEqualTo(1);
     assertThat(why(open(partner, UUID.randomUUID(), randomTaxCode(), UUID.randomUUID(), template)))
         .isEqualTo("404 TEMPLATE_NOT_FOUND");
-    saved("Quán ăn", "EATERY", CONTENT);
-    assertThat(why(putTemplate(UUID.randomUUID(), "quán ăn", "EATERY", CONTENT, true, null)))
+    saved("Quán ăn", "OTHER", CONTENT);
+    assertThat(why(putTemplate(UUID.randomUUID(), "quán ăn", "OTHER", CONTENT, true, null)))
         .isEqualTo("409 TEMPLATE_NAME_TAKEN");
   }
 
@@ -174,47 +155,39 @@ class PartnerRolloutIT extends ShopIT {
       strings = {
         "\"price\": 25000|\"price\": -1",
         "\"price\": 25000|\"price\": null",
-        "\"count\": 3|\"count\": 0",
-        "\"count\": 3|\"count\": 199", // cộng các khu là 202
-        "\"SERVE_FIRST\"|\"KHONG_CO\"",
+        "\"CLOSE_WHEN_PAID\"|\"KHONG_CO\"",
         "\"name\": \"Cà phê\"|\"name\": \" \"",
       })
   void aTemplateOutsideTheLimitsIsNotSaved(String change) throws Exception {
     var parts = change.split("\\|");
     var content = CONTENT.replace(parts[0], parts[1]);
-    assertThat(putTemplate(UUID.randomUUID(), "Sai", "CAFE", content, true, null).getStatus())
+    assertThat(putTemplate(UUID.randomUUID(), "Sai", "GROCERY", content, true, null).getStatus())
         .isEqualTo(400);
     assertThat(text(as(partner, get(API + "/templates"), null))).isEqualTo("[]");
   }
 
   @Test
   void aLevelOutOfRangeIsRefusedWhenSaving() throws Exception {
-    var content = CONTENT.replace("\"value\": 1", "\"value\": 7");
-    assertThat(why(putTemplate(UUID.randomUUID(), "Sai", "CAFE", content, true, null)))
+    var content = CONTENT.replace("\"value\": 0", "\"value\": 7");
+    assertThat(why(putTemplate(UUID.randomUUID(), "Sai", "GROCERY", content, true, null)))
         .isEqualTo("409 SETTING_OUT_OF_RANGE");
   }
 
   @Test
-  void tablesAndStaffAreMilestonesButTheOwnerIsNotStaff() throws Exception {
+  void theFirstStaffIsAMilestoneButTheOwnerIsNotStaff() throws Exception {
     var owner = UUID.randomUUID();
     var id = openedAndJoined(owner);
-    assertThat(milestones()).containsExactly(null, null);
+    assertThat(staffJoinedAt()).isNull();
     var store = JsonPath.<String>read(asOwner(id, owner, "/stores"), "$[0].id");
-    send(
-        put("/api/v1/stores/" + store + "/tables/" + UUID.randomUUID()).header("X-Tenant-ID", id),
-        login(owner, email(owner)),
-        "{\"area\": \"Trệt\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    assertThat(milestones().getFirst()).isNotNull();
-    assertThat(milestones().getLast()).isNull();
-    var waiter = UUID.randomUUID();
+    var seller = UUID.randomUUID();
     var invited =
         send(
             post("/api/v1/invitations").header("X-Tenant-ID", id),
             login(owner, email(owner)),
-            "{\"email\": \"%s\", \"role\": \"WAITER\", \"storeIds\": [\"%s\"]}"
-                .formatted(email(waiter), store));
-    assertThat(accept(waiter, code(invited))).isEqualTo(200);
-    assertThat(milestones()).doesNotContainNull();
+            "{\"email\": \"%s\", \"role\": \"SELLER\", \"storeIds\": [\"%s\"]}"
+                .formatted(email(seller), store));
+    assertThat(accept(seller, code(invited))).isEqualTo(200);
+    assertThat(staffJoinedAt()).isNotNull();
   }
 
   @Test
@@ -250,7 +223,7 @@ class PartnerRolloutIT extends ShopIT {
                     .list());
     assertThat(logged).hasSize(2).noneMatch(t -> t.contains("Lan") || t.contains("xong"));
 
-    // Tầng database: chỉ thêm, chỉ quán của mình, quán không đọc được.
+    // Tầng database: chỉ thêm, chỉ cửa hàng của mình, cửa hàng không đọc được.
     inTenant(
         id,
         () -> {
@@ -342,11 +315,8 @@ class PartnerRolloutIT extends ShopIT {
     return JsonPath.read(text(as(partner, get(API + "/shops"), null)), "$[0].followUpOn");
   }
 
-  private List<@Nullable String> milestones() throws Exception {
-    var shops = text(as(partner, get(API + "/shops"), null));
-    return java.util.Arrays.asList(
-        JsonPath.<@Nullable String>read(shops, "$[0].tablesAddedAt"),
-        JsonPath.<@Nullable String>read(shops, "$[0].staffJoinedAt"));
+  private @Nullable String staffJoinedAt() throws Exception {
+    return JsonPath.read(text(as(partner, get(API + "/shops"), null)), "$[0].staffJoinedAt");
   }
 
   private String asOwner(UUID id, UUID owner, String path) throws Exception {

@@ -61,7 +61,7 @@ export function planOf(text: string, mayOwe: boolean): Plan | string {
       plan.repeated.push({ line, name, why: `Trùng số với dòng ${seen.get(phone)}` })
     } else if (typeof debt === 'string') wrong(`Đang nợ: ${debt}`)
     else if (typeof limit === 'string') wrong(`Được nợ tối đa: ${limit}`)
-    else if (debt > 0 && !mayOwe) wrong('Chỉ chủ quán ghi được nợ cũ')
+    else if (debt > 0 && !mayOwe) wrong('Chỉ chủ cửa hàng ghi được nợ cũ')
     else {
       seen.set(phone, line)
       plan.customers.push({ line, name, phone, debt, limit })

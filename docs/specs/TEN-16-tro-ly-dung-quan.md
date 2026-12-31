@@ -10,29 +10,27 @@ Làm:
 - **Hỏi vài câu, điền sẵn bản nháp** thiết lập để chủ quán xem rồi áp.
 - **Việc cần làm** trên màn Trong ngày, máy tự đánh dấu, tự biến mất khi quán đã bán.
 
-Không làm: tự tạo món, bàn, nhân viên; hỏi về tiền (phí dịch vụ, mức giảm giá); gợi ý bằng AI; nhắc qua Zalo hay email; danh sách việc cho quản lý.
+Không làm: tự tạo hàng, nhân viên; hỏi về tiền (mức giảm giá); gợi ý bằng AI; nhắc qua Zalo hay email; danh sách việc cho quản lý.
 
 ## Quy tắc
 ### Hỏi và điền
-1. Tối đa **sáu câu**, mỗi câu chạm một lần, câu nào cũng bỏ qua được. Câu không hợp ngành thì không hỏi.
+1. Vài câu, mỗi câu chạm một lần, câu nào cũng bỏ qua được. Câu không hợp ngành thì không hỏi.
 
 | Câu | Hỏi khi | Đổi mức |
 |---|---|---|
 | Quán bán gì? | Chưa chọn ngành cụ thể | Ngành hàng (TEN-8) |
-| Mấy người làm một ca? 1–3 · 4–9 · có quản lý trực | Có bàn hoặc bếp | Ba mẫu Gọn, Chuẩn, Chặt của [TEN-12](TEN-12-nhip-lam-viec.md) |
-| Khách ngồi lại hay mang đi? | Ăn uống | `SHOW_TABLES`, `SHOW_COUNTER` |
-| Có nhận đặt bàn trước không? | Có bàn | `SHOW_BOOKINGS` |
+| Mấy người làm một ca? 1–3 · 4–9 · có quản lý trực | Mọi ngành | Ba mẫu Gọn, Chuẩn, Chặt của [TEN-12](TEN-12-nhip-lam-viec.md) |
 | Có nhận đơn từ web, từ sàn không? | Mọi ngành | `SHOW_WEB_ORDERS`, `SHOW_CHANNELS` |
 | Mấy giờ sáng thì hết một ngày bán? | Mọi ngành | Giờ chốt ngày |
 
 2. Câu trả lời chỉ tạo **bản nháp**. Trước khi áp, màn hình liệt kê từng mức, giá trị cũ và mới, bỏ chọn được từng dòng. Dòng không đổi thì không hiện.
 3. Áp cho **cả quán**. Mức riêng của từng cửa hàng giữ nguyên; nếu có mức riêng khác thì nói rõ cửa hàng nào không theo.
 4. Mức không nằm trong câu hỏi thì không đụng tới.
-5. Trả lời "có quản lý trực" mà quán chưa có quản lý nào thì nhắc: việc chờ duyệt sẽ dồn về chủ quán.
+5. Trả lời "có quản lý trực" mà cửa hàng chưa có quản lý nào thì nhắc: việc chờ duyệt sẽ dồn về chủ.
 6. Mở lại lúc nào cũng được từ nút **Trợ lý** ở Thiết lập. Nút này **thay** nút Mẫu sẵn, và có ở mọi ngành.
 
 ### Việc cần làm
-7. Danh sách lấy từ các mốc máy đã ghi cho đại lý: có hàng bán, có bàn (nếu dùng bàn), có nhân viên, mở ca đầu tiên, bán đơn đầu tiên. Bấm một việc là tới đúng màn.
+7. Danh sách lấy từ các mốc máy đã ghi cho đại lý: có hàng bán, có nhân viên, mở ca đầu tiên, bán đơn đầu tiên. Bấm một việc là tới đúng màn.
 8. Không có ô tự tích. Làm xong thật thì mới thành xong.
 9. "Có nhân viên" ghi là **không bắt buộc**: quán một người vẫn bán được.
 10. Bán đơn đầu tiên là danh sách biến mất hẳn. Quán đã bán từ trước không bao giờ thấy.
@@ -41,16 +39,15 @@ Không làm: tự tạo món, bàn, nhân viên; hỏi về tiền (phí dịch 
 ## Luồng chính
 1. Chủ quán nhận lời mời, vào quán lần đầu. Màn Trong ngày hiện **Việc cần làm** và nút **Trợ lý**.
 2. Trả lời các câu, xem danh sách thay đổi, bỏ một dòng, bấm **Áp dụng 5 mức**.
-3. Thêm món, bàn; quay lại thấy việc đó đã xong. Bán đơn đầu tiên thì danh sách mất.
+3. Thêm hàng; quay lại thấy việc đó đã xong. Bán đơn đầu tiên thì danh sách mất.
 
 ## Tiêu chí chấp nhận
 - AC1. Mỗi câu trả lời ra đúng các mức trong bảng; bỏ qua câu nào thì mức của câu đó không đổi.
 - AC2. Chưa bấm Áp dụng thì không có lệnh ghi nào tới máy chủ. Bỏ chọn dòng nào thì mức đó giữ nguyên.
 - AC3. Chạy lại với cùng câu trả lời: màn hình báo không có gì đổi, nhật ký không thêm dòng.
 - AC4. Quán đã đặt riêng một mức ở chi nhánh 2: áp xong chi nhánh 2 giữ mức cũ và màn hình nói rõ.
-- AC5. Bán lẻ không bị hỏi về bàn, bếp. Tiệm dịch vụ không bị hỏi về đặt bàn.
 - AC6. `GET /setup-progress`: chủ quán đọc được mốc của quán mình; quản lý, vai trò khác và đại lý → 403; tenant khác không lẫn mốc.
-- AC7. Quán có mốc đã bán → danh sách không hiện, kể cả khi thiếu mốc bàn vì mở trước khi có mốc đó.
+- AC7. Quán có mốc đã bán → danh sách không hiện.
 - AC8. Danh sách và trợ lý làm trọn được bằng bàn phím, và ở điện thoại 390 px.
 - AC9. Mức áp từ trợ lý nằm trong nhật ký như khi sửa tay.
 

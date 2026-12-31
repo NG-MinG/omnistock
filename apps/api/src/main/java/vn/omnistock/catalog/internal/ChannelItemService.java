@@ -44,7 +44,6 @@ class ChannelItemService implements MarketItems {
 
   private final ChannelItemRepository matches;
   private final ItemRepository items;
-  private final BuffetTicketRepository tickets;
   private final MenuService menu;
   private final GoodsRules rules;
   private final AuditLog audit;
@@ -113,16 +112,13 @@ class ChannelItemService implements MarketItems {
     return Map.of("itemId", itemId, "item", name, "quantity", quantity);
   }
 
-  /** Vé và hàng cân không bao giờ ghi từ file được; lý do khác có thể hết nên chỉ báo lúc nhập. */
+  /** Hàng cân không bao giờ ghi từ file được; lý do khác có thể hết nên chỉ báo lúc nhập. */
   private Map<UUID, Item> requireMatchable(Set<UUID> itemIds) {
     var found =
         items.findAllById(itemIds).stream()
             .collect(Collectors.toMap(Item::id, Function.identity()));
     if (found.size() < itemIds.size()) {
       throw BusinessException.notFound();
-    }
-    if (tickets.existsByItemIdIn(itemIds)) {
-      throw BusinessException.conflict("NOT_MATCHABLE", "Vé buffet không ghép với hàng trên sàn");
     }
     found.values().stream()
         .filter(i -> i.measure() != null)

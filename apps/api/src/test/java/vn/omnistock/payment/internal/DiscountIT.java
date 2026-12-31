@@ -14,8 +14,6 @@ import java.util.Random;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import vn.omnistock.ShopIT;
 
 /** Tiêu chí AC1–AC12 của docs/specs/ORD-7. Ở module payment vì phải thử cùng tiền đã thu. */
@@ -23,31 +21,27 @@ class DiscountIT extends ShopIT {
   private static final String APPROVE = "{\"approve\": true}";
   private static final String REJECT = "{\"approve\": false}";
 
-  UUID waiter;
-  UUID kitchen;
+  UUID seller;
+  UUID keeper;
   UUID cashier;
   UUID manager;
   UUID pho;
-  UUID session;
   UUID order;
 
   @BeforeEach
   void orderTwoBowls() throws Exception {
-    waiter = member("WAITER", shop.store1());
-    kitchen = member("KITCHEN", shop.store1());
+    seller = member("SELLER", shop.store1());
+    keeper = member("WAREHOUSE", shop.store1());
     cashier = member("CASHIER", shop.store1());
     manager = member("MANAGER", shop.store1());
     pho = addItem("Phở", 50_000);
-    openTable("Bàn 1");
+    order = openOrder(seller);
     send(pho, 2);
   }
 
-  /** Kèm AC2 của docs/specs/DIN-5: phí dịch vụ cộng vào sau mọi khoản giảm. */
-  @ParameterizedTest
-  @ValueSource(ints = {0, 7})
-  void totalAlwaysMatchesTheFormulaOnEveryScreen(int service) throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": " + service + "}");
-    openTable("Bàn 2");
+  @Test
+  void totalAlwaysMatchesTheFormulaOnEveryScreen() throws Exception {
+    order = openOrder(seller);
     send(pho, 2);
     var random = new Random(20261223);
     // Giá lẻ để phép chia phần trăm có phần lẻ.
@@ -83,7 +77,7 @@ class DiscountIT extends ShopIT {
           if (mine.size() > 1) {
             var line = mine.remove(random.nextInt(mine.size()));
             var request = UUID.randomUUID();
-            ok(put(cancel(line.id(), request)), waiter, cancelJson(quantityOf(line.id())));
+            ok(put(cancel(line.id(), request)), seller, cancelJson(quantityOf(line.id())));
             ok(put(inStore("/cancel-requests/" + request + "/decision")), manager, APPROVE);
           }
         }
@@ -108,11 +102,9 @@ class DiscountIT extends ShopIT {
       long gross = mine.stream().mapToLong(Mine::amount).sum();
       long base = gross - mine.stream().filter(Mine::gift).mapToLong(Mine::amount).sum();
       long off = percent == null ? Math.min(fixed, base) : percentOf(percent, base);
-      long fee = percentOf(service, base - off);
       var view = view();
       assertThat(number(view, "$.subtotal")).as("bước " + step).isEqualTo(gross);
-      assertThat(number(view, "$.total")).as("bước " + step).isEqualTo(base - off + fee);
-      assertThat(number(view, "$.serviceFee")).as("bước " + step).isEqualTo(fee);
+      assertThat(number(view, "$.total")).as("bước " + step).isEqualTo(base - off);
       assertThat(
               JsonPath.<List<Number>>read(view, "$.discounts[*].value").stream()
                   .mapToLong(Number::longValue)
@@ -121,10 +113,6 @@ class DiscountIT extends ShopIT {
           .isEqualTo(gross - base + off);
     }
     long total = number(view(), "$.total");
-    assertThat(
-            JsonPath.<List<Integer>>read(
-                read(inStore("/floor"), waiter), "$[?(@.name == 'Bàn 2')].total"))
-        .containsExactly((int) total);
     var date = JsonPath.<String>read(view(), "$.businessDate");
     assertThat(
             JsonPath.<List<Integer>>read(
@@ -182,7 +170,7 @@ class DiscountIT extends ShopIT {
   void managersApproveOnlyWithinTheirOwnLimit() throws Exception {
     assertThat(give(cashier, percentJson(50))).isEqualTo("PENDING");
     var big = currentDiscount();
-    for (var person : List.of(waiter, kitchen, cashier)) {
+    for (var person : List.of(seller, keeper, cashier)) {
       assertThat(status(put(decision(big)), person, APPROVE)).isEqualTo(403);
     }
     assertThat(refusal(put(decision(big)), manager, APPROVE)).isEqualTo("409 NEEDS_OWNER");
@@ -200,7 +188,7 @@ class DiscountIT extends ShopIT {
     assertThat(give(cashier, percentJson(20))).isEqualTo("PENDING");
     ok(put(decision(currentDiscount())), manager, APPROVE);
     assertThat(number(view(), "$.total")).isEqualTo(80_000);
-    for (var person : List.of(waiter, kitchen)) {
+    for (var person : List.of(seller, keeper)) {
       assertThat(status(put(discount(UUID.randomUUID())), person, percentJson(1))).isEqualTo(403);
       assertThat(status(put(gift(lineIds().getFirst(), UUID.randomUUID())), person, giftJson(1)))
           .isEqualTo(403);
@@ -270,34 +258,25 @@ class DiscountIT extends ShopIT {
     ok(put(discount(UUID.randomUUID())), shop.owner(), amountJson(10_000));
     assertThat(number(view(), "$.due")).isZero();
 
-    // Hủy món tính theo tổng đã giảm.
+    // Hủy mặt hàng tính theo tổng đã giảm.
     var request = UUID.randomUUID();
-    ok(put(cancel(lineIds().getFirst(), request)), waiter, cancelJson(1));
+    ok(put(cancel(lineIds().getFirst(), request)), seller, cancelJson(1));
     assertThat(refusal(put(inStore("/cancel-requests/" + request + "/decision")), manager, APPROVE))
         .isEqualTo("409 REFUND_FIRST");
     assertThat(number(view(), "$.total")).isEqualTo(90_000);
   }
 
   @Test
-  void aFullyGiftedTableIsNotShownAsEmpty() throws Exception {
-    ok(put(gift(lineIds().getFirst(), UUID.randomUUID())), shop.owner(), giftJson(2));
-    var floor = read(inStore("/floor"), waiter);
-    assertThat(number(floor, "$[0].total")).isZero();
-    assertThat(JsonPath.<Boolean>read(floor, "$[0].ordered")).isTrue();
-  }
-
-  @Test
   void aFullyGiftedOrderIsStillASale() throws Exception {
     var line = lineIds().getFirst();
     assertThat(giveGift(cashier, line, 2)).isEqualTo("PENDING");
-    assertThat(refusal(put(cancel(line, UUID.randomUUID())), waiter, cancelJson(1)))
+    assertThat(refusal(put(cancel(line, UUID.randomUUID())), seller, cancelJson(1)))
         .isEqualTo("409 DISCOUNT_PENDING");
-    ok(put(inStore("/order-lines/" + line + "/status")), waiter, "{\"status\": \"SERVED\"}");
-    var close = inStore("/sessions/" + session + "/closed");
-    assertThat(refusal(put(close), waiter, null)).isEqualTo("409 DISCOUNT_PENDING");
+    var close = inStore("/takeaways/" + order + "/handed-over");
+    assertThat(refusal(put(close), seller, null)).isEqualTo("409 NOT_FULLY_PAID");
     var gift = currentDiscount();
     ok(put(decision(gift)), shop.owner(), APPROVE);
-    ok(put(close), waiter, null);
+    ok(put(close), seller, null);
     assertThat(JsonPath.<String>read(view(), "$.status")).isEqualTo("COMPLETED");
     assertThat(number(view(), "$.total")).isZero();
     assertThat(refusal(put(removed(gift)), shop.owner(), null)).isEqualTo("409 ORDER_CLOSED");
@@ -312,7 +291,7 @@ class DiscountIT extends ShopIT {
   @Test
   void aGiftWaitingForCancelCannotBeGiftedTwice() throws Exception {
     var line = lineIds().getFirst();
-    ok(put(cancel(line, UUID.randomUUID())), waiter, cancelJson(1));
+    ok(put(cancel(line, UUID.randomUUID())), seller, cancelJson(1));
     assertThat(refusal(put(gift(line, UUID.randomUUID())), shop.owner(), giftJson(1)))
         .isEqualTo("409 CANCEL_PENDING");
   }
@@ -361,7 +340,7 @@ class DiscountIT extends ShopIT {
     giveGift(cashier, lineIds().getFirst(), 1);
     long one = statementsFor(() -> read(inStore("/discounts"), manager));
     for (int i = 2; i < 12; i++) {
-      openTable("Bàn " + i);
+      order = openOrder(seller);
       send(pho, 2);
       giveGift(cashier, lineIds().getFirst(), 1);
     }
@@ -389,22 +368,10 @@ class DiscountIT extends ShopIT {
         .isEqualTo(404);
   }
 
-  private void openTable(String name) throws Exception {
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"%s\", \"position\": 0, \"active\": true}".formatted(name));
-    session = UUID.randomUUID();
-    var opened =
-        ok(put(inStore("/sessions/" + session)), waiter, "{\"tableId\": \"%s\"}".formatted(table));
-    order = UUID.fromString(JsonPath.read(opened, "$.orderId"));
-  }
-
   private void send(UUID item, int quantity) throws Exception {
     ok(
         put(inStore("/orders/" + order + "/rounds/" + UUID.randomUUID())),
-        waiter,
+        seller,
         "{\"lines\": [{\"itemId\": \"%s\", \"quantity\": %d, \"optionIds\": []}]}"
             .formatted(item, quantity));
   }
@@ -430,7 +397,7 @@ class DiscountIT extends ShopIT {
   }
 
   private String view() throws Exception {
-    return read(inStore("/orders/" + order), waiter);
+    return read(inStore("/orders/" + order), seller);
   }
 
   private List<UUID> lineIds() throws Exception {

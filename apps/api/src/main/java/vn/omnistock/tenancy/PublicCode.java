@@ -7,8 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Mã cho người không đăng nhập, ví dụ QR dán ở bàn: 16 byte mã quán, để biết mở phạm vi dữ liệu
- * nào, rồi 16 byte ngẫu nhiên quyết định tất cả.
+ * Mã cho người không đăng nhập, ví dụ mã trang đặt hàng: 16 byte mã cửa hàng, để biết mở phạm vi dữ
+ * liệu nào, rồi 16 byte ngẫu nhiên quyết định tất cả.
  */
 public record PublicCode(UUID tenantId, String secret) {
   private static final SecureRandom RANDOM = new SecureRandom();

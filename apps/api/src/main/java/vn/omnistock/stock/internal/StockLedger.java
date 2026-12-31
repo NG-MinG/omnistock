@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.omnistock.catalog.Measure;
 import vn.omnistock.ordering.ItemCancelled;
 import vn.omnistock.ordering.ItemsReturned;
-import vn.omnistock.ordering.ItemsSentToKitchen;
+import vn.omnistock.ordering.ItemsSold;
 import vn.omnistock.stock.internal.StockEntry.Kind;
 import vn.omnistock.stock.internal.StockEntry.Source;
 
@@ -35,11 +35,10 @@ class StockLedger {
   private final RecipeRepository recipes;
 
   @EventListener
-  public void on(ItemsSentToKitchen event) {
+  public void on(ItemsSold event) {
     var targets =
         event.lines().stream()
-            .flatMap(l ->
-                Stream.concat(targets(l), l.parts().stream().map(ItemsSentToKitchen.Part::itemId)))
+            .flatMap(l -> Stream.concat(targets(l), l.parts().stream().map(ItemsSold.Part::itemId)))
             .distinct()
             .toList();
     var recipeById =
@@ -66,8 +65,7 @@ class StockLedger {
     record(event.storeId(), sold, true);
   }
 
-  private static Map<UUID, Long> perPortion(
-      ItemsSentToKitchen.Line line, Map<UUID, Recipe> recipeById) {
+  private static Map<UUID, Long> perPortion(ItemsSold.Line line, Map<UUID, Recipe> recipeById) {
     var needed = new HashMap<UUID, Long>();
     var measured = line.measured();
     if (measured == null) {
@@ -90,7 +88,7 @@ class StockLedger {
     }
   }
 
-  /** Định lượng món cân là cho một kg (docs/specs/CAT-12, quy tắc 6). */
+  /** Định lượng mặt hàng cân là cho một kg (docs/specs/CAT-12, quy tắc 6). */
   private static void addWeighed(Map<UUID, Long> needed, @Nullable Recipe recipe, int measured) {
     if (recipe != null) {
       recipe
@@ -100,7 +98,7 @@ class StockLedger {
     }
   }
 
-  private static Stream<UUID> targets(ItemsSentToKitchen.Line line) {
+  private static Stream<UUID> targets(ItemsSold.Line line) {
     return Stream.concat(Stream.of(line.itemId()), line.optionIds().stream());
   }
 
@@ -117,16 +115,13 @@ class StockLedger {
       changes.add(
           new StockEntry(source, Kind.SALE_CANCELLED, sold.stockItemId(), back)
               .costing(sold.unitCost()));
-      if (event.cooked()) {
-        changes.add(
-            new StockEntry(source, Kind.WRITTEN_OFF, sold.stockItemId(), -back)
-                .costing(sold.unitCost()));
-      }
     }
     record(event.storeId(), changes, false);
   }
 
-  /** Như món hủy: dựa vào dòng sổ lúc bán. Hàng hỏng vào sổ rồi ra ngay, để thấy được cả hai. */
+  /**
+   * Như mặt hàng hủy: dựa vào dòng sổ lúc bán. Hàng hỏng vào sổ rồi ra ngay, để thấy được cả hai.
+   */
   @EventListener
   public void on(ItemsReturned event) {
     var changes = new ArrayList<StockEntry>();
@@ -234,7 +229,7 @@ class StockLedger {
     return costs;
   }
 
-  /** Khóa các nguyên liệu này tới lúc commit và trả tồn hiện tại. */
+  /** Khóa các vật tư này tới lúc commit và trả tồn hiện tại. */
   Map<UUID, Long> lock(UUID storeId, List<UUID> stockItemIds) {
     return add(storeId, stockItemIds.stream().collect(Collectors.toMap(id -> id, id -> 0L)))
         .entrySet()

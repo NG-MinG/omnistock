@@ -164,7 +164,7 @@ class VoucherIT extends PromotionCase {
   @Test
   void onlyTheOwnerCreatesAndOthersSeeNothing() throws Exception {
     var body = json("TOI", 100, 1_000_000, 0, 9, false, 0, 1);
-    for (var person : List.of(cashier, manager, member("WAITER", shop.store1()))) {
+    for (var person : List.of(cashier, manager, member("SELLER", shop.store1()))) {
       assertThat(status(put(path(UUID.randomUUID())), person, body)).isEqualTo(403);
     }
     assertThat(status(get("/api/v1/vouchers"), cashier, null)).isEqualTo(403);
@@ -314,7 +314,8 @@ class VoucherIT extends PromotionCase {
         put(inStore("/order-lines/" + lineId(capped, 0) + "/gifts/" + UUID.randomUUID())),
         shop.owner(),
         "{\"quantity\": 1, \"reason\": \"APOLOGY\"}");
-    assertThat(total(capped)).isEqualTo(100_000); // áo thành món tặng, voucher không còn gì để giảm
+    assertThat(total(capped))
+        .isEqualTo(100_000); // áo thành mặt hàng tặng, voucher không còn gì để giảm
     finish(capped, "takeaways");
     assertThat(
             JsonPath.<List<Integer>>read(
@@ -378,7 +379,7 @@ class VoucherIT extends PromotionCase {
     var plain = row(create("TRON", null, 1_000, 0, 9, false));
     assertThat(JsonPath.<List<Object>>read(plain, "$.spec.itemIds")).isEmpty();
     assertThat(JsonPath.<List<Object>>read(plain, "$.spec.channels")).isEmpty();
-    for (var channel : List.of("SHOPEE", "QR", "GRABFOOD")) {
+    for (var channel : List.of("SHOPEE", "LAZADA", "TIKTOK_SHOP")) {
       assertThat(
               refusal(
                   put(path(UUID.randomUUID())),
@@ -418,7 +419,7 @@ class VoucherIT extends PromotionCase {
         put("/api/v1/menu/items/" + id),
         shop.owner(),
         """
-        {"categoryId": "%s", "name": "%s", "price": %d, "position": 0, "active": true, "optionGroupIds": []}\
+        {"categoryId": "%s", "name": "%s", "price": %d, "position": 0, "active": true, "optionGroupIds": [], "goods": {"unit": "phần", "barcodes": []}}\
         """
             .formatted(category, name, price));
     return id;
@@ -459,7 +460,7 @@ class VoucherIT extends PromotionCase {
     return id;
   }
 
-  /** AC16: tổng = (món − tặng) − voucher − điểm, dù gọi, tặng, hủy, bỏ theo thứ tự nào. */
+  /** AC16: tổng = (mặt hàng − tặng) − voucher − điểm, dù gọi, tặng, hủy, bỏ theo thứ tự nào. */
   @Test
   void theTotalAlwaysMatchesTheFormula() throws Exception {
     create("NGAU", 15, 40_000, 120_000, 1000, false);

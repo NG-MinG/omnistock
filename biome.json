@@ -10,6 +10,7 @@
       "*.json",
       "!**/dist",
       "!**/dist-pilot",
+      "!**/.vercel",
       "!**/*.svg",
       "!**/generated",
       "!**/routeTree.gen.ts",

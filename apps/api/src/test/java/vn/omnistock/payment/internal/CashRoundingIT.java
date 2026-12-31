@@ -14,7 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import vn.omnistock.ShopIT;
 
-/** docs/specs/PAY-8. Món giá 141.750 thay cho bill có phí dịch vụ. */
+/** docs/specs/PAY-8. Mặt hàng giá 141.750 thay cho bill có phí dịch vụ. */
 class CashRoundingIT extends ShopIT {
   private static final String APPROVE = "{\"approve\": true}";
   private static final String REJECT = "{\"approve\": false}";
@@ -174,7 +174,7 @@ class CashRoundingIT extends ShopIT {
     for (var person : List.of(cashier, manager)) {
       assertThat(status(put(path), person, "{\"unit\": 0}")).isEqualTo(403);
     }
-    assertThat(status(get(path), member("KITCHEN", shop.store1()), null)).isEqualTo(403);
+    assertThat(status(get(path), member("WAREHOUSE", shop.store1()), null)).isEqualTo(403);
     for (int unit : List.of(-500, 100, 5_000)) {
       assertThat(refusal(put(path), shop.owner(), "{\"unit\": " + unit + "}"))
           .isEqualTo("400 VALIDATION_FAILED");

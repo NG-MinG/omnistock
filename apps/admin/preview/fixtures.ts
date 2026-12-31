@@ -1,19 +1,14 @@
 /** Dữ liệu cố ý xấu nhưng có thể xảy ra thật. Có kiểu theo API nên API đổi là báo lỗi ngay. */
 
 import type {
-  AppointmentView,
   AuditEntry,
   AuditPage,
   BillLoyalty,
-  BookingView,
-  Buffet,
-  BuffetPlanView,
   CancelRequestView,
   CashApproval,
   ChannelAccount,
   ChannelListingView,
   View as ChannelPriceView,
-  ClockView,
   CommissionLine,
   CommissionLineState,
   ConfigCopyPreview,
@@ -30,7 +25,6 @@ import type {
   DepositLineKind,
   DepositView,
   DiscountRequestView,
-  FloorTable,
   FormulaResult,
   FoundOrders,
   GuestInvoice,
@@ -38,7 +32,6 @@ import type {
   InvoiceSummary,
   InvoiceView,
   Item,
-  KitchenLine,
   ListedSchedule,
   MarginReport,
   Member,
@@ -73,7 +66,6 @@ import type {
   RevenueYear,
   RiskAlertView,
   SalesReport,
-  SessionView,
   SettingView,
   ShiftView,
   ShopReasons,
@@ -93,40 +85,33 @@ import type {
   Suggestion,
   SupplierDebtView,
   SupportAccessView,
-  TableCode,
-  TableView,
   TemplateView,
   TrainingShop,
   VoucherUseView,
   VoucherView,
-  WaitingRound,
   WebOrderView,
   WebShopView,
-  WorkerPaymentDraft,
-  WorkerPaymentView,
-  WorkerView,
-  WorkRow,
 } from '../src/api/generated/api'
 import { businessDay, shiftDay } from '../src/lib/format'
 import { hoursLabel } from '../src/lib/hours'
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
-const LONG_DISH = 'Lẩu thái hải sản chua cay cỡ đại (5–6 người) kèm bún, rau, đậu hũ'
-const LONG_NOTE = 'ít đường, nhiều đá, thêm trân châu trắng, không ống hút, dị ứng đậu phộng'
+const LONG_DISH = 'Nồi cơm điện tử nắp gài cỡ đại (5–6 người) kèm xửng hấp, muôi, cốc đong'
+const LONG_NOTE = 'gói giấy hoa, thắt nơ đỏ, ghi thiệp chúc mừng, không để hóa đơn trong hộp'
 
 export const tenant = (role: MyTenantRole) =>
   shops(role).map((s) => ({
     ...s,
     roles: [s.role],
     denied: [],
-    // Như API: trước khi khóa mềm, chỉ chủ quán và quản lý biết chuyện gói (docs/specs/TEN-4).
+    // Như API: trước khi khóa mềm, chỉ chủ cửa hàng và quản lý biết chuyện gói (docs/specs/TEN-4).
     ...(s.role !== 'OWNER' && s.role !== 'MANAGER' && { planState: 'NONE', planEndsOn: undefined }),
   }))
 const shops = (role: MyTenantRole) => [
   {
     id: 'q1',
     kind: 'SHOP',
-    name: 'Bún bò Huế Cô Ba Nguyễn Thị Minh Khai',
+    name: 'Bách hóa Cô Ba Nguyễn Thị Minh Khai',
     logoId: 'logo',
     role,
     suspended: false,
@@ -134,11 +119,11 @@ const shops = (role: MyTenantRole) => [
     planEndsOn: daysAgo(-6),
     partnerName: 'Công ty TNHH Giải pháp Bán hàng Miền Nam',
   },
-  { id: 'q2', kind: 'SHOP', name: 'Cà phê Sân Ga', role, suspended: false, planState: 'NONE' },
+  { id: 'q2', kind: 'SHOP', name: 'Điện máy Sân Ga', role, suspended: false, planState: 'NONE' },
   {
     id: 'ht1',
     kind: 'SHOP',
-    name: 'Lẩu dê Bảy Hiền',
+    name: 'Tạp hóa Bảy Hiền',
     role: 'MANAGER',
     suspended: false,
     planState: 'NONE',
@@ -148,7 +133,7 @@ const shops = (role: MyTenantRole) => [
   {
     id: 'th1',
     kind: 'SHOP',
-    name: 'Tập huấn: Bún bò Huế Cô Ba Nguyễn Thị Minh Khai',
+    name: 'Tập huấn: Bách hóa Cô Ba Nguyễn Thị Minh Khai',
     logoId: 'logo',
     role,
     suspended: false,
@@ -165,7 +150,7 @@ const shops = (role: MyTenantRole) => [
 ]
 export const trainingShop: TrainingShop = {
   id: 'th1',
-  name: 'Tập huấn: Bún bò Huế Cô Ba Nguyễn Thị Minh Khai',
+  name: 'Tập huấn: Bách hóa Cô Ba Nguyễn Thị Minh Khai',
   endsAt: ago(-60 * 24 * 20),
 }
 const partnerShop = (id: string, name: string, steps: number, more: Partial<PartnerShop> = {}) => {
@@ -180,8 +165,6 @@ const partnerShop = (id: string, name: string, steps: number, more: Partial<Part
     shiftOpenedAt: at(3),
     firstSoldAt: at(4),
     lastSoldOn: null,
-    trade: 'FOOD' as const,
-    tablesAddedAt: at(2),
     staffJoinedAt: at(4),
     contact: { person: 'Bà Nguyễn Thị Lan', phone: '0905 555 666', address: '12 Nguyễn Trãi' },
     ...more,
@@ -189,53 +172,56 @@ const partnerShop = (id: string, name: string, steps: number, more: Partial<Part
 }
 const daysAgo = (n: number) => ago(60 * 24 * n).slice(0, 10)
 export const partnerShops: PartnerShop[] = [
-  partnerShop('p1', 'Cơm tấm Sườn Que', 0),
-  partnerShop('p2', 'Công ty TNHH Một Thành Viên Thương Mại Dịch Vụ Ẩm Thực Hương Vị Miền Tây', 0),
-  partnerShop('p3', 'Trà sữa Nhà Mèo', 1),
-  partnerShop('p4', 'Phở Thìn Bờ Hồ', 2, { followUpOn: daysAgo(0) }),
-  partnerShop('p5', 'Bánh mì Cô Hoa', 3, { followUpOn: daysAgo(-4) }),
-  partnerShop('p6', 'Bún bò Huế Cô Ba Nguyễn Thị Minh Khai', 4, { lastSoldOn: daysAgo(0) }),
-  partnerShop('p7', 'Cà phê Sân Ga', 4, { lastSoldOn: daysAgo(12), supportUntil: ago(-60) }),
-  partnerShop('p8', 'Lẩu dê Bảy Hiền', 4, { lastSoldOn: daysAgo(3), suspended: true }),
+  partnerShop('p1', 'Tạp hóa Sáu Que', 0),
+  partnerShop(
+    'p2',
+    'Công ty TNHH Một Thành Viên Thương Mại Dịch Vụ Phân Phối Hàng Tiêu Dùng Miền Tây',
+    0,
+  ),
+  partnerShop('p3', 'Phụ kiện Nhà Mèo', 1),
+  partnerShop('p4', 'Tạp hóa Bờ Hồ', 2, { followUpOn: daysAgo(0) }),
+  partnerShop('p5', 'Mỹ phẩm Cô Hoa', 3, { followUpOn: daysAgo(-4) }),
+  partnerShop('p6', 'Bách hóa Cô Ba Nguyễn Thị Minh Khai', 4, { lastSoldOn: daysAgo(0) }),
+  partnerShop('p7', 'Điện máy Sân Ga', 4, { lastSoldOn: daysAgo(12), supportUntil: ago(-60) }),
+  partnerShop('p8', 'Tạp hóa Bảy Hiền', 4, { lastSoldOn: daysAgo(3), suspended: true }),
 ]
 export const partnerNotes: PartnerNoteView[] = [
   {
     id: 'g1',
-    text: 'Chị Lan nhờ qua chỉ lại cách đóng ca cho hai bạn thu ngân mới, tiện thể xem lại giá phở đặc biệt trên thực đơn.',
+    text: 'Chị Lan nhờ qua chỉ lại cách đóng ca cho hai bạn thu ngân mới, tiện thể xem lại giá dầu ăn trong danh sách hàng.',
     followUpOn: daysAgo(0),
     writtenBy: 'nguyenthiminhkhai.kinhdoanh@giaiphapbanhangmiennam.vn',
     writtenAt: ago(60 * 24 * 2),
   },
   {
     id: 'g2',
-    text: 'Đã gọi, chủ quán bận, hẹn cuối tuần.',
+    text: 'Đã gọi, chủ cửa hàng bận, hẹn cuối tuần.',
     followUpOn: daysAgo(3),
     writtenBy: 'anh.tuan@saomai.vn',
     writtenAt: ago(60 * 24 * 6),
   },
 ]
-const noTables = { areas: [], levels: [] }
 export const shopTemplates: TemplateView[] = [
   {
     id: 'm1',
-    name: 'Cà phê vỉa hè',
-    line: 'CAFE',
+    name: 'Cà phê, trà đóng gói',
+    line: 'OTHER',
     active: true,
     version: 0,
     content: {
       groups: [
         {
           name: 'Cà phê',
-          dishes: [
-            { name: 'Cà phê đen đá', price: 20_000 },
-            { name: 'Cà phê sữa đá Sài Gòn pha phin truyền thống ly lớn', price: 1_250_000 },
+          items: [
+            { name: 'Cà phê rang xay', price: 95_000, unit: 'gói' },
+            {
+              name: 'Giỏ quà cà phê, trà, bánh hộp thiếc loại lớn cho doanh nghiệp',
+              price: 1_250_000,
+              unit: 'giỏ',
+            },
           ],
         },
-        { name: 'Nước đóng chai', dishes: [{ name: 'Nước suối', price: 10_000, unit: 'chai' }] },
-      ],
-      areas: [
-        { name: 'Tầng trệt', called: 'Bàn', count: 10 },
-        { name: 'Sân thượng nhìn ra sông Sài Gòn', called: 'Bàn', count: 5 },
+        { name: 'Nước đóng chai', items: [{ name: 'Nước suối', price: 10_000, unit: 'chai' }] },
       ],
       levels: [],
     },
@@ -246,15 +232,15 @@ export const shopTemplates: TemplateView[] = [
     line: 'GROCERY',
     active: true,
     version: 0,
-    content: { groups: [], ...noTables },
+    content: { groups: [], levels: [] },
   },
   {
     id: 'm3',
-    name: 'Quán nhậu',
-    line: 'EATERY',
+    name: 'Shop quần áo',
+    line: 'FASHION',
     active: false,
     version: 2,
-    content: { groups: [], ...noTables },
+    content: { groups: [], levels: [] },
   },
 ]
 export const pilotRequests: PilotRequestView[] = [
@@ -262,9 +248,9 @@ export const pilotRequests: PilotRequestView[] = [
     id: 'dk1',
     name: 'Nguyễn Thị Lan',
     phone: '0912345678',
-    trade: 'Quán ăn, cà phê',
+    trade: 'Thời trang',
     shopSize: '1 cửa hàng',
-    note: 'Cuối ngày tiền chuyển khoản không khớp với bill, phải ngồi dò lại từng khoản tới khuya mà vẫn không biết bàn nào thiếu',
+    note: 'Cuối ngày tiền chuyển khoản không khớp với bill, phải ngồi dò lại từng khoản tới khuya mà vẫn không biết đơn nào thiếu',
     createdAt: '2026-12-28T03:12:00Z',
     version: 0,
   },
@@ -307,7 +293,7 @@ export const platformTenants: PlatformTenant[] = [
     id: 'q1',
     kind: 'SHOP',
     partnerName: 'Công ty TNHH Giải pháp Bán hàng Miền Nam',
-    name: 'Bún bò Huế Cô Ba Nguyễn Thị Minh Khai',
+    name: 'Bách hóa Cô Ba Nguyễn Thị Minh Khai',
     taxCode: '0312345678',
     suspended: false,
     planState: 'ACTIVE',
@@ -319,11 +305,11 @@ export const platformTenants: PlatformTenant[] = [
   {
     id: 'q3',
     kind: 'SHOP',
-    name: 'Công ty TNHH Một Thành Viên Thương Mại Dịch Vụ Ẩm Thực Hương Vị Miền Tây',
+    name: 'Công ty TNHH Một Thành Viên Thương Mại Dịch Vụ Phân Phối Hàng Tiêu Dùng Miền Tây',
     taxCode: '0312345678-001',
     suspended: true,
     planState: 'NONE',
-    suspendedReason: 'Hai người cùng nhận là chủ quán, chờ giấy đăng ký kinh doanh bản gốc',
+    suspendedReason: 'Hai người cùng nhận là chủ cửa hàng, chờ giấy đăng ký kinh doanh bản gốc',
     suspendedAt: '2026-12-22T08:00:00Z',
     createdAt: '2026-11-02T03:00:00Z',
     contact: {},
@@ -331,7 +317,7 @@ export const platformTenants: PlatformTenant[] = [
   {
     id: 'q2',
     kind: 'SHOP',
-    name: 'Cà phê Sân Ga',
+    name: 'Điện máy Sân Ga',
     taxCode: '079123456789',
     suspended: false,
     planState: 'READ_ONLY',
@@ -362,286 +348,8 @@ export const stores = [
   { id: 's2', name: 'Chi nhánh 2' },
 ]
 
-let nextTable = 0
-const table = (name: string, area: string, over: Partial<FloorTable> = {}): FloorTable => ({
-  id: `t${++nextTable}`,
-  area,
-  name,
-  surcharge: 0,
-  hourlyRate: 0,
-  sessionId: null,
-  openedAt: null,
-  joinedTo: null,
-  bills: 0,
-  ordered: false,
-  total: 0,
-  due: 0,
-  waiting: 0,
-  ready: 0,
-  pendingCancels: 0,
-  billPrinted: false,
-  guests: null,
-  ...over,
-})
-const seated = (minutes: number, total: number, over: Partial<FloorTable> = {}) => ({
-  sessionId: `p${++nextTable}`,
-  openedAt: ago(minutes),
-  bills: 1,
-  ordered: true,
-  total,
-  due: total,
-  ...over,
-})
-export const floor: FloorTable[] = [
-  table('Bàn 1', 'Tầng trệt', seated(48, 385_000, { ready: 2, waiting: 1, guests: 4 })),
-  table('Bàn 2', 'Tầng trệt', seated(20, 0)),
-  table('Bàn 3', 'Tầng trệt', seated(12, 145_000, { waiting: 3, guests: 2 })),
-  table('Bàn 4', 'Tầng trệt', seated(0, 0, { ordered: false })),
-  table('Bàn 5', 'Tầng trệt', {
-    booking: {
-      id: 'b1',
-      guestName: 'Chị Nguyễn Thị Phương Lan – công ty Hoàng Gia',
-      guests: 8,
-      startsAt: ago(-55),
-    },
-  }),
-  table('Bàn 6', 'Tầng trệt', seated(95, 1_240_000, { billPrinted: true })),
-  table('Bàn 7', 'Tầng trệt', {
-    sessionId: 'pgop',
-    openedAt: ago(48),
-    joinedTo: 'Phòng lạnh VIP 2 – cạnh cửa sổ',
-  }),
-  table('Bàn 8', 'Tầng trệt', seated(30, 90_000, { pendingCancels: 1, ready: 1, waiting: 2 })),
-  table(
-    'Phòng lạnh VIP 2 – cạnh cửa sổ',
-    'Tầng 2',
-    seated(312, 12_500_000, { due: 0, bills: 3, surcharge: 100_000, guests: 24 }),
-  ),
-  table('1', 'Tầng 2'),
-  table('Sân thượng 12', 'Tầng 2', { surcharge: 50_000 }),
-  table('Phòng hát 1', 'Tầng 3', { hourlyRate: 180_000 }),
-  table(
-    'Phòng hát 2 – loa JBL, 20 người, có ban công',
-    'Tầng 3',
-    seated(95, 385_000, { hourlyRate: 180_000, clock: { startedAt: ago(95), amount: 315_000 } }),
-  ),
-  table('Bida 1', 'Tầng 3', {
-    ...seated(130, 130_000, { ordered: false, hourlyRate: 60_000 }),
-    clock: { startedAt: ago(130), stoppedAt: ago(6), amount: 130_000 },
-  }),
-]
-
-export const workers: WorkerView[] = [
-  {
-    id: 'w1',
-    name: 'Hoa',
-    active: true,
-    commissionPercent: 30,
-    rates: [
-      { itemId: 'm31', percent: 50 },
-      { itemId: 'cũ', percent: 0 },
-    ],
-    weeklyOff: [1, 7],
-    daysOff: [shiftDay(businessDay(), 3), shiftDay(businessDay(), 9)],
-    version: 0,
-  },
-  {
-    id: 'w2',
-    name: 'Nguyễn Hoàng Minh Tuấn, kỹ thuật viên chính',
-    active: true,
-    commissionPercent: 35,
-    version: 1,
-  },
-  { id: 'w3', name: 'Yến', active: true, commissionPercent: 0, version: 0 },
-  { id: 'w4', name: 'Bảo', active: false, commissionPercent: 25, version: 2 },
-]
-const workerPayment = (
-  id: string,
-  from: number,
-  to: number,
-  amount: number,
-  over: Partial<WorkerPaymentView> = {},
-): WorkerPaymentView => ({
-  id,
-  workerId: 'w1',
-  from: shiftDay(businessDay(), from),
-  to: shiftDay(businessDay(), to),
-  paid: amount * 3,
-  amount,
-  createdBy: 'nguyenthiphuonganh.quanlychinhanh2',
-  createdAt: ago((-to - 1) * 1440),
-  latest: false,
-  ...over,
-})
-export const workerPayments: WorkerPaymentView[] = [
-  workerPayment('p3', -14, -8, 2_480_000, { latest: true, createdBy: 'lan' }),
-  workerPayment('p2', -14, -8, 2_510_000, { voidedAt: ago(9000) }),
-  workerPayment('p1', -21, -15, 2_105_000),
-]
-export const workerPaymentDraft: WorkerPaymentDraft = {
-  from: shiftDay(businessDay(), -7),
-  to: shiftDay(businessDay(), -1),
-  continues: true,
-  services: 61,
-  paid: 9_120_000,
-  amount: 2_712_000,
-  openOrder: 'Quầy 14',
-}
-const appointment = (
-  id: string,
-  startsAt: string,
-  over: Partial<AppointmentView>,
-): AppointmentView => ({
-  id,
-  startsAt,
-  guestName: 'Anh Tuấn',
-  phone: '0901234567',
-  minutes: 60,
-  workerId: 'w1',
-  workerName: 'Hoa',
-  services: [{ itemId: 'm31', name: 'Cắt tóc' }],
-  note: null,
-  status: 'BOOKED',
-  reason: null,
-  version: 0,
-  ...over,
-})
-export const appointments: AppointmentView[] = [
-  appointment('l1', ago(150), { guestName: 'Cô Sáu', phone: '•••112', status: 'ARRIVED' }),
-  appointment('l6', ago(95), {
-    guestName: 'Chị Bích Trâm',
-    phone: '•••478',
-    status: 'ARRIVED',
-    order: { id: 'o1', label: 'Quầy 12' },
-  }),
-  appointment('l2', ago(14), { guestName: 'Chị Mai', phone: null, services: [] }),
-  appointment('l3', ago(-55), {
-    guestName: 'Chị Nguyễn Thị Phương Lan – công ty Hoàng Gia',
-    minutes: 150,
-    workerId: 'w2',
-    workerName: 'Nguyễn Hoàng Minh Tuấn, kỹ thuật viên chính',
-    services: [
-      { itemId: 'm31', name: 'Gội đầu dưỡng sinh 60 phút kèm massage vai gáy' },
-      { itemId: 'm16', name: 'Nhuộm phủ bạc toàn đầu, không amoniac' },
-    ],
-    note: 'Da đầu nhạy cảm, tránh thuốc có amoniac, khách muốn ngồi gần cửa sổ',
-  }),
-  appointment('l4', ago(130), {
-    workerId: 'w2',
-    workerName: 'Nguyễn Hoàng Minh Tuấn, kỹ thuật viên chính',
-    phone: '•••900',
-    status: 'CANCELLED',
-    reason: 'GUEST_CANCELLED',
-  }),
-  appointment('l5', ago(-200), { guestName: 'Chú Hùng', workerId: null, workerName: null }),
-]
-
-const booking = (id: string, over: Partial<BookingView>): BookingView => ({
-  id,
-  guestName: 'Anh Tuấn',
-  phone: '0901234567',
-  guests: 4,
-  startsAt: ago(-120),
-  minutes: 120,
-  tableId: null,
-  tableName: null,
-  note: null,
-  status: 'BOOKED',
-  reason: null,
-  sessionId: null,
-  fromWeb: false,
-  version: 0,
-  ...over,
-})
-export const requestedBookings: BookingView[] = [
-  booking('r1', {
-    startsAt: ago(-1500),
-    guestName: 'Chị Trần Thị Bích Ngọc – họp mặt lớp 12A',
-    guests: 24,
-    status: 'REQUESTED',
-    fromWeb: true,
-    note: 'Cần chỗ để xe hơi, có 3 bé dưới 5 tuổi, xin ngồi gần cửa ra vào',
-  }),
-  booking('r2', {
-    startsAt: ago(-4300),
-    guestName: 'Anh Phúc',
-    status: 'REQUESTED',
-    fromWeb: true,
-  }),
-]
-export const myBookings = [
-  {
-    id: 'g1',
-    state: 'CONFIRMED',
-    guests: 4,
-    startsAt: ago(-1500),
-    note: 'Cần chỗ để xe hơi, có 3 bé dưới 5 tuổi',
-    placedAt: ago(200),
-  },
-  { id: 'g2', state: 'REJECTED', guests: 30, startsAt: ago(3000), note: null, placedAt: ago(5000) },
-]
-export const bookings: BookingView[] = [
-  booking('b4', {
-    startsAt: ago(150),
-    guestName: 'Cô Sáu',
-    phone: '•••112',
-    status: 'SEATED',
-    sessionId: 'p1',
-    tableId: 't1',
-    tableName: 'Bàn 1',
-  }),
-  booking('b5', { startsAt: ago(130), phone: '•••900', status: 'NO_SHOW', guests: 2 }),
-  booking('b2', { startsAt: ago(14), guestName: 'Chú Hùng', tableId: 't3', tableName: 'Bàn 3' }),
-  booking('b1', {
-    startsAt: ago(-55),
-    guestName: 'Chị Nguyễn Thị Phương Lan – công ty Hoàng Gia',
-    guests: 8,
-    tableId: 't5',
-    tableName: 'Phòng lạnh VIP 2 – cạnh cửa sổ',
-    note: 'Sinh nhật bé, cần 2 ghế trẻ em, để bánh kem trong tủ mát trước 18 giờ',
-  }),
-  booking('b3', { startsAt: ago(-200), phone: null, guests: 120 }),
-  booking('b6', {
-    startsAt: ago(-60),
-    guestName: 'Chị Mai',
-    phone: '•••345',
-    status: 'CANCELLED',
-    reason: 'GUEST_CANCELLED',
-  }),
-]
-
-export const waitingRounds: WaitingRound[] = [
-  {
-    id: 'r1',
-    tableName: 'Bàn 5',
-    sessionId: null,
-    total: 245_000,
-    createdAt: ago(2),
-    lines: [
-      { name: LONG_DISH, options: [], note: null, quantity: 1, amount: 200_000, inTicket: false },
-      {
-        name: 'Trà sữa',
-        options: ['Lớn'],
-        note: LONG_NOTE,
-        quantity: 1,
-        amount: 45_000,
-        inTicket: false,
-      },
-    ],
-  },
-]
-
-/** Ảnh quán tự chụp, đúng món đó. Món không có ở đây là món quán chưa chụp. */
-const PHOTOS: Record<string, string> = {
-  m2: 'bun',
-  m6: 'lau',
-  m8: 'goi',
-  m10: 'goi',
-  m14: 'caphe',
-  m16: 'nuocloc',
-  m28: 'bun',
-  m32: 'thitbo',
-}
+/** Ảnh cửa hàng tự chụp, đúng mặt hàng đó. Không có ở đây là hàng chưa chụp. */
+const PHOTOS: Record<string, string> = { m16: 'nuocloc', m32: 'thitbo' }
 const item = (id: string, name: string, price: number, over: Partial<Item> = {}): Item => ({
   id,
   name,
@@ -656,15 +364,14 @@ const item = (id: string, name: string, price: number, over: Partial<Item> = {})
   channelPrices: [],
   notSoldOn: [],
   lacksOptionsOn: [],
-  needsKitchen: !over.goods,
   service: !!over.goods?.service,
   parts: [],
   optionGroupIds: [],
-  // Phải coi được cả món có ảnh lẫn món chưa có trong cùng danh sách.
+  // Phải coi được cả hàng có ảnh lẫn hàng chưa có trong cùng danh sách.
   photoId: PHOTOS[id] ?? null,
   ...over,
 })
-const SHIRT = 'Áo thun cotton cổ tròn in logo Bún bò Huế Cô Ba phiên bản kỷ niệm'
+const SHIRT = 'Áo thun cotton cổ tròn in logo Bách hóa Cô Ba phiên bản kỷ niệm'
 const shirts = ['Đen', 'Trắng'].flatMap((color, c) =>
   ['M', 'L', 'XL'].map((size, s) => ({
     itemId: `m${20 + c * 3 + s}`,
@@ -676,37 +383,34 @@ const shirts = ['Đen', 'Trắng'].flatMap((color, c) =>
 )
 const goods = (unit: string, ...barcodes: string[]) => ({ unit, barcodes })
 export const menu: StoreMenu = {
-  buffets: [],
   categories: [
     {
       id: 'c1',
-      name: 'Món chính',
+      name: 'Gia dụng',
       serving: true,
-      ticketOnly: false,
-      tickets: false,
       items: [
-        item('m1', 'Bún bò Huế', 55_000, { description: 'Bắp bò, giò heo, chả cua' }),
-        item('m2', 'Bún bò đặc biệt', 60_000, {
+        item('m1', 'Dầu ăn chai 1 lít', 55_000, { description: 'Dầu đậu nành tinh luyện' }),
+        item('m2', 'Dầu ăn can 2 lít', 60_000, {
           usualPrice: 75_000,
-          schedule: 'Giờ vàng buổi chiều cho khách ngồi tại quán',
+          schedule: 'Giờ vàng buổi chiều cho khách mua tại cửa hàng',
         }),
-        item('m3', 'Phở bò', 50_000, { hasStorePrice: true, sharedPrice: 45_000 }),
-        item('m4', 'Cơm', 10_000, { shortOfStock: true }),
-        item('m5', 'Bún chả', 45_000, { soldOut: true }),
+        item('m3', 'Nước rửa chén', 50_000, { hasStorePrice: true, sharedPrice: 45_000 }),
+        item('m4', 'Bột canh', 10_000, { shortOfStock: true }),
+        item('m5', 'Khăn giấy hộp', 45_000, { soldOut: true }),
         item('m6', LONG_DISH, 1_250_000),
-        item('m7', 'Bánh xèo miền Tây', 60_000),
-        item('m28', 'Combo trưa', 79_000, {
+        item('m7', 'Bột bánh xèo miền Tây', 60_000),
+        item('m28', 'Combo dọn nhà', 79_000, {
           parts: [
-            { itemId: 'm1', name: 'Bún bò Huế', quantity: 1 },
-            { itemId: 'm9', name: 'Chả giò', quantity: 1 },
-            { itemId: 'm13', name: 'Trà đá', quantity: 2 },
+            { itemId: 'm1', name: 'Dầu ăn chai 1 lít', quantity: 1 },
+            { itemId: 'm9', name: 'Bột giặt 800 g', quantity: 1 },
+            { itemId: 'm13', name: 'Túi vải', quantity: 2 },
           ],
         }),
-        item('m29', 'Combo gia đình 4 người ăn no kèm tráng miệng cuối tuần', 399_000, {
+        item('m29', 'Combo gia đình 4 người dùng cả tháng kèm quà cuối năm', 399_000, {
           soldOut: true,
-          soldOutPart: 'Bún chả',
+          soldOutPart: 'Khăn giấy hộp',
           parts: [
-            { itemId: 'm5', name: 'Bún chả', quantity: 4 },
+            { itemId: 'm5', name: 'Khăn giấy hộp', quantity: 4 },
             { itemId: 'm6', name: LONG_DISH, quantity: 1 },
           ],
         }),
@@ -714,44 +418,36 @@ export const menu: StoreMenu = {
     },
     {
       id: 'c2',
-      name: 'Khai vị',
+      name: 'Đồ khô',
       hours: { from: '06:00', to: '10:00', days: [1, 2, 3, 4, 5] },
       serving: false,
-      ticketOnly: false,
-      tickets: false,
       items: [
-        item('m8', 'Gỏi cuốn tôm thịt', 35_000),
-        item('m9', 'Chả giò', 40_000),
-        item('m10', 'Nộm bò khô', 45_000),
+        item('m8', 'Bánh tráng cuốn', 35_000),
+        item('m9', 'Bột giặt 800 g', 40_000),
+        item('m10', 'Khô bò xé', 45_000),
       ],
     },
     {
       id: 'c3',
       name: 'Đồ uống',
       serving: true,
-      ticketOnly: false,
-      tickets: false,
       items: [
-        item('m11', 'Trà sữa', 35_000, { optionGroupIds: ['g1'] }),
+        item('m11', 'Hộp quà', 35_000, { optionGroupIds: ['g1'] }),
         item('m12', 'Bia Hà Nội', 20_000),
-        item('m13', 'Trà đá', 0),
-        item('m14', 'Cà phê sữa đá', 29_000),
+        item('m13', 'Túi vải', 0),
+        item('m14', 'Cà phê hòa tan', 29_000),
       ],
     },
     {
       id: 'c4',
-      name: 'Tráng miệng',
+      name: 'Bánh kẹo',
       serving: true,
-      ticketOnly: false,
-      tickets: false,
-      items: [item('m15', 'Chè khúc bạch', 30_000)],
+      items: [item('m15', 'Thạch rau câu', 30_000)],
     },
     {
       id: 'c5',
       name: 'Hàng bán lẻ',
       serving: true,
-      ticketOnly: false,
-      tickets: false,
       items: [
         item('m16', 'Nước suối 500 ml', 10_000, {
           goods: {
@@ -796,7 +492,7 @@ export const menu: StoreMenu = {
   optionGroups: [
     {
       id: 'g1',
-      name: 'Cỡ ly',
+      name: 'Cỡ hộp',
       minSelect: 1,
       maxSelect: 1,
       options: [
@@ -813,16 +509,16 @@ export const menu: StoreMenu = {
           id: 'o2',
           name: 'Lớn',
           price: 10_000,
-          notSoldOn: ['QR', 'GRABFOOD'],
+          notSoldOn: ['WEB', 'LAZADA'],
           withheld: false,
           soldOut: false,
           shortOfStock: false,
         },
         {
           id: 'o2b',
-          name: 'Ly mang về cỡ đại có quai xách',
+          name: 'Hộp gỗ cỡ đại có quai xách',
           price: 25_000,
-          notSoldOn: ['DIRECT', 'WEB', 'ZALO', 'FACEBOOK', 'QR', 'GRABFOOD'],
+          notSoldOn: ['DIRECT', 'WEB', 'ZALO', 'FACEBOOK', 'LAZADA'],
           withheld: true,
           soldOut: false,
           shortOfStock: false,
@@ -836,35 +532,26 @@ const line = {
   roundId: 'r',
   options: [],
   note: null,
-  goods: false,
-  wasted: false,
   service: false,
-  ticket: false,
-  replaced: false,
   sentAt: ago(20),
 } satisfies Partial<OrderView['lines'][number]>
 export const order: OrderView = {
   id: 'd1',
   number: 41,
-  kind: 'DINE_IN',
+  kind: 'TAKEAWAY',
   channel: 'DIRECT',
-  label: 'Bàn 1',
+  label: 'Mang đi 41 – Cô Sáu',
   status: 'OPEN',
   businessDate: '2026-12-23',
   openedAt: ago(48),
   subtotal: 1_535_000,
-  servicePercent: 5,
-  serviceFee: 67_050,
-  timeCharge: 0,
   surcharge: 50_000,
-  total: 1_458_050,
+  total: 1_391_000,
   paid: 200_000,
   refunded: 0,
-  due: 1_258_050,
+  due: 1_191_000,
   billPrints: 1,
-  mergedInto: null,
   awaitingReturn: false,
-  bills: [{ id: 'd1', label: 'Bàn 1', main: true, total: 1_458_050, due: 1_258_050 }],
   discounts: [
     {
       id: 'g1',
@@ -893,7 +580,7 @@ export const order: OrderView = {
       percent: null,
       value: 1_125_000,
       reason: 'OTHER',
-      note: 'Khách đặt tiệc 40 người tuần sau, chị Lan đã hứa tặng',
+      note: 'Khách đặt 40 hộp quà tuần sau, chị Lan đã hứa tặng',
       pending: true,
     },
   ],
@@ -901,7 +588,7 @@ export const order: OrderView = {
     {
       ...line,
       id: 'l1',
-      name: 'Bún bò Huế',
+      name: 'Dầu ăn chai 1 lít',
       unitPrice: 55_000,
       quantity: 3,
       amount: 165_000,
@@ -914,12 +601,12 @@ export const order: OrderView = {
       unitPrice: 1_250_000,
       quantity: 1,
       amount: 1_250_000,
-      status: 'PREPARING',
+      status: 'READY',
     },
     {
       ...line,
       id: 'l3',
-      name: 'Trà sữa',
+      name: 'Hộp quà',
       options: ['Lớn'],
       note: LONG_NOTE,
       unitPrice: 45_000,
@@ -931,12 +618,17 @@ export const order: OrderView = {
     {
       ...line,
       id: 'l4',
-      name: 'Bún bò đặc biệt',
+      name: 'Dầu ăn can 2 lít',
       unitPrice: 75_000,
       quantity: 1,
       amount: 75_000,
-      status: 'SENT',
-      pendingCancel: { id: 'x', reason: 'TOO_SLOW', requestedBy: 'u1', appliesFrom: ago(1) },
+      status: 'READY',
+      pendingCancel: {
+        id: 'x',
+        reason: 'CUSTOMER_CHANGED',
+        requestedBy: 'u1',
+        appliesFrom: ago(1),
+      },
     },
     {
       ...line,
@@ -946,7 +638,6 @@ export const order: OrderView = {
       quantity: 2,
       amount: 40_000,
       status: 'VOIDED',
-      wasted: true,
     },
   ],
 }
@@ -974,50 +665,6 @@ export const payments = [
   },
 ]
 
-const cook = (
-  id: string,
-  orderLabel: string,
-  name: string,
-  quantity: number,
-  status: KitchenLine['status'],
-  minutes: number,
-  over: Partial<KitchenLine> = {},
-): KitchenLine => ({
-  id,
-  orderId: orderLabel,
-  roundId: `r-${orderLabel}`,
-  orderLabel,
-  station: 'Bếp nóng',
-  name,
-  options: [],
-  quantity,
-  note: null,
-  status,
-  sentAt: ago(minutes),
-  readyAt: null,
-  canUndoReady: false,
-  cancelRequestId: null,
-  ...over,
-})
-export const kitchen: KitchenLine[] = [
-  cook('k1', 'Bàn 3', 'Bún bò Huế', 2, 'SENT', 24),
-  cook('k2', 'Bàn 8', 'Trà sữa', 1, 'SENT', 13, {
-    station: 'Bar',
-    options: ['Lớn'],
-    note: LONG_NOTE,
-  }),
-  cook('k3', 'Bàn 8', 'Bún chả', 1, 'SENT', 4, { cancelRequestId: 'x1' }),
-  cook('k8', 'Bàn 8', LONG_DISH, 2, 'SENT', 4),
-  cook('k4', 'Phòng lạnh VIP 2 – cạnh cửa sổ', LONG_DISH, 12, 'PREPARING', 18),
-  cook('k5', 'Bàn 1', 'Chả giò', 1, 'PREPARING', 6, { note: 'không hành' }),
-  cook('k9', 'Bàn 1', 'Phở bò', 2, 'PREPARING', 6),
-  cook('k6', 'Bàn 1', 'Bún bò đặc biệt', 2, 'READY', 15, { readyAt: ago(3) }),
-  cook('k7', 'Phòng lạnh VIP 2 – cạnh cửa sổ', LONG_DISH, 1, 'READY', 16, {
-    readyAt: ago(1),
-    canUndoReady: true,
-  }),
-]
-
 const shift = (over: Partial<ShiftView>): ShiftView => ({
   id: 'ca1',
   drawerName: 'Quầy chính',
@@ -1036,7 +683,7 @@ export const openShift = shift({
       id: 'mv1',
       kind: 'PAY_OUT',
       amount: 80_000,
-      reason: 'Mua đá và gas mini',
+      reason: 'Mua băng keo và túi gói hàng',
       status: 'PENDING',
       createdAt: ago(60),
     } as never,
@@ -1044,7 +691,7 @@ export const openShift = shift({
       id: 'mv3',
       kind: 'PAY_OUT',
       amount: 35_000,
-      reason: 'Mua chanh, ớt ngoài chợ',
+      reason: 'Mua dây buộc hàng ngoài chợ',
       status: 'APPROVED',
       allowed: true,
       createdAt: ago(48),
@@ -1068,13 +715,10 @@ export const day: DayView = {
     openOrders: 5,
     sales: 12_485_000,
     discounted: 1_034_500,
-    serviceFees: 412_300,
     surcharges: 150_000,
-    timeCharges: 0,
     refunded: 50_000,
     cancelledItems: 7,
     cancelledAmount: 340_000,
-    wastedAmount: 120_000,
     refusedCancels: 45_000,
     hours: [
       [6, 9, 620_000],
@@ -1131,20 +775,16 @@ export function salesReport(from: string, to: string): SalesReport {
   const sources = split([0.71, 0.24, 0.05])
   const staff = split([0.55, 0.3, 0.147, 0.003])
   return {
-    buffets: [],
     totals: {
       orders,
       sales,
       services: 24_640_000,
-      goods: sales - 24_640_000 - 2_318_000,
+      goods: sales - 24_640_000 - 850_000,
       discounted: 4_120_000,
-      serviceFees: 2_318_000,
       surcharges: 850_000,
-      timeCharges: 0,
       refunded: 350_000,
       cancelledItems: 31,
       cancelledAmount: 1_640_000,
-      wastedAmount: 420_000,
     },
     previous: {
       from: new Date(2 * Date.parse(from) - Date.parse(to) - 86_400_000).toISOString().slice(0, 10),
@@ -1153,14 +793,13 @@ export function salesReport(from: string, to: string): SalesReport {
       orders: Math.round(orders * 0.9),
       sales: Math.round(sales * 0.89),
     },
-    guests: { tables: 318, counted: 276, guests: 912, sales: 112_440_000 },
     days,
     hours: [6, 7, 8, 10, 11, 12, 13, 16, 17, 18, 19, 1].map((hour, i) => ({
       hour,
       ...at(hours, i),
     })),
     kinds: [
-      { kind: 'DINE_IN', ...at(kinds, 0) },
+      { kind: 'COUNTER', ...at(kinds, 0) },
       { kind: 'TAKEAWAY', ...at(kinds, 1) },
     ],
     channels: [
@@ -1176,15 +815,15 @@ export function salesReport(from: string, to: string): SalesReport {
     items: (
       [
         ['m6', LONG_DISH, 31, 38_750_000, 0],
-        ['m1', 'Bún bò Huế', 412, 22_660_000, 3],
-        ['m3', 'Phở bò', 205, 10_250_000, 0],
-        ['cu1', 'Set trưa văn phòng', 44, 3_960_000, 0],
+        ['m1', 'Dầu ăn chai 1 lít', 412, 22_660_000, 3],
+        ['m3', 'Nước rửa chén', 205, 10_250_000, 0],
+        ['cu1', 'Bộ quà văn phòng', 44, 3_960_000, 0],
         ['m12', 'Bia Hà Nội', 168, 3_360_000, 12],
         ['m32', 'Ba chỉ bò Mỹ cắt lát', 9, 2_312_500, 0],
-        ['m8', 'Gỏi cuốn tôm thịt', 61, 2_135_000, 0],
-        ['m4', 'Cơm', 97, 970_000, 0],
-        ['m15', 'Chè khúc bạch', 2, 60_000, 1],
-        ['m13', 'Trà đá', 530, 0, 0],
+        ['m8', 'Bánh tráng cuốn', 61, 2_135_000, 0],
+        ['m4', 'Bột canh', 97, 970_000, 0],
+        ['m15', 'Thạch rau câu', 2, 60_000, 1],
+        ['m13', 'Túi vải', 530, 0, 0],
       ] as const
     ).map(([itemId, name, quantity, amount, gifts]) => ({
       itemId,
@@ -1207,45 +846,21 @@ export function salesReport(from: string, to: string): SalesReport {
         saved: 1_980_000,
       },
     ],
-    workers: [
-      {
-        workerId: 'w1',
-        name: 'Hoa',
-        services: 61,
-        paid: 9_120_000,
-        refunded: 80_000,
-        commission: 2_712_000,
-      },
-      {
-        workerId: 'w2',
-        name: 'Nguyễn Hoàng Minh Tuấn, kỹ thuật viên chính',
-        services: 48,
-        paid: 8_400_000,
-        refunded: 0,
-        commission: 2_940_000,
-      },
-      { workerId: null, name: null, services: 3, paid: 240_000, refunded: 0, commission: 0 },
-    ],
   }
 }
 export const nothingSold = ({ previous }: SalesReport): SalesReport => ({
-  buffets: [],
   totals: {
     orders: 0,
     sales: 0,
     services: 0,
     goods: 0,
     discounted: 0,
-    serviceFees: 0,
     surcharges: 0,
-    timeCharges: 0,
     refunded: 0,
     cancelledItems: 0,
     cancelledAmount: 0,
-    wastedAmount: 0,
   },
   previous: { ...previous, orders: 0, sales: 0 },
-  guests: { tables: 0, counted: 0, guests: 0, sales: 0 },
   days: [],
   hours: [],
   kinds: [],
@@ -1253,7 +868,6 @@ export const nothingSold = ({ previous }: SalesReport): SalesReport => ({
   staff: [],
   items: [],
   priceGroups: [],
-  workers: [],
 })
 const counted = (id: string, businessDate: string, difference: number, over = {}) =>
   shift({
@@ -1302,17 +916,15 @@ export const dayBefore: DayView = {
 const listed = (over: Partial<OrderListEntry>): OrderListEntry => ({
   id: 'd1',
   number: 41,
-  kind: 'DINE_IN',
+  kind: 'TAKEAWAY',
   channel: 'DIRECT',
-  label: 'Bàn 1',
+  label: 'Mang đi 41 – Cô Sáu',
   status: 'OPEN',
   businessDate: '2026-12-23',
   openedAt: ago(20),
   closedAt: null,
   openedBy: 'lan',
   items: 4,
-  waiting: 0,
-  ready: 0,
   pendingCancels: 0,
   awaitingReturn: false,
   billPrinted: false,
@@ -1336,20 +948,20 @@ const takeaway = (number: number, guest: string, over: Partial<OrderListEntry>) 
     ...over,
   })
 export const openOrders: OrderListEntry[] = [
-  takeaway(44, 'Chị Hạnh chung cư Hoàng Anh tầng 12', { ready: 2, due: 0, paid: 125_000 }),
-  listed({ number: 38, label: 'Phòng lạnh VIP 2 – cạnh cửa sổ', id: 'd3', openedAt: ago(95) }),
-  listed({ ready: 1, waiting: 2, openedAt: ago(48) }),
+  takeaway(44, 'Chị Hạnh chung cư Hoàng Anh tầng 12', { due: 0, paid: 125_000 }),
+  listed({ number: 38, label: 'Công ty TNHH Hoàng Gia, tầng 12', id: 'd3', openedAt: ago(95) }),
+  listed({ openedAt: ago(48) }),
   takeaway(45, '', { openedAt: ago(6) }),
-  takeaway(46, 'Lan', { waiting: 2, openedAt: ago(4) }),
+  takeaway(46, 'Lan', { openedAt: ago(4) }),
   takeaway(47, '', {
     channel: 'SHOPEE',
     channelCode: '241223KTPQ8M2X',
     label: 'Shopee 47 – 241223KTPQ8M2X',
     openedAt: ago(3),
   }),
-  listed({ number: 43, label: 'Bàn 6', id: 'd2', waiting: 5, total: 1_240_000, due: 1_240_000 }),
-  listed({ number: 40, label: 'Bàn 3', id: 'd4', waiting: 1, pendingCancels: 1 }),
-  listed({ number: 39, label: 'Bàn 2', id: 'd5', due: 0, paid: 385_000, openedAt: ago(70) }),
+  listed({ number: 43, label: 'Mang đi 6', id: 'd2', total: 1_240_000, due: 1_240_000 }),
+  listed({ number: 40, label: 'Mang đi 3', id: 'd4', pendingCancels: 1 }),
+  listed({ number: 39, label: 'Mang đi 2', id: 'd5', due: 0, paid: 385_000, openedAt: ago(70) }),
 ]
 const SITE = 'Nhà xưởng Nguyễn Hoàng Bình Chánh lô B12'
 const BUILDER = 'Công ty TNHH Xây dựng Thương mại Nguyễn Hoàng Minh'
@@ -1374,8 +986,8 @@ export const quotes: QuoteEntry[] = [
     total: 1_285_400_000,
     delivered: 612_700_000,
   }),
-  quoted('b3', 12, { title: 'Quán cà phê chị Hạnh', state: 'EXPIRED', validUntil: '2026-12-18' }),
-  quoted('b5', 11, { title: 'Sửa bếp cô Sáu', state: 'DONE', delivered: 18_400_000 }),
+  quoted('b3', 12, { title: 'Cửa hàng chị Hạnh', state: 'EXPIRED', validUntil: '2026-12-18' }),
+  quoted('b5', 11, { title: 'Sửa nhà cô Sáu', state: 'DONE', delivered: 18_400_000 }),
   quoted('b6', 10, { title: 'Nhà trọ Phú Lâm', state: 'CLOSED', delivered: 4_200_000 }),
 ]
 export const quote: QuoteView = {
@@ -1436,7 +1048,7 @@ export const expiredQuote: QuoteView = {
   ...quote,
   id: 'b3',
   number: 12,
-  title: 'Quán cà phê chị Hạnh',
+  title: 'Cửa hàng chị Hạnh',
   customerId: null,
   customerName: null,
   note: null,
@@ -1451,7 +1063,7 @@ export const orders: OrderListEntry[] = [
   listed({
     id: 'c1',
     number: 37,
-    label: 'Phòng lạnh VIP 2 – cạnh cửa sổ',
+    label: 'Công ty TNHH Hoàng Gia, tầng 12',
     status: 'COMPLETED',
     openedAt: ago(180),
     items: 42,
@@ -1464,7 +1076,7 @@ export const orders: OrderListEntry[] = [
   listed({
     id: 'c2',
     number: 35,
-    label: 'Bàn 3',
+    label: 'Mang đi 3',
     status: 'COMPLETED',
     openedAt: ago(220),
     total: 145_000,
@@ -1482,17 +1094,13 @@ export const takeawayOrder: OrderView = {
   kind: 'TAKEAWAY',
   label: 'Mang đi 44 – Chị Hạnh chung cư Hoàng Anh tầng 12',
   subtotal: 125_000,
-  servicePercent: 0,
-  serviceFee: 0,
-  timeCharge: 0,
   surcharge: 0,
   total: 125_000,
   paid: 125_000,
   due: 0,
   billPrints: 0,
-  bills: [],
   discounts: [],
-  lines: boughtToGo.map(({ pendingCancel: _, ...l }) => ({ ...l, status: 'READY' as const })),
+  lines: boughtToGo,
 }
 
 const wish = {
@@ -1512,13 +1120,13 @@ export const discounts: DiscountRequestView[] = [
   {
     ...wish,
     id: 'g3',
-    orderLabel: 'Phòng lạnh VIP 2 – cạnh cửa sổ',
+    orderLabel: 'Công ty TNHH Hoàng Gia, tầng 12',
     itemName: LONG_DISH,
     quantity: 1,
     value: 1_250_000,
     totalAfter: 285_000,
     reason: 'OTHER',
-    note: 'Khách đặt tiệc 40 người tuần sau, chị Lan đã hứa tặng',
+    note: 'Khách đặt 40 hộp quà tuần sau, chị Lan đã hứa tặng',
     billPrinted: true,
     needsOwner: true,
     canDecide: false,
@@ -1526,7 +1134,7 @@ export const discounts: DiscountRequestView[] = [
   {
     ...wish,
     id: 'g4',
-    orderLabel: 'Bàn 3',
+    orderLabel: 'Mang đi 3',
     percent: 15,
     value: 36_750,
     totalAfter: 208_250,
@@ -1536,7 +1144,7 @@ export const discounts: DiscountRequestView[] = [
     ...wish,
     id: 'g5',
     kind: 'VOUCHER',
-    orderLabel: 'Bàn 11',
+    orderLabel: 'Mang đi 11',
     value: 50_000,
     totalAfter: 410_000,
     reason: 'PROMOTION',
@@ -1559,35 +1167,29 @@ export const cancels: CancelRequestView[] = [
   {
     id: 'x1',
     orderId: 'd1',
-    orderLabel: 'Bàn 8',
+    orderLabel: 'Mang đi 8',
     itemName: LONG_DISH,
     options: [],
     quantity: 1,
     amount: 1_250_000,
-    lineStatus: 'PREPARING',
-    goods: false,
     reason: 'OTHER',
-    note: 'Khách nhận điện thoại phải về gấp, đã xin lỗi quán',
+    note: 'Khách nhận điện thoại phải về gấp, đã xin lỗi cửa hàng',
     requestedBy: 'lan',
     requestedAt: ago(3),
-    needsManager: true,
     canDecide: true,
   },
   {
     id: 'x2',
     orderId: 'd1',
-    orderLabel: 'Bàn 3',
-    itemName: 'Phở bò',
+    orderLabel: 'Mang đi 3',
+    itemName: 'Nước rửa chén',
     options: [],
     quantity: 1,
     amount: 50_000,
-    lineStatus: 'SENT',
-    goods: false,
     reason: 'CUSTOMER_CHANGED',
     note: null,
     requestedBy: 'bạn',
     requestedAt: ago(1),
-    needsManager: false,
     canDecide: false,
     appliedAt: ago(1),
   },
@@ -1599,13 +1201,10 @@ export const cancels: CancelRequestView[] = [
     options: [],
     quantity: 2,
     amount: 20_000,
-    lineStatus: 'READY',
-    goods: true,
     reason: 'WRONG_ORDER',
     note: null,
     requestedBy: 'lan',
     requestedAt: ago(1),
-    needsManager: true,
     canDecide: true,
   },
 ]
@@ -1685,7 +1284,7 @@ export const returnDesk: OrderReturnsView = {
       lineId: 'b3',
       itemId: 'm2',
       name: LONG_DISH,
-      options: ['Lớn', 'Ít cay'],
+      options: ['Lớn', 'Giấy đỏ'],
       goods: false,
       quantity: 1,
       paid: 434_000,
@@ -1724,7 +1323,7 @@ const deposit = (id: string, amount: number, left: number, over: Partial<Deposit
   id,
   guestName: 'Cô Sáu',
   phone: '0901234567',
-  note: 'Tiệc 20 người, tầng 2',
+  note: 'Đặt 20 hộp quà Tết',
   amount,
   left,
   waiting: 0,
@@ -1736,10 +1335,10 @@ const deposit = (id: string, amount: number, left: number, over: Partial<Deposit
 export const deposits: DepositView[] = [
   deposit('k1', 12_000_000, 8_500_000, {
     guestName: 'Công ty TNHH Một thành viên Thương mại Dịch vụ Hoàng Gia',
-    note: 'Tiệc tất niên 120 người, đặt trước 15 phần cho trẻ em, có 3 người ăn chay',
+    note: 'Quà tất niên 120 phần, 15 phần cho trẻ em, in tên công ty lên hộp',
     lines: [
       depositLine('TAKEN', 12_000_000, 4000),
-      depositLine('USED', 3_500_000, 300, { orderLabel: 'Phòng lạnh VIP 2 – tầng 3' }),
+      depositLine('USED', 3_500_000, 300, { orderLabel: 'Công ty TNHH Hoàng Gia, tầng 12' }),
     ],
   }),
   deposit('k2', 500_000, 0, { guestName: 'Anh Tuấn', waiting: 500_000, note: null }),
@@ -1749,14 +1348,14 @@ export const deposits: DepositView[] = [
     note: null,
     lines: [
       depositLine('TAKEN', 400_000, 9000),
-      depositLine('KEPT', 400_000, 100, { note: 'Khách không tới, đã báo trước điều kiện' }),
+      depositLine('KEPT', 400_000, 100, { note: 'Khách bỏ hàng, đã báo trước điều kiện' }),
     ],
   }),
   deposit('k5', 200_000, 0, {
     guestName: 'Bác Năm',
     lines: [
       depositLine('TAKEN', 200_000, 6000),
-      depositLine('USED', 200_000, 90, { orderLabel: 'Bàn 6' }),
+      depositLine('USED', 200_000, 90, { orderLabel: 'Mang đi 6' }),
     ],
   }),
 ]
@@ -1787,9 +1386,9 @@ export const approvals: CashApproval[] = [
   {
     id: 'a1',
     kind: 'REFUND',
-    orderLabel: 'Bàn 6',
+    orderLabel: 'Mang đi 6',
     amount: 50_000,
-    reason: 'Món nguội',
+    reason: 'Hàng lỗi',
     requestedBy: 'minh',
     requestedAt: ago(8),
     canDecide: true,
@@ -1812,7 +1411,7 @@ const alert = (over: Partial<RiskAlertView>): RiskAlertView => ({
   id: 'n1',
   rule: 'CANCEL_AFTER_BILL',
   orderId: 'd1',
-  orderLabel: 'Bàn 6',
+  orderLabel: 'Mang đi 6',
   people: ['nguyenthiphuonganh.quanlychinhanh2', 'lan'],
   amount: 1_250_000,
   hits: 1,
@@ -1856,15 +1455,6 @@ export const alerts: RiskAlertView[] = [
     usual: 0,
   }),
   alert({
-    id: 'n15',
-    rule: 'TICKETS_SHORT',
-    orderLabel: 'Bàn 9',
-    people: ['lan', 'minh'],
-    amount: 298_000,
-    hits: 2,
-    sample: 6,
-  }),
-  alert({
     id: 'n16',
     rule: 'CHANNEL_PRICE_LOW',
     orderId: null,
@@ -1886,23 +1476,6 @@ export const alerts: RiskAlertView[] = [
     hits: 5,
     sample: 5,
   }),
-  alert({
-    id: 'n10',
-    rule: 'CLOCK_STOPPED_EARLY',
-    orderId: null,
-    orderLabel: null,
-    people: ['Nguyễn Thị Phương Anh (phuonganh@congtytnhhthuongmai.com.vn)'],
-    amount: 1_250_000,
-    hits: 4,
-    sample: 12,
-  }),
-  alert({
-    id: 'n11',
-    rule: 'DEPOSIT_ELSEWHERE',
-    orderLabel: 'Phòng VIP Hoa Hồng tầng 3',
-    amount: 2_000_000,
-    people: ['minh'],
-  }),
   alert({ id: 'n5', rule: 'DISCOUNT_AFTER_BILL', amount: 180_000, people: ['Nguyễn Thị Lan'] }),
   alert({
     id: 'n6',
@@ -1912,26 +1485,7 @@ export const alerts: RiskAlertView[] = [
     people: ['Hùng kho', 'Nguyễn Thị Phương Anh (phuonganh@congtytnhhthuongmai.com.vn)'],
     amount: 3_450,
     usual: 186,
-    stockItem: { name: 'Thăn nội bò Úc nhập khẩu loại đặc biệt cắt lát sẵn', unit: 'g' },
-  }),
-  alert({
-    id: 'n8',
-    rule: 'GUEST_REPORT',
-    orderLabel: 'Bàn 12',
-    amount: 480_000,
-    guestReport: { problem: 'WRONG_TOTAL', asked: 1_180_000 },
-    message:
-      'Bill giấy có thêm khăn lạnh và hai lon bia bàn tôi không gọi, hỏi thì bảo tính vậy. '.repeat(
-        3,
-      ),
-  }),
-  alert({
-    id: 'n15',
-    rule: 'GUEST_REPORT',
-    orderLabel: 'Bàn 3',
-    amount: 0,
-    people: ['lan'],
-    guestReport: { problem: 'ODD_ACCOUNT', asked: null },
+    stockItem: { name: 'Thăn nội bò Úc nhập khẩu loại đặc biệt đóng khay', unit: 'g' },
   }),
   alert({
     id: 'n3',
@@ -1940,7 +1494,7 @@ export const alerts: RiskAlertView[] = [
     orderLabel: null,
     people: [],
     amount: 0,
-    message: 'Ca tối qua có người lấy tiền khách rồi mới hủy món. '.repeat(4),
+    message: 'Ca tối qua có người lấy tiền khách rồi mới hủy hàng. '.repeat(4),
   }),
 ]
 
@@ -1957,8 +1511,8 @@ export const invitations: PendingInvitation[] = [
   },
   {
     id: 'lm2',
-    email: 'bep.moi@gmail.com',
-    role: 'KITCHEN',
+    email: 'ban.hang.moi@gmail.com',
+    role: 'SELLER',
     storeIds: ['s1', 's2'],
     expiresAt: ago(60 * 5),
     expired: true,
@@ -1976,12 +1530,12 @@ export const auditPage: AuditPage = {
   next: 12,
   entries: [
     entry(24, 3, 'MENU_ITEM_CHANGED', {
-      subject: 'Phở bò',
+      subject: 'Nước rửa chén',
       changes: [{ field: 'PRICE', from: '45000', to: '50000' }],
     }),
     entry(23, 9, 'ITEM_CANCELLED', {
       actorName: 'Nguyễn Hoàng Thị Phương Anh (quản lý chi nhánh 2)',
-      subject: 'Lẩu thái hải sản đặc biệt nồi lớn cho 6 tới 8 người ăn kèm bún tươi và rau',
+      subject: 'Nồi cơm điện tử cỡ lớn cho 6 tới 8 người kèm xửng hấp và bộ muôi gỗ',
       storeName: 'Chi nhánh Nguyễn Thị Minh Khai',
       order: { id: 'd1', storeId: 's1' },
       changes: [
@@ -2004,7 +1558,7 @@ export const auditPage: AuditPage = {
     entry(21, 30, 'MEMBER_ACCESS_CHANGED', {
       subject: 'Lê Quốc Bảo',
       changes: [
-        { field: 'ROLE', from: 'WAITER', to: 'MANAGER' },
+        { field: 'ROLE', from: 'SELLER', to: 'MANAGER' },
         { field: 'STORES', from: 'Chi nhánh 1', to: 'Chi nhánh 1, Chi nhánh 2' },
       ],
     }),
@@ -2024,19 +1578,12 @@ export const auditPage: AuditPage = {
       ],
     }),
     entry(17, 60 * 27, 'SETTING_CHANGED', {
-      subject: 'SERVE_FIRST',
+      subject: 'LATE_CANCEL',
       changes: [{ field: 'VALUE', from: 'STANDARD', to: '1' }],
     }),
     entry(16, 60 * 28, 'CUSTOMER_DEBT_PAID', { changes: [{ field: 'AMOUNT', to: '-150000' }] }),
-    entry(15, 60 * 29, 'WORKER_PAID', {
-      changes: [
-        { field: 'PERIOD', from: '2026-12-01', to: '2026-12-15' },
-        { field: 'AMOUNT', to: '1240000' },
-      ],
-    }),
-    entry(14, 60 * 50, 'TABLES_JOINED', {
-      changes: [{ field: 'VALUE', from: 'Bàn 1', to: 'Bàn 2' }],
-      order: { id: 'd1', storeId: 's1' },
+    entry(15, 60 * 29, 'INVOICES_EXPORTED', {
+      changes: [{ field: 'PERIOD', from: '2026-12-01', to: '2026-12-15' }],
     }),
     entry(12, 60 * 51, 'OTHER'),
   ],
@@ -2064,7 +1611,7 @@ export const members: Member[] = [
     userId: 'u3',
     name: 'Lan',
     email: 'lan@gmail.com',
-    role: 'WAITER',
+    role: 'SELLER',
     shopRoleId: 'vt1',
     active: true,
     storeIds: ['s1'],
@@ -2078,7 +1625,7 @@ export const members: Member[] = [
     storeIds: ['s1'],
     profile: {},
   },
-  // Quán đông người: đủ hai trang.
+  // Cửa hàng đông người: đủ hai trang.
   ...[
     'Trần Minh Đức',
     'Phạm Thu Hà',
@@ -2087,7 +1634,7 @@ export const members: Member[] = [
     'Đỗ Văn Sơn',
     'Hồ Ngọc Ánh',
   ].flatMap((name, i): Member[] =>
-    (['WAITER', 'KITCHEN', 'CASHIER', 'WAREHOUSE'] as const).map((role, j) => ({
+    (['SELLER', 'DRIVER', 'CASHIER', 'WAREHOUSE'] as const).map((role, j) => ({
       userId: `n${i}${j}`,
       name: j === 0 ? name : `${name} ${j + 1}`,
       email: `nhan.vien${i}${j}@gmail.com`,
@@ -2103,91 +1650,13 @@ export const members: Member[] = [
     })),
   ),
 ]
-export const session = {
-  id: 'p1',
-  tableId: 't1',
-  tableName: 'Bàn 1',
-  orderId: 'd1',
-  openedAt: ago(48),
-  closedAt: null,
-  guests: 4,
-  joined: [],
-  closedBills: [],
-  clocks: [] as ClockView[],
-}
-
-const clock = (id: string, tableName: string, over: Partial<ClockView>): ClockView => ({
-  id,
-  sessionId: 'pgio',
-  tableName,
-  hourlyRate: 180_000,
-  minuteStep: 15,
-  startedAt: ago(95),
-  stoppedAt: null,
-  minutes: 105,
-  amount: 315_000,
-  parts: [{ minutes: 105, hourlyRate: 180_000 }],
-  resumable: false,
-  ...over,
-})
-/** Đổi từ bida sang phòng hát, gộp thêm một phòng đã dừng giờ. */
-export const timedSession = {
-  ...session,
-  id: 'pgio',
-  tableName: 'Phòng hát 2 – loa JBL, 20 người, có ban công',
-  orderId: 'dgio',
-  clocks: [
-    clock('g1', 'Bida 1', { startedAt: ago(135), stoppedAt: ago(95), minutes: 40, amount: 40_000 }),
-    clock('g2', 'Phòng hát 2 – loa JBL, 20 người, có ban công', {
-      amount: 382_500,
-      parts: [
-        { minutes: 60, hourlyRate: 180_000 },
-        { minutes: 45, hourlyRate: 270_000 },
-      ],
-    }),
-    clock('g3', 'Phòng hát 3', {
-      startedAt: ago(80),
-      stoppedAt: ago(20),
-      minutes: 60,
-      amount: 180_000,
-      resumable: true,
-    }),
-  ],
-}
-
-/** Bàn gộp hai bàn khác, có ba bill, đang xem bill không giảm giá. */
-export const joinedSession = {
-  ...session,
-  id: 'pgop',
-  orderId: 'dgop',
-  joined: [
-    { sessionId: 'p7', tableId: 't7', tableName: 'Bàn 7', orderId: 'dgop3' },
-    { sessionId: 'p9', tableId: 't9', tableName: 'Phòng lạnh VIP 2 – cạnh cửa sổ', orderId: null },
-  ],
-}
-/** Khách của bill chính đã về; bill 2 vừa thu đủ, bill 3 chưa. */
-export const partedSession = {
-  ...session,
-  id: 'pdong',
-  orderId: 'ddong',
-  closedBills: [{ id: 'd1', label: 'Bàn 1', main: true, total: 1_408_050 }],
-}
-export const timedOrder: OrderView = {
-  ...order,
-  id: 'dgio',
-  label: 'Phòng hát 2 – loa JBL, 20 người, có ban công',
-  timeCharge: 220_000,
-  total: order.total + 220_000,
-  due: order.due + 220_000,
-}
-export const partedOrder: OrderView = {
+/** Đơn đã thu đủ, có voucher và điểm. */
+export const paidOrder: OrderView = {
   ...order,
   id: 'ddong',
-  label: 'Bàn 1, bill 2',
+  number: 42,
+  label: 'Mang đi 42',
   paid: order.subtotal,
-  servicePercent: 0,
-  serviceFee: 0,
-  timeCharge: 0,
   surcharge: 0,
   total: order.subtotal,
   due: 0,
@@ -2218,36 +1687,8 @@ export const partedOrder: OrderView = {
     .map((l) => ({
       ...l,
       giftId: null,
-      from: null,
       status: 'SERVED' as const,
     })),
-  bills: [
-    { id: 'ddong', label: 'Bàn 1, bill 2', main: false, total: order.subtotal, due: 0 },
-    { id: 'ddong3', label: 'Bàn 1, bill 3', main: false, total: 145_000, due: 145_000 },
-  ],
-}
-
-export const joinedOrder: OrderView = {
-  ...order,
-  id: 'dgop',
-  servicePercent: 0,
-  serviceFee: 0,
-  surcharge: 0,
-  timeCharge: 0,
-  paid: 0,
-  total: order.subtotal,
-  due: order.subtotal,
-  discounts: [],
-  lines: order.lines.map((l, i) => ({
-    ...l,
-    giftId: null,
-    from: i === 1 ? 'Phòng lạnh VIP 2 – cạnh cửa sổ' : null,
-  })),
-  bills: [
-    { id: 'dgop', label: 'Bàn 1', main: true, total: order.subtotal, due: order.subtotal },
-    { id: 'dgop2', label: 'Bàn 1, bill 2', main: false, total: 145_000, due: 0 },
-    { id: 'dgop3', label: 'Bàn 7', main: false, total: 12_500_000, due: 12_500_000 },
-  ],
 }
 
 const partLabel = (p: { name: string; quantity: number }) =>
@@ -2259,7 +1700,6 @@ export const guestMenu = {
     name: c.name,
     hours: c.hours ? hoursLabel(c.hours) : null,
     serving: c.serving,
-    ticketOnly: c.ticketOnly,
     items: c.items.map(
       ({
         id,
@@ -2283,53 +1723,11 @@ export const guestMenu = {
         price,
         soldOut,
         optionGroupIds,
-        goods: false,
       }),
     ),
   })),
   optionGroups: menu.optionGroups,
-  buffets: [],
 }
-export const guestTable = {
-  storeName: 'Bún bò Huế Cô Ba, Chi nhánh Nguyễn Thị Minh Khai',
-  logoId: 'logo',
-  address: stores[0]?.address,
-  phone: stores[0]?.phone,
-  tableName: 'Bàn 1',
-  servicePercent: 5,
-  surcharge: 50_000,
-  hourlyRate: 60_000,
-  nextRate: { at: '2026-12-24T11:00:00Z', hourlyRate: 90_000 },
-  minuteStep: 15,
-  clocks: [],
-  open: true,
-  confirmed: true,
-  ordering: true,
-  direct: true,
-  bill: { total: order.total, closedAt: null, reported: false },
-  calls: ['STAFF'],
-  latestRound: null,
-  order: {
-    total: order.total,
-    discount: order.subtotal + order.serviceFee + order.surcharge - order.total,
-    serviceFee: order.serviceFee,
-    surcharge: order.surcharge,
-    timeCharge: 0,
-    due: order.due,
-    lines: order.lines.map(({ id, name, options, note, quantity, amount, giftId, status }) => ({
-      gift: giftId != null,
-      inTicket: false,
-      id,
-      name,
-      options,
-      note,
-      quantity,
-      amount,
-      status,
-    })),
-  },
-}
-
 export const sharedMenu: Menu = {
   categories: menu.categories.map(({ id, name, hours }, position) => ({
     ...(hours && { hours }),
@@ -2337,7 +1735,6 @@ export const sharedMenu: Menu = {
     name,
     position,
     active: id !== 'c4',
-    ...(id === 'c1' && { station: 'Bếp nóng' }),
     version: 1,
   })),
   optionGroups: menu.optionGroups.map((g) => ({ ...g, version: 1 })),
@@ -2387,26 +1784,6 @@ export const stockBarcodes = [
   { code: '4006381333931', stockItemId: 'k2', quantity: 1 },
   { code: 'NS-THUNG', stockItemId: 'k2', quantity: 24 },
 ]
-export const tables: TableView[] = floor.map(
-  ({ id, area, name, surcharge, hourlyRate }, position) => ({
-    id,
-    area,
-    name,
-    surcharge,
-    hourlyRate,
-    minuteStep: 15,
-    position,
-    active: position !== 3,
-    version: 1,
-  }),
-)
-export const tableCodes: TableCode[] = floor.map(({ id, area, name }, i) => ({
-  tableId: id,
-  area,
-  name,
-  code: i === 2 ? null : String(i % 10).repeat(43),
-}))
-
 const stockItem = (
   id: string,
   name: string,
@@ -2437,7 +1814,7 @@ const stockItem = (
 export const stock: StockLevelView[] = [
   stockItem(
     'k1',
-    'Bắp bò Mỹ nhập khẩu cắt lát mỏng để nhúng lẩu và nấu bún bò Huế',
+    'Bắp bò Mỹ nhập khẩu cắt lát mỏng đóng khay hút chân không loại 500 g',
     'g',
     12_350,
     'OK',
@@ -2611,7 +1988,7 @@ export const stockDocuments: StockDocumentView[] = [
     note: 'Tủ mát mất điện từ đêm qua, thịt có mùi',
     status: 'PENDING',
     lines: [stockLine(0, 2_400)],
-    createdBy: 'bep.truong',
+    createdBy: 'giu.kho',
     createdAt: ago(40),
     decidedBy: null,
     canDecide: false,
@@ -2813,7 +2190,7 @@ export const stockLosses: StockLossReport = {
   people: [
     {
       userId: 'n1',
-      name: 'Nguyễn Hoàng Phương Thảo Vy bếp trưởng ca tối',
+      name: 'Nguyễn Hoàng Phương Thảo Vy giữ kho ca tối',
       slips: 9,
       withoutPhoto: 6,
       cost: { amount: 2_640_000, unpriced: true },
@@ -2850,7 +2227,7 @@ export const lossDocuments: StockDocumentView[] = [1, 2, 3].map((n) => ({
   note: n === 1 ? 'Tủ mát mất điện từ đêm qua, thịt có mùi' : null,
   status: 'APPROVED',
   lines: n === 1 ? [stockLine(0, 2_400), stockLine(2, 500)] : [stockLine(n - 1, 24)],
-  createdBy: 'bep.truong',
+  createdBy: 'giu.kho',
   createdAt: ago(n * 1500),
   decidedBy: 'chu.quan',
   canDecide: false,
@@ -2875,7 +2252,7 @@ export const stockCard: StockCard = {
       balance: 12_650,
       reason: null,
       note: null,
-      by: 'bep.truong',
+      by: 'giu.kho',
       at: ago(9),
     },
     {
@@ -2885,7 +2262,7 @@ export const stockCard: StockCard = {
       balance: 12_500,
       reason: 'SPOILED',
       note: 'Tủ mát mất điện từ đêm qua',
-      by: 'bep.truong',
+      by: 'giu.kho',
       at: ago(40),
     },
     {
@@ -2981,15 +2358,11 @@ export const counterSale: OrderView = {
   label: 'Quầy 52',
   status: 'COMPLETED',
   subtotal: 619_000,
-  servicePercent: 0,
-  serviceFee: 0,
-  timeCharge: 0,
   surcharge: 0,
   total: 619_000,
   paid: 619_000,
   due: 0,
   billPrints: 0,
-  bills: [],
   discounts: [],
   lines: [],
 }
@@ -2998,7 +2371,6 @@ const sold = (id: string, itemName: string, unitPrice: number, quantity: number)
   ...line,
   id,
   name: itemName,
-  goods: true,
   unitPrice,
   quantity,
   amount: unitPrice * quantity,
@@ -3014,7 +2386,7 @@ export const returnedOrder: OrderView = {
   lines: [
     sold('b1', SHIRT_XL, 189_000, 4),
     sold('b2', 'Nước suối 500 ml', 10_000, 3),
-    { ...sold('b3', LONG_DISH, 434_000, 1), options: ['Lớn', 'Ít cay'], goods: false },
+    { ...sold('b3', LONG_DISH, 434_000, 1), options: ['Lớn', 'Giấy đỏ'] },
     sold('b4', 'Khăn lạnh', 3_000, 2),
   ],
 }
@@ -3042,7 +2414,7 @@ export const machineOrder: OrderView = {
     { ...sold('mb2', 'Tai nghe chụp tai', 890_000, 1), warrantyMonths: 0 },
   ],
 }
-/** Dịch vụ đã làm: một dòng đã ghi người, một dòng chưa. */
+/** Đơn chỉ có dịch vụ bán kèm. */
 export const serviceOrder: OrderView = {
   ...counterSale,
   id: 'q61',
@@ -3052,38 +2424,10 @@ export const serviceOrder: OrderView = {
     {
       ...sold('sv1', 'Gói quà, thắt nơ theo yêu cầu', 15_000, 2),
       service: true,
-      workerId: 'w2',
-      workerName: 'Nguyễn Hoàng Minh Tuấn, kỹ thuật viên chính',
     },
     { ...sold('sv2', 'Giao và lắp tại nhà', 150_000, 1), service: true },
   ],
 }
-export const serviceWork: WorkRow[] = [
-  {
-    orderId: 'q61',
-    orderLabel: 'Quầy 61',
-    date: '2026-12-23',
-    lineId: 'sv1',
-    name: 'Gội đầu dưỡng sinh thảo dược kèm massage cổ vai gáy 60 phút',
-    quantity: 2,
-    refund: false,
-    paid: 360_000,
-    percent: 35,
-    commission: 126_000,
-  },
-  {
-    orderId: 'q61',
-    orderLabel: 'Quầy 61',
-    date: '2026-12-23',
-    lineId: 'sv1',
-    name: 'Gội đầu dưỡng sinh thảo dược kèm massage cổ vai gáy 60 phút',
-    quantity: 1,
-    refund: true,
-    paid: -180_000,
-    percent: 35,
-    commission: -63_000,
-  },
-]
 export const machineSerials: OrderWarranties = {
   items: [
     {
@@ -3131,7 +2475,6 @@ export const exchangeOrder: OrderView = {
   total: 588_000,
   paid: 0,
   due: 588_000,
-  bills: [{ id: 'e1', label: 'Quầy 58', main: true, total: 588_000, due: 588_000 }],
   lines: [
     { ...sold('k1', `${SHIRT} (Trắng, L)`, 189_000, 2), status: 'READY' },
     { ...sold('k2', 'Nước suối, thùng 24 chai', 210_000, 1), status: 'READY' },
@@ -3153,7 +2496,7 @@ export const foundOrders: FoundOrders = {
   more: true,
   orders: [
     {
-      order: listed({ number: 43, label: 'Phòng lạnh VIP 2 – cạnh cửa sổ', id: 'd3' }),
+      order: listed({ number: 43, label: 'Công ty TNHH Hoàng Gia, tầng 12', id: 'd3' }),
       matched: [{ name: 'Nước suối 500 ml', quantity: 12 }],
     },
     {
@@ -3267,7 +2610,7 @@ export const customerLedger: CustomerLedger = {
     [
       ['PAID', -300_000, 1_650_000, null, null, 35],
       ['RETURNED', -50_000, 1_950_000, 'Mang đi 44', null, 2_000],
-      ['CHARGE', 1_200_000, 2_000_000, 'Bàn 3', null, 3_000],
+      ['CHARGE', 1_200_000, 2_000_000, 'Mang đi 3', null, 3_000],
       ['CHARGE', 300_000, 800_000, 'Mang đi 44', null, 60_000],
       ['ADJUSTED', 500_000, 500_000, null, 'Nợ cũ trong sổ tay', 80_000],
     ] as const
@@ -3288,7 +2631,7 @@ export const customerLedger: CustomerLedger = {
 const TIERS = [
   { name: 'Thành viên', minSpent: 0, permille: 10 },
   { name: 'Bạc', minSpent: 3_000_000, permille: 15 },
-  { name: 'Khách quý lâu năm của quán', minSpent: 10_000_000, permille: 50 },
+  { name: 'Khách quý lâu năm của cửa hàng', minSpent: 10_000_000, permille: 50 },
 ] as const
 export const program: ProgramView = {
   enabled: true,
@@ -3352,7 +2695,7 @@ export const formulaResult: FormulaResult = {
     },
     {
       itemId: 'm13',
-      name: 'Phở bò tái nạm gầu gân sách đặc biệt tô lớn thêm trứng chần',
+      name: 'Nước rửa chén hương chanh can lớn 5 lít kèm bộ ba miếng rửa',
       paid: 12_450_000,
       permille: 15,
       basis: 'TIER',
@@ -3426,8 +2769,8 @@ export const memberLedger: MemberLedger = {
   standing,
   entries: (
     [
-      ['EARNED', 100_000, 'Bàn 3', null, 45],
-      ['USED', -50_000, 'Bàn 3', null, 50],
+      ['EARNED', 100_000, 'Mang đi 3', null, 45],
+      ['USED', -50_000, 'Mang đi 3', null, 50],
       ['TAKEN_BACK', -4_500, 'Mang đi 44', null, 1_500],
       ['GIVEN_BACK', 20_000, 'Mang đi 44', null, 1_500],
       ['EXPIRED', -6_000, null, null, 20_000],
@@ -3495,7 +2838,7 @@ const schedule = (
   },
 })
 export const priceSchedules: ListedSchedule[] = [
-  schedule('l1', 'Giờ vàng buổi chiều cho khách ngồi tại quán', -20, 'RUNNING', {
+  schedule('l1', 'Giờ vàng buổi chiều cho khách mua tại cửa hàng', -20, 'RUNNING', {
     from: '14:00',
     to: '17:00',
     days: [1, 2, 3, 4, 5],
@@ -3508,17 +2851,12 @@ export const priceSchedules: ListedSchedule[] = [
     online: true,
   }),
   schedule('l3', 'Đêm cuối tuần', 10, 'WAITING', { from: '22:00', to: '02:00', days: [6, 7] }),
-  schedule('l6', 'Giờ đông phòng hát', 50, 'WAITING', {
-    from: '18:00',
-    to: '02:00',
-    tableTime: true,
-  }),
   schedule('l7', 'Đồng giá thứ Tư', 0, 'WAITING', {
     percent: null,
     fixedPrice: 29_000,
     days: [3],
   }),
-  schedule('l8', 'Bớt tiền cho khách ăn khuya', 0, 'WAITING', {
+  schedule('l8', 'Bớt tiền cho khách mua khuya', 0, 'WAITING', {
     percent: null,
     amount: -10_000,
     from: '22:00',
@@ -3532,7 +2870,7 @@ export const vouchers: VoucherView[] = [
     { uses: 1_248, discounted: 58_430_000 },
     {
       code: 'TETDOANVIEN2027',
-      name: 'Tết đoàn viên cho nhóm từ 6 người, áp dụng cả tuần ở mọi chi nhánh',
+      name: 'Tết đoàn viên cho đơn từ 6 món quà, áp dụng cả tuần ở mọi chi nhánh',
       percent: 10,
       amount: 50_000,
       minSubtotal: 500_000,
@@ -3548,7 +2886,7 @@ export const vouchers: VoucherView[] = [
   voucher({ id: 'v2', state: 'UPCOMING' }, { code: 'XUAN20', startsOn: '2027-01-02' }),
   voucher(
     { id: 'v6', state: 'WAITING', uses: 12, discounted: 240_000 },
-    { code: 'TRUA20', name: 'Trưa văn phòng', from: '11:00', to: '14:00' },
+    { code: 'TRUA20', name: 'Giờ văn phòng', from: '11:00', to: '14:00' },
   ),
   voucher({ id: 'v3', state: 'USED_UP', uses: 100, discounted: 2_000_000 }, { code: 'NOEL' }),
   voucher(
@@ -3557,7 +2895,7 @@ export const vouchers: VoucherView[] = [
   ),
   voucher(
     { id: 'v5', state: 'ENDED', uses: 61, discounted: 1_220_000 },
-    { code: 'THANG11', name: 'Trưa văn phòng', endsOn: '2026-11-30' },
+    { code: 'THANG11', name: 'Giờ văn phòng', endsOn: '2026-11-30' },
   ),
 ]
 export const voucherUses: VoucherUseView[] = [
@@ -3592,8 +2930,8 @@ export const channelAccounts: ChannelAccount[] = [
     late: false,
   },
   {
-    account: 'GRABFOOD',
-    channel: 'GRABFOOD',
+    account: 'LAZADA',
+    channel: 'LAZADA',
     orders: 5,
     owed: 640_000,
     oldest: ago(60 * 26),
@@ -3686,21 +3024,23 @@ export const channelPayouts: PayoutView[] = [
   }),
 ]
 export const storeChannelPrices: StoreChannelPriceView[] = [
-  { itemId: 'm1', channel: 'GRABFOOD', price: 71_000, sharedPrice: 66_000 },
-  { itemId: 'm3', channel: 'GRABFOOD', price: null, sharedPrice: 60_000 },
+  { itemId: 'm1', channel: 'SHOPEE', price: 71_000, sharedPrice: 66_000 },
+  { itemId: 'm3', channel: 'SHOPEE', price: null, sharedPrice: 60_000 },
 ]
 export const channelListings: ChannelListingView[] = [
-  { itemId: 'm2', channel: 'GRABFOOD', listed: false, differing: 1 },
-  { itemId: 'm3', channel: 'GRABFOOD', listed: true, differing: 2 },
+  { itemId: 'm2', channel: 'SHOPEE', listed: false, differing: 1 },
+  { itemId: 'm3', channel: 'SHOPEE', listed: true, differing: 2 },
 ]
 export const channelPrices: ChannelPriceView[] = [
-  { itemId: 'm1', channel: 'GRABFOOD', price: 66_000 },
-  { itemId: 'm3', channel: 'GRABFOOD', price: 60_000 },
-  { itemId: 'm1', channel: 'SHOPEE', price: 63_000 },
+  { itemId: 'm1', channel: 'SHOPEE', price: 66_000 },
+  { itemId: 'm3', channel: 'SHOPEE', price: 60_000 },
+  { itemId: 'm1', channel: 'LAZADA', price: 63_000 },
 ]
 
 const webOrder = (id: string, over: Partial<WebOrderView>): WebOrderView => ({
   id,
+  channel: 'WEB',
+  typed: false,
   state: 'WAITING',
   delivery: true,
   guestName: 'Chị Hoa',
@@ -3737,6 +3077,7 @@ export const webOrders: WebOrderView[] = [
     total: 13_105_000,
   }),
   webOrder('w2', {
+    channel: 'FACEBOOK',
     guestName: 'Anh Nam',
     delivery: false,
     address: null,
@@ -3744,19 +3085,23 @@ export const webOrders: WebOrderView[] = [
     total: 209_000,
     deliveryFee: 0,
   }),
-  webOrder('w3', { state: 'ACCEPTED', guestName: 'Cô Sáu', dueAt: ago(-1500) }),
+  webOrder('w3', {
+    channel: 'ZALO',
+    typed: true,
+    state: 'ACCEPTED',
+    guestName: 'Cô Sáu',
+    dueAt: ago(-1500),
+  }),
   webOrder('w4', {
     state: 'PREPARING',
     guestName: 'Chú Hùng',
     due: 224_000,
-    cooking: 2,
     placedAt: ago(18),
   }),
   webOrder('w5', {
     state: 'PREPARING',
     guestName: 'Chị Mai',
     due: 209_000,
-    cooking: 0,
     delivery: false,
     address: null,
     zone: null,
@@ -3766,7 +3111,6 @@ export const webOrders: WebOrderView[] = [
     state: 'RETURNED',
     guestName: 'Anh Tuấn',
     due: 224_000,
-    cooking: 0,
     reason: 'Không gọi được khách',
     driverId: 'u8',
     driverName: 'Trần Văn Hậu',
@@ -3776,7 +3120,6 @@ export const webOrders: WebOrderView[] = [
     state: 'DELIVERING',
     guestName: 'Bác Tư',
     due: 224_000,
-    cooking: 0,
     driverId: 'u8',
     driverName: 'Trần Văn Hậu',
     dispatchedAt: ago(12),
@@ -3786,7 +3129,6 @@ export const webOrders: WebOrderView[] = [
     state: 'DELIVERING',
     guestName: 'Cô Bảy',
     due: 224_000,
-    cooking: 0,
     courierId: 'c2',
     courier: 'Hợp tác xã vận tải hàng hóa liên tỉnh Hoàng Gia Phát – kho Bình Tân',
     courierCode: 'HGP-2412-000381-HCM',
@@ -3798,7 +3140,6 @@ export const webOrders: WebOrderView[] = [
     guestName: 'Chị Trang',
     due: 1_250_000,
     total: 1_250_000,
-    cooking: 0,
     driverId: 'u8',
     driverName: 'Trần Văn Hậu',
     deliveredAt: ago(35),
@@ -3808,7 +3149,6 @@ export const webOrders: WebOrderView[] = [
     state: 'DELIVERED',
     guestName: 'Anh Phúc',
     due: 224_000,
-    cooking: 0,
     driverId: 'u9',
     driverName: 'Nguyễn Hoàng Thiên Bảo Long',
     deliveredAt: ago(5),
@@ -3848,7 +3188,6 @@ export const webShop: WebShopView = {
     minTotal: 50_000,
     freeShipFrom: 500_000,
     checkStock: true,
-    booking: true,
     zones: [
       { id: 'z1', name: 'Dưới 3 km', fee: 15_000 },
       { id: 'z2', name: 'Từ 3 tới 6 km, kể cả khu công nghiệp bên kia cầu', fee: 25_000 },
@@ -3908,15 +3247,13 @@ export const shopFrontByKm = () => ({
   mapProvider: 'TrackAsia',
 })
 export const shopFront = {
-  name: 'Bún bò Huế Cô Ba, Chi nhánh Nguyễn Thị Minh Khai',
+  name: 'Bách hóa Cô Ba, Chi nhánh Nguyễn Thị Minh Khai',
   logoId: 'logo',
   address: stores[0]?.address,
   phone: stores[0]?.phone,
   ...webShop.settings,
   openNow: true,
   daysAhead: 7,
-  bookingNoticeMinutes: 60,
-  bookingDaysAhead: 30,
   guestDetailsKeptDays: 30,
 }
 export const myWebOrders = (['w1', 'w4', 'w7', 'w10', 'w11'] as const).flatMap((id) =>
@@ -3950,7 +3287,7 @@ export const planTerms: PlanTermView[] = [
     maxStores: 3,
     maxStaff: 20,
     paidAmount: 4_800_000,
-    note: 'Chuyển khoản ngày 24/12, người chuyển là em gái chủ quán',
+    note: 'Chuyển khoản ngày 24/12, người chuyển là em gái chủ cửa hàng',
     createdAt: ago(300),
   },
   {
@@ -4018,19 +3355,19 @@ export const commissions: PartnerCommissions = {
   payable: 1_240_000,
   paid: 128_640_000,
   lines: [
-    commission('c1', 'Bún bò Huế Cô Ba Nguyễn Thị Minh Khai', 4_800_000, 'HELD'),
+    commission('c1', 'Bách hóa Cô Ba Nguyễn Thị Minh Khai', 4_800_000, 'HELD'),
     commission(
       'c2',
-      'Công ty TNHH Một Thành Viên Thương Mại Dịch Vụ Ẩm Thực Hương Vị Miền Tây',
+      'Công ty TNHH Một Thành Viên Thương Mại Dịch Vụ Phân Phối Hàng Tiêu Dùng Miền Tây',
       8_600_000,
       'READY',
     ),
-    commission('c3', 'Cà phê Sân Ga', 2_400_000, 'NOT_SELLING'),
-    commission('c4', 'Lẩu dê Bảy Hiền', 9_600_000, 'SHOP_SUSPENDED'),
-    commission('c5', 'Phở Thìn Bờ Hồ', 2_400_000, 'TO_CLAW_BACK'),
-    commission('c6', 'Trà sữa Nhà Mèo', 4_800_000, 'PAID'),
-    commission('c7', 'Bánh mì Cô Hoa', 1_200_000, 'VOIDED'),
-    commission('c8', 'Cơm tấm Sườn Que', 1_200_000, 'CLAWED_BACK'),
+    commission('c3', 'Điện máy Sân Ga', 2_400_000, 'NOT_SELLING'),
+    commission('c4', 'Tạp hóa Bảy Hiền', 9_600_000, 'SHOP_SUSPENDED'),
+    commission('c5', 'Tạp hóa Bờ Hồ', 2_400_000, 'TO_CLAW_BACK'),
+    commission('c6', 'Phụ kiện Nhà Mèo', 4_800_000, 'PAID'),
+    commission('c7', 'Mỹ phẩm Cô Hoa', 1_200_000, 'VOIDED'),
+    commission('c8', 'Tạp hóa Sáu Que', 1_200_000, 'CLAWED_BACK'),
   ],
   payouts: [
     { id: 'o1', amount: 126_240_000, reference: 'FT26330887125', createdAt: ago(60 * 24 * 28) },
@@ -4112,27 +3449,21 @@ const level = (
 })
 const CHANGED: Partial<Record<SettingView['name'], Pick<SettingView, 'shop' | 'stores'>>> = {
   WEB_ORDER_WAITS: { shop: 20, stores: [{ storeId: 's1', value: 45 }] },
-  QR_ROUND_TOTAL: { shop: 2_000_000, stores: [] },
   INVOICE_BY_GUEST: { shop: 1, stores: [] },
-  KITCHEN_UNDO: { shop: null, stores: [{ storeId: 's1', value: 5 }] },
+  RETURN_BY_CASHIER: { shop: null, stores: [{ storeId: 's1', value: 7 }] },
   LATE_CANCEL: { shop: 1, stores: [] },
 }
 export const reasons: ShopReasons[] = [
   {
     usedFor: 'CANCEL',
-    labels: ['Khách về sớm', 'Đổ khi bưng', 'Món ra sai bàn vì phiếu in mờ quá'],
+    labels: ['Khách đổi ý', 'Hàng trầy khi lấy', 'Lấy nhầm mẫu vì tem in mờ quá'],
   },
-  { usedFor: 'SPENDING', labels: ['Mua đá', 'Tiền giữ xe'] },
+  { usedFor: 'SPENDING', labels: ['Mua túi gói hàng', 'Tiền giữ xe'] },
 ]
 
 export const settings: SettingView[] = [
-  level('SHOW_TABLES', 'FEATURE', 'SWITCH', 1, 0, 1),
-  level('SHOW_KITCHEN', 'FEATURE', 'SWITCH', 1, 0, 1),
   level('SHOW_COUNTER', 'FEATURE', 'SWITCH', 1, 0, 1),
-  level('SHOW_BOOKINGS', 'FEATURE', 'SWITCH', 1, 0, 1),
-  level('SHOW_APPOINTMENTS', 'FEATURE', 'SWITCH', 0, 0, 1),
   level('SHOW_QUOTES', 'FEATURE', 'SWITCH', 0, 0, 1),
-  level('SHOW_BUFFET', 'FEATURE', 'SWITCH', 0, 0, 1),
   level('SHOW_WEB_ORDERS', 'FEATURE', 'SWITCH', 1, 0, 1),
   level('SHOW_CHANNELS', 'FEATURE', 'SWITCH', 1, 0, 1),
   level('SHOW_STOCK', 'FEATURE', 'SWITCH', 1, 0, 1),
@@ -4140,26 +3471,7 @@ export const settings: SettingView[] = [
   level('SHOW_CUSTOMERS', 'FEATURE', 'SWITCH', 1, 0, 1),
   level('SHOW_OFFERS', 'FEATURE', 'SWITCH', 1, 0, 1),
   level('SHOW_INVOICES', 'FEATURE', 'SWITCH', 1, 0, 1),
-  level('SERVE_FIRST', 'KITCHEN', 'SWITCH', 0, 0, 1),
-  level('COOK_START', 'KITCHEN', 'SWITCH', 1, 0, 1),
-  level('CLOSE_WHEN_PAID', 'TABLES', 'SWITCH', 1, 0, 1),
-  level('KITCHEN_UNDO', 'KITCHEN', 'MINUTES', 2, 0, 15),
-  level('CLOCK_FREE', 'TABLES', 'MINUTES', 5, 0, 30),
-  level('BOOKING_SHOWN', 'TABLES', 'HOURS', 3, 1, 12),
-  level('BOOKING_AHEAD', 'TABLES', 'DAYS', 180, 7, 365),
-  level('QR_ORDER', 'QR', 'SWITCH', 1, 0, 1),
-  level('QR_DIRECT', 'QR', 'SWITCH', 1, 0, 1),
-  level('QR_ITEM_QUANTITY', 'QR', 'COUNT', 10, 1, 50),
-  level('QR_ROUND_TOTAL', 'QR', 'DONG', 1_000_000, 100_000, 20_000_000),
-  level('QR_ROUNDS', 'QR', 'COUNT', 5, 1, 20),
-  level('QR_TABLE_WAITING', 'QR', 'COUNT', 5, 1, 20),
-  level('QR_ROUND_WAITS', 'QR', 'MINUTES', 30, 5, 120),
-  level('QR_BILL_KEPT', 'QR', 'HOURS', 2, 1, 24),
-  level('GUEST_BOOKING_NOTICE', 'GUEST_BOOKING', 'MINUTES', 60, 0, 1_440),
-  level('GUEST_BOOKING_AHEAD', 'GUEST_BOOKING', 'DAYS', 30, 1, 180),
-  level('GUEST_BOOKING_LENGTH', 'GUEST_BOOKING', 'MINUTES', 120, 30, 360),
-  level('GUEST_BOOKING_OPEN', 'GUEST_BOOKING', 'COUNT', 2, 1, 10),
-  level('GUEST_BOOKING_WAITING', 'GUEST_BOOKING', 'COUNT', 50, 5, 200),
+  level('CLOSE_WHEN_PAID', 'SELLING', 'SWITCH', 1, 0, 1),
   level('INVOICE_BY_GUEST', 'INVOICE', 'SWITCH', 0, 0, 1),
   level('INVOICE_GUEST_HOURS', 'INVOICE', 'HOURS', 24, 1, 72),
   level('WEB_ORDER_WAITS', 'WEB_ORDER', 'MINUTES', 30, 5, 120),
@@ -4175,7 +3487,6 @@ export const settings: SettingView[] = [
   level('PETTY_CASH', 'STAFF', 'DONG', 0, 0, 2_000_000),
   level('PETTY_CASH_SHIFT', 'STAFF', 'DONG', 300_000, 10_000, 10_000_000),
   level('RETURN_BY_CASHIER', 'STAFF', 'DAYS', 30, 0, 365),
-  level('KITCHEN_CANCELS', 'STAFF', 'SWITCH', 1, 0, 1),
   level('MANAGER_PRICES', 'STAFF', 'SWITCH', 1, 0, 1, true),
   level('CREDIT_TERM', 'CUSTOMER', 'DAYS', 30, 1, 365, true),
   level('TIER_WINDOW', 'CUSTOMER', 'DAYS', 365, 30, 730, true),
@@ -4193,8 +3504,6 @@ export const settings: SettingView[] = [
   level('ALERT_DISCOUNT_AFTER_BILL_AMOUNT', 'ALERT', 'DONG', 100_000, 10_000, 10_000_000),
   level('ALERT_REFUND_WITHOUT_GOODS', 'ALERT', 'SWITCH', 1, 0, 1),
   level('ALERT_REFUND_WITHOUT_GOODS_AMOUNT', 'ALERT', 'DONG', 100_000, 10_000, 10_000_000),
-  level('ALERT_DEPOSIT_ELSEWHERE', 'ALERT', 'SWITCH', 1, 0, 1),
-  level('ALERT_DEPOSIT_ELSEWHERE_AMOUNT', 'ALERT', 'DONG', 100_000, 10_000, 10_000_000),
   level('ALERT_CASH_DIFFERENCE', 'ALERT', 'SWITCH', 1, 0, 1),
   level('ALERT_CASH_DIFFERENCE_AMOUNT', 'ALERT', 'DONG', 50_000, 5_000, 5_000_000),
   level('ALERT_CASH_DIFFERENCE_SHIFTS', 'ALERT', 'COUNT', 3, 1, 5),
@@ -4208,16 +3517,9 @@ export const settings: SettingView[] = [
   level('ALERT_STOCK_LOSS_DAYS', 'ALERT', 'DAYS', 30, 7, 90),
   level('ALERT_STOCK_LOSS_PORTIONS', 'ALERT', 'COUNT', 50, 5, 1_000),
   level('ALERT_STOCK_LOSS_PERCENT', 'ALERT', 'PERCENT', 10, 1, 50),
-  level('ALERT_CLOCK_STOPPED', 'ALERT', 'SWITCH', 1, 0, 1),
-  level('ALERT_CLOCK_STOPPED_AFTER', 'ALERT', 'MINUTES', 30, 10, 180),
-  level('ALERT_CLOCK_STOPPED_DAYS', 'ALERT', 'DAYS', 7, 1, 30),
-  level('ALERT_CLOCK_STOPPED_COUNT', 'ALERT', 'COUNT', 3, 1, 50),
-  level('ALERT_CLOCK_STOPPED_PERCENT', 'ALERT', 'PERCENT', 10, 1, 100),
   level('ALERT_POINTS_OFTEN', 'ALERT', 'SWITCH', 1, 0, 1),
   level('ALERT_POINTS_OFTEN_BILLS', 'ALERT', 'COUNT', 3, 2, 20),
   level('ALERT_GROUP_PRICE_OFTEN', 'ALERT', 'SWITCH', 1, 0, 1),
-  level('ALERT_TICKETS_SHORT', 'ALERT', 'SWITCH', 1, 0, 1),
-  level('ALERT_TICKETS_SHORT_AMOUNT', 'ALERT', 'DONG', 100_000, 10_000, 10_000_000),
   level('ALERT_GROUP_PRICE_BILLS', 'ALERT', 'COUNT', 3, 2, 50),
   level('ALERT_CHANNEL_PRICE_LOW', 'ALERT', 'SWITCH', 1, 0, 1),
   level('ALERT_CHANNEL_PRICE_LOW_PERCENT', 'ALERT', 'PERCENT', 30, 1, 100),
@@ -4226,15 +3528,11 @@ export const settings: SettingView[] = [
   level('COURIER_LATE', 'ALERT', 'DAYS', 15, 1, 90),
 ]
 export const storeRules: StoreRules = {
-  kitchenUndoMinutes: 2,
-  bookingShownHours: 3,
   returnDays: 30,
   expirySoonDays: 7,
   webOrderWaitsMinutes: 30,
   guestDetailsKeptDays: 30,
   pettyCash: 50_000,
-  cookStart: true,
-  serveFirst: false,
   closeWhenPaid: true,
   guestInvoiceHours: 24,
   hidden: [],
@@ -4243,8 +3541,8 @@ export const storeRules: StoreRules = {
 export const shopRoles: ShopRoleView[] = [
   {
     id: 'vt1',
-    name: 'Phục vụ kiêm bếp và giao hàng buổi tối cuối tuần',
-    roles: ['WAITER', 'KITCHEN', 'DRIVER'],
+    name: 'Bán hàng kiêm giữ kho và giao hàng buổi tối cuối tuần',
+    roles: ['SELLER', 'WAREHOUSE', 'DRIVER'],
     denied: [],
     active: true,
     people: 3,
@@ -4329,7 +3627,6 @@ export const printTemplates: PrintTemplateView[] = [
     hidden: ['CUSTOMER'],
     version: 2,
   }),
-  template('KITCHEN', { parts: ['CASHIER'] }),
   template('DELIVERY', {
     ...laidOut(['RECIPIENT', 'GOODS', 'SUMS', 'PAID', 'SIGNS'], ORDER_VARIABLES),
     parts: [...PAPER_PARTS, 'FOOTER'],
@@ -4348,8 +3645,7 @@ const printed = (id: string, over: Partial<PrintView>): PrintView => ({
   kind: 'BILL',
   documentId: 'd1',
   orderId: 'd1',
-  part: null,
-  title: 'Bàn 1',
+  title: 'Mang đi 41 – Cô Sáu',
   day: null,
   number: 1,
   printedBy: 'nguyenthiphuonganh.quanlychinhanh2',
@@ -4364,7 +3660,7 @@ export const printLog: PrintLogView = {
   prints: [
     printed('in1', { number: 3 }),
     printed('in2', { number: 2, printedAt: ago(20), printedBy: 'Lan' }),
-    printed('in3', { kind: 'KITCHEN', part: 'Bếp nóng', title: 'Phòng lạnh VIP 2 – cạnh cửa sổ' }),
+    printed('in3', { kind: 'DELIVERY', title: 'Công ty TNHH Hoàng Gia, tầng 12' }),
     printed('in4', { kind: 'RECEIPT', title: 'Mang đi 44', orderId: 'm44', printedAt: ago(41) }),
     printed('in5', { kind: 'CASH_MOVE', orderId: null, title: LONG_NOTE, day: '2026-12-23' }),
     printed('in6', { kind: 'STOCK', orderId: null, title: 'Chuyển kho', printedAt: ago(90) }),
@@ -4382,7 +3678,7 @@ export const printLog: PrintLogView = {
 const invoice = (id: string, over: Partial<InvoiceView>): InvoiceView => ({
   id,
   orderId: 'q52',
-  orderTitle: 'Bàn 1',
+  orderTitle: 'Mang đi 1',
   orderNumber: 41,
   day: '2026-12-23',
   status: 'WAITING',
@@ -4409,7 +3705,7 @@ const recordedInvoice = invoice('hd4', {
 export const invoices: InvoiceView[] = [
   invoiceWaiting,
   invoice('hd2', {
-    orderTitle: 'Phòng lạnh VIP 2 – cạnh cửa sổ',
+    orderTitle: 'Công ty TNHH Hoàng Gia, tầng 12',
     buyer: { kind: 'PERSON', name: 'Nguyễn Thị Lan' },
     askedBy: null,
     amount: 125_000,
@@ -4452,7 +3748,7 @@ export const noInvoices: InvoiceSummary = {
 export const missingInvoices: MissingInvoice[] = [
   {
     id: 'q52',
-    orderTitle: 'Phòng lạnh VIP 2 – cạnh cửa sổ',
+    orderTitle: 'Công ty TNHH Hoàng Gia, tầng 12',
     orderNumber: 52,
     day: '2026-12-23',
     total: 1_226_000,
@@ -4462,7 +3758,7 @@ export const missingInvoices: MissingInvoice[] = [
 ]
 export const guestInvoice: GuestInvoice = {
   state: 'READY',
-  shop: 'Quán Cơm Tấm Sườn Bì Chả Cô Ba Sài Gòn, Nguyễn Thị Minh Khai',
+  shop: 'Bách hóa Tổng hợp Gia dụng Thực phẩm Cô Ba Sài Gòn, Nguyễn Thị Minh Khai',
   number: 41,
   day: '2026-12-23',
   total: 1_535_000,
@@ -4471,7 +3767,7 @@ export const guestInvoice: GuestInvoice = {
 }
 
 const LONG_FOOT =
-  'Cảm ơn quý khách, hẹn gặp lại.\nMật khẩu wifi: bunbohue2026\nChuyển khoản: 0123 456 789 Ngân hàng Ngoại thương'
+  'Cảm ơn quý khách, hẹn gặp lại.\nMật khẩu wifi: bachhoa2026\nChuyển khoản: 0123 456 789 Ngân hàng Ngoại thương'
 export const configVersions: ConfigVersionPage = {
   versions: [
     {
@@ -4482,7 +3778,6 @@ export const configVersions: ConfigVersionPage = {
       changedAt: '2026-12-23T03:10:00Z',
       changes: [
         { field: 'LATE_CANCEL', from: null, to: '1' },
-        { field: 'QR_ROUND_TOTAL', from: '1000000', to: '2000000' },
         { field: 'SHOW_CHANNELS', from: '0', to: null },
       ],
     },
@@ -4519,7 +3814,7 @@ export const configVersions: ConfigVersionPage = {
       cause: 'EDIT',
       actorName: null,
       changedAt: '2026-12-20T09:00:00Z',
-      changes: [{ field: 'CANCEL', from: null, to: 'Khách về sớm\nĐổ khi bưng' }],
+      changes: [{ field: 'CANCEL', from: null, to: 'Khách đổi ý\nHàng trầy khi lấy' }],
     },
   ],
   next: null,
@@ -4528,8 +3823,7 @@ export const configDifference: ConfigDifference = {
   part: 'LEVELS',
   changes: [
     { field: 'LATE_CANCEL', from: '1', to: null },
-    { field: 'QR_ROUND_TOTAL', from: '2000000', to: '1000000' },
-    { field: 'KITCHEN_UNDO', from: '5', to: '2' },
+    { field: 'RETURN_BY_CASHIER', from: '7', to: '30' },
   ],
   skipped: ['WEB_MAP_CALLS'],
   problem: null,
@@ -4544,11 +3838,11 @@ export const configCopyPreview: ConfigCopyPreview = {
         {
           part: 'LEVELS',
           changes: [
-            { field: 'KITCHEN_UNDO', from: null, to: '5' },
+            { field: 'RETURN_BY_CASHIER', from: null, to: '7' },
             { field: 'WEB_ORDER_WAITS', from: '20', to: '45' },
           ],
         },
-        { part: 'SERVICE_CHARGE', changes: [] },
+        { part: 'CASH_ROUNDING', changes: [] },
         { part: 'DISCOUNT_LIMITS', changes: [] },
         {
           part: 'PRINT_BILL',
@@ -4558,197 +3852,7 @@ export const configCopyPreview: ConfigCopyPreview = {
           ],
         },
         { part: 'WEB_SHOP', changes: [], problem: 'STORE_PLACE_MISSING' },
-        { part: 'TABLES', changes: [], problem: 'TABLES_EXIST' },
       ],
     },
   ],
-}
-
-/** Quán lẩu nướng: món trong hai nhóm đầu đi theo vé. */
-export const buffetPlans: BuffetPlanView[] = [
-  {
-    id: 'v1',
-    name: 'Buffet lẩu nướng 299',
-    minutes: 120,
-    lastOrderMinutes: 15,
-    categoryIds: ['c1', 'c2'],
-    tickets: [
-      { itemId: 'vl', name: 'Người lớn', price: 299_000, version: 0 },
-      {
-        itemId: 'vt',
-        name: 'Trẻ em từ 1 m tới 1 m 3, có người lớn đi kèm',
-        price: 149_000,
-        version: 0,
-      },
-      { itemId: 'vn', name: 'Trẻ dưới 1 m', price: 0, version: 0 },
-    ],
-    active: true,
-    version: 1,
-  },
-  {
-    id: 'v2',
-    name: 'Buffet hải sản cao cấp cuối tuần, gồm tôm hùm và hàu sữa',
-    minutes: null,
-    lastOrderMinutes: 0,
-    categoryIds: ['c1', 'c2', 'c4'],
-    tickets: [{ itemId: 'vh', name: 'Mỗi khách', price: 599_000, version: 0 }],
-    active: true,
-    version: 0,
-  },
-  {
-    id: 'v3',
-    name: 'Buffet trưa văn phòng',
-    minutes: 60,
-    lastOrderMinutes: 10,
-    categoryIds: ['c1'],
-    tickets: [{ itemId: 'vv', name: 'Mỗi khách', price: 159_000, version: 0 }],
-    active: false,
-    version: 2,
-  },
-]
-export const buffetMenu: StoreMenu = {
-  ...menu,
-  buffets: buffetPlans
-    .filter((p) => p.active)
-    .map((p) => ({ ...p, ticketIds: p.tickets.map((t) => t.itemId) })),
-  categories: [
-    ...menu.categories.map((c) => ({ ...c, ticketOnly: c.id === 'c4' })),
-    ...buffetPlans
-      .filter((p) => p.active)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        serving: true,
-        ticketOnly: false,
-        tickets: true,
-        items: p.tickets.map((t) =>
-          item(t.itemId, t.name, t.price, { goods: { unit: 'vé', barcodes: [], service: true } }),
-        ),
-      })),
-  ],
-}
-export const buffetAt = (minutesLeft: number): Buffet => ({
-  planId: 'v1',
-  plan: 'Buffet lẩu nướng 299',
-  tickets: 4,
-  categoryIds: ['c1', 'c2'],
-  startedAt: ago(120 - minutesLeft),
-  soonAt: ago(15 - minutesLeft),
-  lastOrderAt: ago(15 - minutesLeft),
-  endsAt: ago(-minutesLeft),
-  extendedMinutes: 0,
-  now: ago(0),
-})
-export const buffetSession: SessionView = {
-  ...session,
-  id: 'pvet',
-  tableName: 'Bàn 9',
-  orderId: 'dvet',
-  guests: 6,
-  buffet: buffetAt(75),
-}
-export const buffetOrder: OrderView = {
-  ...order,
-  id: 'dvet',
-  label: 'Bàn 9',
-  subtotal: 1_091_000,
-  servicePercent: 0,
-  serviceFee: 0,
-  surcharge: 0,
-  total: 1_091_000,
-  paid: 0,
-  due: 1_091_000,
-  billPrints: 0,
-  bills: [{ id: 'dvet', label: 'Bàn 9', main: true, total: 1_091_000, due: 1_091_000 }],
-  discounts: [],
-  lines: [
-    {
-      ...line,
-      id: 'x1',
-      name: 'Người lớn',
-      unitPrice: 299_000,
-      quantity: 3,
-      amount: 897_000,
-      status: 'SERVED',
-      goods: true,
-      ticket: true,
-    },
-    {
-      ...line,
-      id: 'x2',
-      name: 'Trẻ em từ 1 m tới 1 m 3, có người lớn đi kèm',
-      unitPrice: 149_000,
-      quantity: 1,
-      amount: 149_000,
-      status: 'SERVED',
-      goods: true,
-      ticket: true,
-    },
-    {
-      ...line,
-      id: 'x3',
-      name: 'Bún bò Huế',
-      unitPrice: 0,
-      quantity: 3,
-      amount: 0,
-      status: 'PREPARING',
-      listPrice: 55_000,
-    },
-    {
-      ...line,
-      id: 'x4',
-      name: 'Gỏi cuốn tôm thịt',
-      options: ['Thêm nước chấm'],
-      unitPrice: 5_000,
-      quantity: 1,
-      amount: 5_000,
-      status: 'SERVED',
-      listPrice: 35_000,
-    },
-    {
-      ...line,
-      id: 'x5',
-      name: 'Chả giò',
-      unitPrice: 0,
-      quantity: 2,
-      amount: 0,
-      status: 'SERVED',
-      listPrice: 40_000,
-    },
-    {
-      ...line,
-      id: 'x6',
-      name: 'Bia Hà Nội',
-      unitPrice: 20_000,
-      quantity: 2,
-      amount: 40_000,
-      status: 'SERVED',
-    },
-  ],
-}
-export const buffetFloor: FloorTable[] = [
-  table(
-    'Bàn 9',
-    'Khu nướng',
-    seated(45, 1_091_000, { guests: 6, buffet: buffetAt(75), waiting: 1 }),
-  ),
-  table('Bàn 10', 'Khu nướng', seated(110, 1_196_000, { guests: 4, buffet: buffetAt(10) })),
-  table('Bàn 11', 'Khu nướng', seated(125, 897_000, { guests: 3, buffet: buffetAt(0), ready: 1 })),
-  ...floor.slice(0, 6),
-]
-export const buffetGuestMenu = {
-  ...guestMenu,
-  categories: guestMenu.categories.map((c) => ({
-    ...c,
-    ticketOnly: c.id === 'c4' || c.id === 'c1',
-  })),
-  buffets: buffetMenu.buffets.map((b) => ({
-    id: b.id,
-    name: b.name,
-    minutes: b.minutes ?? null,
-    tickets: (buffetPlans.find((p) => p.id === b.id)?.tickets ?? []).map(({ name, price }) => ({
-      name,
-      price,
-    })),
-  })),
 }

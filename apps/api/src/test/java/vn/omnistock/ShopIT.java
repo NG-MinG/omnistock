@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManagerFactory;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +23,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import vn.omnistock.ordering.BusinessDay;
 
-/** Một quán hai cửa hàng để thử API như người dùng thật. */
+/** Một cửa hàng hai cửa hàng để thử API như người dùng thật. */
 public abstract class ShopIT extends PostgresIT {
   public record Shop(UUID id, UUID owner, UUID store1, UUID store2) {}
 
@@ -78,28 +80,66 @@ public abstract class ShopIT extends PostgresIT {
     return user;
   }
 
-  /** Tạo món trực tiếp, chung một nhóm món. */
+  /** Hàng bán theo phần, chung một nhóm. Có nhóm tùy chọn thì là combo, vì chỉ combo mang được. */
   protected UUID addItem(String name, long price, UUID... optionGroups) throws Exception {
     var category = UUID.nameUUIDFromBytes(shop.id().toString().getBytes(StandardCharsets.UTF_8));
     status(
         put("/api/v1/menu/categories/" + category),
         shop.owner(),
-        "{\"name\": \"Món\", \"position\": 0, \"active\": true, \"version\": 0}");
+        "{\"name\": \"Hàng\", \"position\": 0, \"active\": true, \"version\": 0}");
     var id = UUID.randomUUID();
     var groups =
         List.of(optionGroups).stream()
             .map(g -> "\"" + g + "\"")
             .collect(Collectors.joining(",", "[", "]"));
+    var kind =
+        optionGroups.length == 0
+            ? "\"goods\": {\"unit\": \"phần\", \"barcodes\": []}"
+            : "\"parts\": [{\"itemId\": \"%s\", \"quantity\": 2}]"
+                .formatted(addItem("Phần trong " + name, price));
     assertThat(
             status(
                 put("/api/v1/menu/items/" + id),
                 shop.owner(),
                 """
                 {"categoryId": "%s", "name": "%s", "price": %d, "position": 0, "active": true,
-                 "optionGroupIds": %s}\
+                 "optionGroupIds": %s, %s}\
                 """
-                    .formatted(category, name, price, groups)))
+                    .formatted(category, name, price, groups, kind)))
         .isEqualTo(201);
+    return id;
+  }
+
+  /** Đơn mang đi còn trống, để từng bài tự thêm hàng. */
+  protected UUID openOrder(UUID person) {
+    return openOrder(person, shop.store1());
+  }
+
+  protected UUID openOrder(UUID person, UUID store) {
+    var id = UUID.randomUUID();
+    inTenant(
+        shop.id(),
+        () ->
+            jdbc.sql(
+                    """
+                    with next as (
+                      insert into order_number (tenant_id, store_id, business_date, last)
+                      values (:tenant, :store, :day, 1)
+                      on conflict (tenant_id, store_id, business_date)
+                        do update set last = order_number.last + 1
+                      returning last)
+                    insert into sales_order (tenant_id, id, store_id, label, status, business_date,
+                      paid, refunded, opened_by, opened_at, bill_prints, version, kind, channel,
+                      number)
+                    select :tenant, :id, :store, 'Mang đi ' || last, 'OPEN', :day, 0, 0, :person,
+                      now(), 0, 0, 'TAKEAWAY', 'DIRECT', last from next\
+                    """)
+                .param("tenant", shop.id())
+                .param("store", store)
+                .param("day", BusinessDay.of(Instant.now()))
+                .param("id", id)
+                .param("person", person)
+                .update());
     return id;
   }
 
@@ -239,7 +279,7 @@ public abstract class ShopIT extends PostgresIT {
     }
   }
 
-  /** Chủ quán đổi một mức của cả quán (docs/specs/TEN-9-cau-hinh). */
+  /** Chủ cửa hàng đổi một mức của cả cửa hàng (docs/specs/TEN-9-cau-hinh). */
   protected void setting(String name, long value) throws Exception {
     ok(
         put("/api/v1/settings"),

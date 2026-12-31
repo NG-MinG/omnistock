@@ -1,20 +1,18 @@
 # 12. Bán lẻ: hàng hóa, mã vạch, bán ở quầy
 
-Dành cho quán có bán thứ đưa ngay cho khách: nước lon, bánh gói, áo, bia thùng.
-
-> Chỉ bán lẻ thì chọn đúng ngành của mình, ví dụ **Tạp hóa** hay **Thời trang** ([bài 1, mục 6](1-mo-quan-nhan-su.md#6-chọn-ngành)): mục **Thực đơn** thành **Hàng hóa**, nút **Thêm hàng** tạo ngay hàng có sẵn. Ảnh dưới đây chụp ở quán bán cả đồ ăn.
+Dành cho người tạo hàng và người đứng quầy.
 
 ## Quy trình
 
 | Bước | Ai làm |
 |---|---|
-| Tạo hàng, gắn mã vạch, in tem | Chủ quán; quản lý phụ trách mọi cửa hàng |
-| Nhập hàng vào kho | Thủ kho, quản lý, chủ quán |
-| Bán ở quầy | Thu ngân, quản lý, chủ quán |
+| Tạo hàng, gắn mã vạch, in tem | Chủ cửa hàng; quản lý phụ trách mọi chi nhánh |
+| Nhập hàng vào kho | Thủ kho, quản lý, chủ cửa hàng |
+| Bán ở quầy | Thu ngân, quản lý, chủ cửa hàng |
 | Đếm hàng | Như [kiểm kê kho](7-kho.md) |
 
 **Quy tắc**
-- Hàng hóa không qua bếp. Tạo xong là kho tự theo dõi, bán một trừ một.
+- Tạo hàng xong là kho tự theo dõi, bán một trừ một.
 - Mỗi mã vạch chỉ gắn cho một loại hàng. Hàng ngừng bán vẫn giữ mã.
 - Thu đủ tiền mới giao được hàng.
 - Kho báo hết vẫn bán được ở quầy, vì hàng đang trên tay khách. Kho sẽ âm: nhập bù phiếu còn thiếu hoặc kiểm kê lại.
@@ -22,22 +20,21 @@ Dành cho quán có bán thứ đưa ngay cho khách: nước lon, bánh gói, �
 Máy quét loại cắm USB hoặc Bluetooth, gõ như bàn phím và tự bấm Enter sau mỗi mã, là dùng được. Chưa quét được bằng máy ảnh điện thoại.
 
 ## 1. Thêm hàng hóa
-Vào **Thực đơn**, bấm **…**, chọn **Thêm hàng hóa**.
+Vào **Hàng hóa**, bấm **Thêm hàng**.
 
 ![Thêm hàng hóa](anh/12-1-hang-hoa.png)
 
-1. **Bán nguyên món** đã bật sẵn. Món đang có, như lon bia, thì mở món đó và bật lên.
-2. Quét mã trên bao bì. Hàng có nhiều mã thì quét lần lượt.
-3. Đơn vị: chai, lon, hộp. Lưu rồi thì **không đổi được**.
-4. Bán cả thùng: tạo hàng lẻ trước, rồi tạo thùng và chọn hàng lẻ ở đây. Ghi số lượng trong thùng ngay bên dưới. Bán một thùng, kho trừ 24 chai.
-5. Bấm **Lưu hàng**.
+1. Quét mã trên bao bì. Hàng có nhiều mã thì quét lần lượt.
+2. Đơn vị: chai, lon, hộp. Lưu rồi thì **không đổi được**.
+3. Bán cả thùng: tạo hàng lẻ trước, rồi tạo thùng và chọn hàng lẻ ở đây. Ghi số lượng trong thùng ngay bên dưới. Bán một thùng, kho trừ 24 chai.
+4. Bấm **Lưu hàng**.
 
 ### Bán cả hộp, cả vỉ, cả viên
 Tạo **viên** trước. Rồi tạo **vỉ** là thùng của viên, 10 viên; tạo **hộp** cũng là thùng của **viên**, 100 viên. Cả hộp lẫn vỉ đều chọn viên, không chọn hộp là thùng của vỉ.
 
 Lúc nhập, kiểm kê, đặt hàng thì chọn **hộp** hay **vỉ** ngay cạnh ô số lượng, máy tự đổi ra viên. Màn **Kho** ghi cả hai cách: 234 viên và 2 hộp 3 vỉ 4 viên.
 
-### Dịch vụ: cắt tóc, sửa máy, công lắp đặt
+### Dịch vụ: sửa máy, công lắp đặt, gói quà
 Bấm **…**, chọn **Thêm dịch vụ**; ở phiếu hàng hóa thì bật **Là dịch vụ**. Bán chung đơn với hàng, nhưng không có tồn và không bao giờ báo hết. Khách trả lại thì chỉ hoàn tiền. Lưu rồi thì không đổi qua lại giữa hàng và dịch vụ được.
 
 ### Giá sỉ: mua nhiều thì rẻ hơn
@@ -50,7 +47,7 @@ Bấm **…**, chọn **Thêm dịch vụ**; ở phiếu hàng hóa thì bật *
 
 Mua 12 chai thì cả 12 chai tính 9.000 ₫, không chỉ chai thứ 12. Hàng nhiều cỡ, màu thì cộng chung: 3 áo đỏ và 3 áo xanh là 6 áo. Giỏ hàng ghi "giá sỉ" cạnh giá.
 
-Giá sỉ áp cho đơn nhân viên lập ở quầy, tại bàn, mang đi, Zalo, Facebook. Đơn sàn và đơn khách tự đặt vẫn theo giá thường.
+Giá sỉ áp cho đơn nhân viên lập ở quầy, mang đi, Zalo, Facebook. Đơn sàn và đơn khách tự đặt vẫn theo giá thường.
 
 ### Bán theo cân, theo mét, theo lít
 
@@ -58,11 +55,11 @@ Giá sỉ áp cho đơn nhân viên lập ở quầy, tại bàn, mang đi, Zalo
 
 1. Giá của **một kg** (một mét, một lít).
 2. Chọn **Kg**, **Mét** hoặc **Lít**. Hàng lưu rồi thì không đổi được.
-3. Cân của cửa hàng in được tem mã vạch: ghi **7 số đầu** của tem vào đây. Không có tem thì để trống.
+3. Cân của chi nhánh in được tem mã vạch: ghi **7 số đầu** của tem vào đây. Không có tem thì để trống.
 
-Kho tự tính theo gam, milimét, mililít. Hàng cân không có giá sỉ, thùng, serial, và không nằm trong combo. Món phải nấu như cua, tôm cũng chọn **Kg** được, ở phần **Cách bán** của món.
+Kho tự tính theo gam, milimét, mililít. Hàng cân không có giá sỉ, thùng, serial, và không nằm trong combo.
 
-Khách tự gọi qua QR và web **không thấy** hàng cân, vì chưa cân thì chưa biết tiền.
+Khách tự đặt trên web **không thấy** hàng cân, vì chưa cân thì chưa biết tiền.
 
 ### Bảo hành: máy có số serial, IMEI
 
@@ -71,7 +68,7 @@ Khách tự gọi qua QR và web **không thấy** hàng cân, vì chưa cân th
 1. Bật **Ghi số serial**.
 2. Số tháng bảo hành. Ghi 0 nếu chỉ cần số máy, không bảo hành.
 
-Quán chọn ngành ăn uống không thấy phần này. Đổi số tháng chỉ áp cho máy bán từ lúc đó; máy đã bán giữ hạn cũ. Cách ghi số máy: xem mục 4.
+Đổi số tháng chỉ áp cho máy bán từ lúc đó; máy đã bán giữ hạn cũ. Cách ghi số máy: xem mục 4.
 
 ## 2. Thêm hàng nhiều cỡ, màu
 Bấm **…**, chọn **Thêm hàng nhiều cỡ, màu**.
@@ -91,7 +88,7 @@ Mỗi màu ghép với mỗi cỡ thành một loại. Kéo xuống để xem t�
 3. Không có loại này thì tắt đi.
 4. Bấm **Lưu hàng**.
 
-Mã tự tạo bắt đầu bằng số 2, chỉ dùng trong quán.
+Mã tự tạo bắt đầu bằng số 2, chỉ dùng trong cửa hàng.
 
 ## 3. In tem
 Bấm **…**, chọn **In tem mã vạch**.
@@ -126,7 +123,6 @@ Trên điện thoại, bấm **Tính tiền** để mở phần này.
 
 **Chưa thu xong mà phải bán cho khách khác:** đơn đó nằm ở **Đơn hàng**, vào đó thu tiếp.
 
-Phở, cà phê và món phải làm thì bán ở **Bàn** hoặc **Mang đi**. Hai màn này cũng bán được hàng hóa.
 
 ### Cân hàng rồi bán
 
@@ -155,7 +151,7 @@ Thu tiền xong, bấm **Ghi số serial**. Để sau cũng được: mở đơn
 2. Hạn bảo hành tính từ ngày bán.
 3. Ghi nhầm thì bấm ✕. Thu ngân tự bỏ được số mình vừa ghi trong 15 phút; sau đó cần quản lý.
 
-**Khách mang máy tới bảo hành:** vào **Đơn hàng**, mở **Tìm theo hàng** (quán ăn: **Tìm theo món**), quét serial. Đơn cũ mấy năm vẫn ra.
+**Khách mang máy tới bảo hành:** vào **Đơn hàng**, mở **Tìm theo hàng**, quét serial. Đơn cũ mấy năm vẫn ra.
 
 **Báo "Serial này đã ghi ở…":** máy đó đã bán ở đơn khác. Khách đang trả máy thì chờ quản lý duyệt phiếu trả, số tự thả ra. Ghi nhầm ở đơn kia thì mở đơn đó, bỏ số.
 

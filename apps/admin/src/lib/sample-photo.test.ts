@@ -5,15 +5,19 @@ import { samplePhoto } from './sample-photo'
 const kind = (name: string) => samplePhoto(name)?.small.match(/([a-z]+)-nho/)?.[1]
 
 it('chọn ảnh theo từ đứng trước, cụm dài thắng', () => {
-  expect(kind('Bún bò Huế')).toBe('bun')
-  expect(kind('Bún chả Hà Nội')).toBe('buncha')
-  expect(kind('Trà sữa trân châu')).toBe('trasua')
-  expect(kind('Trà đá')).toBe('tra')
+  expect(kind('Bánh quy bơ')).toBe('banhquy')
+  expect(kind('Nước suối chai 500 ml')).toBe('nuocloc')
   expect(kind('Bắp bò Mỹ')).toBe('thitbo')
 })
 
 it('không có ảnh đúng thì không ghép tạm', () => {
-  for (const name of ['Cá kho', 'Bia Hà Nội', 'Cơm', 'Combo trưa', 'Áo thun in logo Bún bò'])
+  for (const name of [
+    'Cá khô',
+    'Bia lon',
+    'Trà chanh hòa tan',
+    'Combo quà Tết',
+    'Áo thun in hình cà rốt',
+  ])
     expect(samplePhoto(name)).toBeNull()
 })
 

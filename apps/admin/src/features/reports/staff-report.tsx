@@ -1,21 +1,16 @@
 import { useState } from 'react'
-import type { PriceGroupRow, SalesReport, StaffRow, StoreView } from '@/api/generated/api'
+import type { PriceGroupRow, SalesReport, StaffRow } from '@/api/generated/api'
 import { type Column, DataTable } from '@/components/data-table'
 import { ListToolbar, NothingFound } from '@/components/list-toolbar'
 import { PersonIcon } from '@/components/person'
 import { Section } from '@/components/section'
 import { formatDigits, formatVnd, searchKey } from '@/lib/format'
-import { sayFor } from '@/lib/wording'
-import type { Period } from './period'
-import { ServiceWork } from './service-work'
 import { ShareBar } from './share-bar'
 
 type Row = StaffRow & { id: string }
 const each = (r: Row) => Math.round(r.sales / r.orders)
 
-type Props = { store: StoreView; period: Period; report: SalesReport }
-
-export function StaffReport({ store, period, report }: Props) {
+export function StaffReport({ report }: { report: SalesReport }) {
   const [find, setFind] = useState('')
   const rows = report.staff.map((s) => ({ ...s, id: s.userId }))
   const shown = rows.filter((r) => searchKey(r.name).includes(searchKey(find)))
@@ -85,13 +80,9 @@ export function StaffReport({ store, period, report }: Props) {
           )}
         />
       )}
-      <ServiceWork store={store} period={period} rows={report.workers} />
       <GroupSavings rows={report.priceGroups} />
       <p className="py-3 text-muted-foreground">
-        {sayFor(
-          'Tính cho người mở đơn, kể cả khi người khác phục vụ hay thu tiền.',
-          'Tính cho người mở đơn, kể cả khi người khác thu tiền.',
-        )}
+        Tính cho người mở đơn, kể cả khi người khác thu tiền.
       </p>
     </>
   )

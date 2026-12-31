@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { totp } from '../../../infra/local/otp'
 import { call, expect, expectAccessible, newPerson, newTaxCode, PASSWORD, test } from './support'
 
-const REALM = 'http://localhost:8081/realms/omnistock'
+const REALM = 'http://localhost:8181/realms/omnistock'
 async function inviteOwner(email: string) {
   const id = randomUUID()
   const { code } = await call<{ code: string }>('van.hanh', 'PUT', `/platform/tenants/${id}`, id, {
@@ -131,12 +131,12 @@ async function resetLink(email: string) {
   let link: string | undefined
   await expect(async () => {
     const found = await fetch(
-      `http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+      `http://localhost:8125/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
     )
     const { messages } = (await found.json()) as { messages: { ID: string }[] }
-    const mail = await fetch(`http://localhost:8025/api/v1/message/${messages[0]?.ID}`)
+    const mail = await fetch(`http://localhost:8125/api/v1/message/${messages[0]?.ID}`)
     const { Text } = (await mail.json()) as { Text: string }
-    link = /http:\/\/localhost:8081\S+/.exec(Text)?.[0]
+    link = /http:\/\/localhost:8181\S+/.exec(Text)?.[0]
     expect(link).toBeTruthy()
   }).toPass({ timeout: 5_000 })
   return link ?? ''

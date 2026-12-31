@@ -1,4 +1,4 @@
-// Phần 20: logo và thông tin quán (TEN-6).
+// Phần 20: logo và thông tin cửa hàng (TEN-6).
 import { readFileSync } from 'node:fs'
 import {
   call,
@@ -6,6 +6,7 @@ import {
   finish,
   id,
   must,
+  OPEN_WEB,
   outcome,
   type Person,
   readyToSell,
@@ -18,7 +19,10 @@ const jpeg = readFileSync(new URL('../../../apps/admin/preview/anh-mon.jpg', imp
 const ADDRESS = '12 Nguyễn Trãi, Quận 1'
 const PHONE = '(028) 3822 1234'
 
-const [shop, other] = await Promise.all([readyToSell('Quán Logo'), readyToSell('Quán Logo Khác')])
+const [shop, other] = await Promise.all([
+  readyToSell('Cửa hàng Logo'),
+  readyToSell('Cửa hàng Logo Khác'),
+])
 const { hire, owner, tenant, at, store } = shop
 const second = id()
 await must(call(owner, tenant, 'PUT', `/stores/${second}`, { name: 'Chi nhánh 2' }))
@@ -52,16 +56,13 @@ const readStore = async () => must(call(owner, tenant, 'GET', at))
 const audited = (action: string) =>
   sql(`select count(*) from audit_log where tenant_id='${tenant}' and action='${action}'`)
 
-const tables = (await must(call(owner, tenant, 'GET', `${at}/tables`))) as { id: string }[]
-const { code } = await must(
-  call(owner, tenant, 'PUT', `${at}/tables/${tables[0]?.id}/qr-code`, { replaces: null }),
-)
+const { code } = await must(call(owner, tenant, 'PUT', `${at}/web-shop`, OPEN_WEB))
 const guest = async () =>
   (
     await send(
-      { 'X-Table-Code': code, 'X-Guest-Key': id().replaceAll('-', '').padEnd(43, 'A') },
+      { 'X-Shop-Code': code, 'X-Guest-Key': id().replaceAll('-', '').padEnd(43, 'A') },
       'GET',
-      '/public/table',
+      '/public/shop',
     )
   ).body
 const seen = async () => {
@@ -69,13 +70,13 @@ const seen = async () => {
   return [logoId ?? null, address ?? null, phone ?? null]
 }
 
-check('Quán mới: khách chưa thấy logo, địa chỉ, số nào', [null, null, null], await seen())
+check('Cửa hàng mới: khách chưa thấy logo, địa chỉ, số nào', [null, null, null], await seen())
 
 const [logo, foreign] = await Promise.all([
   upload(owner, tenant),
   upload(other.owner, other.tenant),
 ])
-check('Chủ quán đặt logo', 204, (await setLogo(owner, logo)).status)
+check('Chủ cửa hàng đặt logo', 204, (await setLogo(owner, logo)).status)
 check('Gửi lại lần nữa', 204, (await setLogo(owner, logo)).status)
 check('Nhật ký chỉ có một dòng', '1', audited('LOGO_CHANGED'))
 check('Thu ngân thấy logo', logo, await logoSeenBy(cashier))
@@ -84,11 +85,11 @@ check(
   200,
   (await fetch(`${API}/public/photos/${tenant}/${logo}/small`)).status,
 )
-check('Dùng ảnh của quán khác', '409 DATA_CONFLICT', outcome(await setLogo(owner, foreign)))
+check('Dùng ảnh của cửa hàng khác', '409 DATA_CONFLICT', outcome(await setLogo(owner, foreign)))
 check('Dùng mã ảnh không có thật', '409 DATA_CONFLICT', outcome(await setLogo(owner, id())))
 check('Quản lý mọi cửa hàng đổi logo', 403, (await setLogo(manager, null)).status)
 check('Thu ngân đổi logo', 403, (await setLogo(cashier, null)).status)
-check('Người của quán khác bỏ logo quán này', 403, (await setLogo(outsider, null)).status)
+check('Người của cửa hàng khác bỏ logo cửa hàng này', 403, (await setLogo(outsider, null)).status)
 check('Logo vẫn còn nguyên', logo, await logoSeenBy(cashier))
 
 check(

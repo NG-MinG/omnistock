@@ -41,7 +41,7 @@ class ReturnController {
       @NotNull @Min(1) @Max(MAX_QUANTITY) Integer quantity,
       @NotNull ReturnCondition condition) {}
 
-  /** Hàng bán nguyên món nên không có tùy chọn hay ghi chú cho bếp. */
+  /** Hàng đổi không có tùy chọn hay ghi chú. */
   record ExchangeItem(
       @NotNull UUID itemId,
       @NotNull @Min(1) @Max(MAX_QUANTITY) Integer quantity,
@@ -68,7 +68,7 @@ class ReturnController {
       return reason != ReturnReason.OTHER || (note != null && !note.isBlank());
     }
 
-    @AssertTrue(message = "mỗi món, mỗi tình trạng chỉ ghi một lần")
+    @AssertTrue(message = "mỗi mặt hàng, mỗi tình trạng chỉ ghi một lần")
     boolean isLinesDistinct() {
       return lines == null
           || lines.stream()
@@ -86,8 +86,7 @@ class ReturnController {
           note == null || note.isBlank() ? null : note.strip(),
           amount,
           exchange.stream()
-              .map(
-                  e -> new RoundLine(e.itemId(), List.of(), e.quantity(), e.measured(), null, null))
+              .map(e -> new RoundLine(e.itemId(), List.of(), e.quantity(), e.measured(), null))
               .toList(),
           serialIds == null ? List.of() : serialIds);
     }

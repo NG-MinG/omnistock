@@ -102,14 +102,14 @@ describe('chỗ sai nói đúng tên dòng', () => {
 })
 
 test('hộp hỏi lại nêu mức cao nhất, tính cả đợt nhân chưa hết', () => {
-  expect(highestText(with_({}), TODAY)).toBe('Cao nhất 3% tiền món, không có trần.')
+  expect(highestText(with_({}), TODAY)).toBe('Cao nhất 3% tiền hàng, không có trần.')
   expect(highestText(with_({ maxPoints: 50_000 }), '2027-02-01')).toBe(
-    'Cao nhất 1,5% tiền món, nhiều nhất 50.000 điểm mỗi bill.',
+    'Cao nhất 1,5% tiền hàng, nhiều nhất 50.000 điểm mỗi bill.',
   )
   expect(highestText(with_({ enabled: false }), TODAY)).toContain('không tích thêm')
 })
 
-test('lý do của từng món', () => {
+test('lý do của từng mặt hàng', () => {
   const line = { itemId: 'm', name: 'Phở', paid: 1000, permille: 30, points: 60 } as const
   expect(reasonText({ ...line, basis: 'TIER', tenths: 20, boostName: 'Tết' }, 'Bạc')).toBe(
     'Hạng Bạc 3%, Tết ×2',

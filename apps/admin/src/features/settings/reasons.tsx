@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { putReasons, type ShopReasonsUsedFor, useListReasons } from '@/api/generated/api'
 import { ActionDialog } from '@/components/action-dialog'
 import { type Tag, TagsInput } from '@/components/tags-input'
-import { say, sayFor } from '@/lib/wording'
 import { Opener } from './setting-row'
 
 const MOST = 6
@@ -11,11 +10,9 @@ const LONGEST = 40
 type Use = { label: string; hint?: string; ideas: string[] }
 const USES: Record<ShopReasonsUsedFor, Use> = {
   CANCEL: {
-    get label() {
-      return say('Hủy món')
-    },
+    label: 'Hủy hàng',
     get ideas() {
-      return [sayFor('Khách về sớm', 'Khách để lại'), sayFor('Đổ khi bưng', 'Quét nhầm mã')]
+      return ['Khách để lại', 'Quét nhầm mã']
     },
   },
   DISCOUNT: { label: 'Giảm giá', ideas: ['Sinh nhật', 'Khách đoàn', 'Đối tác'] },
@@ -23,14 +20,14 @@ const USES: Record<ShopReasonsUsedFor, Use> = {
   STOCK_ISSUE: {
     label: 'Xuất kho',
     hint: 'Luôn tính là hao hụt.',
-    ideas: ['Nấu thử', 'Mời khách'],
+    ideas: ['Hàng trưng bày', 'Làm quà tặng'],
   },
   SPENDING: { label: 'Chi tiền từ két', ideas: ['Mua đá', 'Tiền giữ xe', 'Đổi bình gas'] },
 }
 
 export const reasonLabels = () => Object.values(USES).map((u) => u.label)
 
-/** Lý do quán tự thêm, dùng chung mọi cửa hàng. Quy tắc: docs/specs/TEN-10. */
+/** Lý do cửa hàng tự thêm, dùng chung mọi cửa hàng. Quy tắc: docs/specs/TEN-10. */
 export function Reasons({ mayEdit }: { mayEdit: boolean }) {
   const reasons = useListReasons()
   const [editing, setEditing] = useState<ShopReasonsUsedFor>()

@@ -17,7 +17,7 @@ test('chủ lập báo giá, thu ngân giao hai chuyến theo giá đã hứa, k
   browser,
 }) => {
   const shop = await openForSale('Vật Liệu Báo Giá')
-  await shop.api('PUT', '/trade', { trade: 'RETAIL', line: 'MATERIALS' })
+  await shop.api('PUT', '/trade', { line: 'MATERIALS' })
   const sample = await shop.addItem('Hàng mồi', 1000)
   const goods = { unit: 'bao', barcodes: [] }
   const cement = { ...sample.body, name: 'Xi măng', price: 90_000, goods }
@@ -138,10 +138,8 @@ test('chủ lập báo giá, thu ngân giao hai chuyến theo giá đã hứa, k
 
 test('kết thúc báo giá thì không giao tiếp được', async ({ page }) => {
   const shop = await openForSale('Vật Liệu Kết Thúc')
-  await shop.api('PUT', '/trade', { trade: 'RETAIL', line: 'MATERIALS' })
+  await shop.api('PUT', '/trade', { line: 'MATERIALS' })
   const sample = await shop.addItem('Gạch ống', 1500)
-  const goods = { unit: 'viên', barcodes: [] }
-  await shop.api('PUT', `/menu/items/${sample.id}`, { ...sample.body, goods, version: 0 })
   const quote = randomUUID()
   const until = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10)
   await shop.api('PUT', `${shop.at}/quotes/${quote}`, {
@@ -162,10 +160,8 @@ test('kết thúc báo giá thì không giao tiếp được', async ({ page }) 
 
 test('phiếu khách chia số nợ theo từng công trình', async ({ page }) => {
   const shop = await openForSale('Vật Liệu Hai Công Trình')
-  await shop.api('PUT', '/trade', { trade: 'RETAIL', line: 'MATERIALS' })
+  await shop.api('PUT', '/trade', { line: 'MATERIALS' })
   const sample = await shop.addItem('Xi măng', 100_000)
-  const goods = { unit: 'bao', barcodes: [] }
-  await shop.api('PUT', `/menu/items/${sample.id}`, { ...sample.body, goods, version: 0 })
   await shop.api('PUT', `${shop.at}/shifts/${randomUUID()}`, {
     drawerId: shop.drawer,
     openingCash: 0,

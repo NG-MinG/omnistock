@@ -50,7 +50,7 @@ const fromDocs: Loader = {
       const read = (name: string) => readFile(new URL(`${name}.md`, folder), 'utf8')
       const readme = await read('README')
       const texts = [
-        ['one-day', 'Một ngày ở quán', section(readme, 'Một ngày ở quán')],
+        ['one-day', 'Một ngày ở cửa hàng', section(readme, 'Một ngày ở cửa hàng')],
         ['not-yet', 'Chưa làm được', section(readme, 'Chưa làm được')],
       ]
       for (const { file, slug } of guides) {

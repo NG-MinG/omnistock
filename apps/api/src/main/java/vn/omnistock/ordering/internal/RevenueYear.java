@@ -5,7 +5,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Doanh thu một năm của cả quán.
+ * Doanh thu một năm của cả cửa hàng.
  *
  * @param version trống khi năm này chưa đặt gì; {@code mark} khi đó lấy theo năm trước
  * @param counted số đem so với mức: {@code sales} cộng {@code soldBefore}

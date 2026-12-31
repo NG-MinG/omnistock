@@ -167,8 +167,8 @@ class FullProfileIT extends ShopIT {
   @Test
   void managersKeepTheProfileOfTheirOwnPeople() throws Exception {
     var manager = member("MANAGER", shop.store1());
-    var waiter = member("WAITER", shop.store1());
-    var elsewhere = member("WAITER", shop.store2());
+    var waiter = member("SELLER", shop.store1());
+    var elsewhere = member("SELLER", shop.store2());
     var body = "{\"phone\": \"0903 333 444\", \"startedOn\": \"2026-01-05\", \"note\": \"Ca tối\"}";
     ok(put("/api/v1/members/" + waiter + "/profile"), manager, body);
     ok(put("/api/v1/members/" + waiter + "/profile"), manager, body);
@@ -231,7 +231,7 @@ class FullProfileIT extends ShopIT {
 
   @Test
   void theTrainingShopStartsWithoutPrivateDetails() throws Exception {
-    var waiter = member("WAITER", shop.store1());
+    var waiter = member("SELLER", shop.store1());
     ok(
         put("/api/v1/members/" + waiter + "/profile"),
         shop.owner(),

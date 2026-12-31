@@ -19,8 +19,8 @@ import vn.omnistock.ordering.OrderBenefits.VoucherTerms;
 import vn.omnistock.tenancy.VersionedEntity;
 
 /**
- * Một khoản giảm toàn đơn (phần trăm hoặc số tiền) hoặc một món tặng ({@code lineId}). Database chỉ
- * cho sửa trạng thái và bill, nên phải {@code @DynamicUpdate}.
+ * Một khoản giảm toàn đơn (phần trăm hoặc số tiền) hoặc một mặt hàng tặng ({@code lineId}).
+ * Database chỉ cho sửa trạng thái và bill, nên phải {@code @DynamicUpdate}.
  */
 @Entity
 @DynamicUpdate
@@ -34,13 +34,14 @@ class OrderDiscount extends VersionedEntity {
   }
 
   /**
-   * Giảm bao nhiêu hoặc tặng món nào: đúng một trong {@code lineId}, {@code percent}, {@code
+   * Giảm bao nhiêu hoặc tặng mặt hàng nào: đúng một trong {@code lineId}, {@code percent}, {@code
    * amount} có giá trị.
    *
    * @param minSubtotal bill dưới mức này thì không giảm
    * @param maxAmount nhiều nhất bao nhiêu khi giảm theo phần trăm
-   * @param itemIds chỉ giảm trên các món này; trống là cả bill
-   * @param billPercent điểm trả nhiều nhất bấy nhiêu phần trăm tiền món; trống là không giới hạn
+   * @param itemIds chỉ giảm trên các mặt hàng này; trống là cả bill
+   * @param billPercent điểm trả nhiều nhất bấy nhiêu phần trăm tiền mặt hàng; trống là không giới
+   *     hạn
    */
   record Terms(
       DiscountKind kind,
@@ -140,8 +141,8 @@ class OrderDiscount extends VersionedEntity {
   }
 
   /**
-   * Không so danh sách món và giới hạn phần trăm: chúng chụp lúc áp, đổi giữa hai lần gửi vẫn là
-   * một khoản.
+   * Không so danh sách mặt hàng và giới hạn phần trăm: chúng chụp lúc áp, đổi giữa hai lần gửi vẫn
+   * là một khoản.
    */
   boolean sameAs(UUID otherOrder, Terms terms, Why why) {
     return orderId.equals(otherOrder)
@@ -163,7 +164,7 @@ class OrderDiscount extends VersionedEntity {
     return status == DiscountStatus.PENDING;
   }
 
-  /** Voucher hoặc điểm: chủ quán đã đặt luật trước, không xét hạn mức của người bấm. */
+  /** Voucher hoặc điểm: chủ cửa hàng đã đặt luật trước, không xét hạn mức của người bấm. */
   boolean benefit() {
     return kind != DiscountKind.MANUAL;
   }
@@ -179,8 +180,8 @@ class OrderDiscount extends VersionedEntity {
   /**
    * Số tiền giảm toàn đơn: làm tròn nửa lên về đồng, không quá {@code base}.
    *
-   * @param dishes tiền món của cả bill, để xét đơn tối thiểu
-   * @param base tiền của những món được giảm
+   * @param dishes tiền mặt hàng của cả bill, để xét đơn tối thiểu
+   * @param base tiền của những mặt hàng được giảm
    */
   long off(long dishes, long base) {
     if (dishes < minSubtotal) {
@@ -194,7 +195,7 @@ class OrderDiscount extends VersionedEntity {
     return amount == null ? 0 : Math.min(amount, most);
   }
 
-  /** Món tặng sang bill khác thì khoản tặng đi theo. */
+  /** Mặt hàng tặng sang bill khác thì khoản tặng đi theo. */
   void moveTo(SalesOrder other) {
     orderId = other.id();
   }

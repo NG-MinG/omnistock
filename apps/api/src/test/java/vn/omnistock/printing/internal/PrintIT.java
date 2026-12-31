@@ -23,22 +23,19 @@ import vn.omnistock.ordering.BusinessDay;
 class PrintIT extends ShopIT {
   private UUID cashier = UUID.randomUUID();
   private UUID manager = UUID.randomUUID();
-  private UUID waiter = UUID.randomUUID();
-  private UUID kitchen = UUID.randomUUID();
+  private UUID seller = UUID.randomUUID();
   private UUID keeper = UUID.randomUUID();
   private UUID pho = UUID.randomUUID();
   private UUID can = UUID.randomUUID();
-  private UUID table = UUID.randomUUID();
   private UUID shift = UUID.randomUUID();
   private UUID order = UUID.randomUUID();
   private UUID round = UUID.randomUUID();
 
   @BeforeEach
-  void aTableHasOrdered() throws Exception {
+  void anOrderIsOpen() throws Exception {
     cashier = member("CASHIER", shop.store1());
     manager = member("MANAGER", shop.store1());
-    waiter = member("WAITER", shop.store1());
-    kitchen = member("KITCHEN", shop.store1());
+    seller = member("SELLER", shop.store1());
     keeper = member("WAREHOUSE", shop.store1(), shop.store2());
     pho = addItem("Phở", 50_000);
     can = UUID.randomUUID();
@@ -58,17 +55,8 @@ class PrintIT extends ShopIT {
         put(inStore("/shifts/" + shift)),
         cashier,
         "{\"drawerId\": \"%s\", \"openingCash\": 500000}".formatted(drawer));
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    var seated =
-        ok(
-            put(inStore("/sessions/" + UUID.randomUUID())),
-            waiter,
-            "{\"tableId\": \"%s\"}".formatted(table));
-    order = UUID.fromString(JsonPath.read(seated, "$.orderId"));
-    ok(put(inStore("/orders/" + order + "/rounds/" + round)), waiter, lines(pho, 2));
+    order = openOrder(seller);
+    ok(put(inStore("/orders/" + order + "/rounds/" + round)), seller, lines(pho, 2));
   }
 
   @Test
@@ -96,7 +84,6 @@ class PrintIT extends ShopIT {
         Map.of(
             "BILL", "BILL",
             "RECEIPT", "BILL",
-            "KITCHEN", "ORDER,COOK",
             "DELIVERY", "ORDER,WEB_ORDER",
             "RETURN", "RETURN",
             "CASH_MOVE", "CASH_MOVE",
@@ -114,12 +101,9 @@ class PrintIT extends ShopIT {
       check.assertThat(status(put(newPrint()), driver, body)).as(kind + " tài xế").isEqualTo(403);
     }
     var bill = printing("BILL", documents.get("BILL"));
-    check.assertThat(status(put(newPrint()), kitchen, bill)).isEqualTo(403);
-    var ticket = printing("KITCHEN", round);
-    check.assertThat(status(put(newPrint()), kitchen, ticket)).isEqualTo(200);
-    check.assertThat(status(put(newPrint()), keeper, ticket)).isEqualTo(403);
+    check.assertThat(status(put(newPrint()), keeper, bill)).isEqualTo(403);
     var quote = printing("QUOTE", documents.get("QUOTE"));
-    check.assertThat(status(put(newPrint()), waiter, quote)).isEqualTo(403);
+    check.assertThat(status(put(newPrint()), seller, quote)).isEqualTo(403);
     check.assertAll();
   }
 
@@ -128,10 +112,10 @@ class PrintIT extends ShopIT {
     var print = newPrint();
     ok(put(print), cashier, printing("BILL", order));
     assertThat(number(ok(put(print), cashier, printing("BILL", order)), "$.number")).isEqualTo(1);
-    assertThat(refusal(put(print), cashier, printing("KITCHEN", round)))
+    assertThat(refusal(put(print), cashier, printing("DELIVERY", order)))
         .isEqualTo("409 PRINT_REUSED");
-    assertThat(refusal(put(print), waiter, printing("BILL", order))).isEqualTo("409 PRINT_REUSED");
-    assertThat(number(ok(put(newPrint()), waiter, printing("BILL", order)), "$.number"))
+    assertThat(refusal(put(print), seller, printing("BILL", order))).isEqualTo("409 PRINT_REUSED");
+    assertThat(number(ok(put(newPrint()), seller, printing("BILL", order)), "$.number"))
         .isEqualTo(2);
     assertThat(number(read(inStore("/orders/" + order), cashier), "$.billPrints")).isEqualTo(2);
     assertThat(inTenant(shop.id(), () -> count("audit_log where action = 'PRINTED_AGAIN'")))
@@ -147,7 +131,7 @@ class PrintIT extends ShopIT {
                 "sales_order",
                 order,
                 () -> status(put(newPrint()), cashier, printing("BILL", order)),
-                () -> status(put(newPrint()), waiter, printing("BILL", order))))
+                () -> status(put(newPrint()), seller, printing("BILL", order))))
         .containsExactly(200, 200);
     var log = read(inStore("/prints"), manager);
     assertThat(JsonPath.<List<Integer>>read(log, "$.prints[*].number"))
@@ -191,16 +175,6 @@ class PrintIT extends ShopIT {
   }
 
   @Test
-  void eachKitchenAreaIsCountedApart() throws Exception {
-    var grill = kitchenSlip("Nướng");
-    assertThat(number(ok(put(newPrint()), kitchen, grill), "$.number")).isEqualTo(1);
-    assertThat(number(ok(put(newPrint()), kitchen, kitchenSlip("Bar")), "$.number")).isEqualTo(1);
-    assertThat(number(ok(put(newPrint()), waiter, grill), "$.number")).isEqualTo(2);
-    assertThat(refusal(put(newPrint()), waiter, kitchenSlip("Bar").replace("KITCHEN", "BILL")))
-        .isEqualTo("400 NO_PART");
-  }
-
-  @Test
   void anotherShopOrStoreSeesNothing() throws Exception {
     var mine = shop;
     ok(put(newPrint()), cashier, printing("BILL", order));
@@ -212,7 +186,6 @@ class PrintIT extends ShopIT {
     for (var kind : List.of("BILL", "RECEIPT", "DELIVERY")) {
       assertThat(status(put(wrongStore), shop.owner(), printing(kind, order))).isEqualTo(404);
     }
-    assertThat(status(put(wrongStore), shop.owner(), printing("KITCHEN", round))).isEqualTo(404);
 
     shop = openShop();
     for (var kind : List.of("BILL", "RETURN", "CASH_MOVE", "SHIFT", "STOCK", "QUOTE")) {
@@ -236,15 +209,16 @@ class PrintIT extends ShopIT {
 
   @Test
   void theLogIsReadInPagesAndFiltered() throws Exception {
+    var delivery = oneOfEach().get("DELIVERY");
     for (int i = 0; i < 3; i++) {
       ok(put(newPrint()), cashier, printing("BILL", order));
-      ok(put(newPrint()), kitchen, printing("KITCHEN", round));
+      ok(put(newPrint()), seller, printing("DELIVERY", delivery));
     }
     assertThat(readInPages(inStore("/prints"), manager, "$.prints[*]")).hasSize(6);
     var bills = read(inStore("/prints?kind=BILL"), manager);
     assertThat(number(bills, "$.prints.length()")).isEqualTo(3);
-    var cooks = read(inStore("/prints?by=" + kitchen), manager);
-    assertThat(JsonPath.<List<String>>read(cooks, "$.prints[*].kind")).containsOnly("KITCHEN");
+    var slips = read(inStore("/prints?by=" + seller), manager);
+    assertThat(JsonPath.<List<String>>read(slips, "$.prints[*].kind")).containsOnly("DELIVERY");
     long few = statementsFor(() -> read(inStore("/prints?size=1"), manager));
     long many = statementsFor(() -> read(inStore("/prints?size=6"), manager));
     assertThat(many)
@@ -255,8 +229,8 @@ class PrintIT extends ShopIT {
   @Test
   void aTemplateKeepsWhatCannotBeHiddenAndRefusesStaleEdits() throws Exception {
     var path = inStore("/print-templates/BILL");
-    var before = read(inStore("/print-templates"), waiter);
-    assertThat(number(before, "$.length()")).isEqualTo(9);
+    var before = read(inStore("/print-templates"), seller);
+    assertThat(number(before, "$.length()")).isEqualTo(8);
     assertThat(JsonPath.<List<String>>read(before, "$[?(@.kind=='STOCK')].paper"))
         .containsExactly("A4");
     var saved = ok(put(path), manager, template("MM58", 0, "LOGO", "PHONE"));
@@ -264,9 +238,6 @@ class PrintIT extends ShopIT {
     assertThat(refusal(put(path), shop.owner(), template("A5", 0))).isEqualTo("409 EDIT_CONFLICT");
     assertThat(number(ok(put(path), shop.owner(), template("A5", 1)), "$.version")).isEqualTo(2);
     assertThat(status(put(path), manager, template("A5", 2, "TOTAL"))).isEqualTo(400);
-    assertThat(
-            refusal(put(inStore("/print-templates/KITCHEN")), manager, template("A5", 0, "LOGO")))
-        .isEqualTo("400 PART_REQUIRED");
     assertThat(status(put(path), cashier, template("A4", 2))).isEqualTo(403);
     var other = read("/api/v1/stores/" + shop.store2() + "/print-templates", shop.owner());
     assertThat(JsonPath.<List<String>>read(other, "$[?(@.kind=='BILL')].paper"))
@@ -280,7 +251,6 @@ class PrintIT extends ShopIT {
   private Map<String, UUID> oneOfEach() throws Exception {
     var documents = new LinkedHashMap<String, UUID>();
     documents.put("BILL", order);
-    documents.put("KITCHEN", round);
 
     var sold = sale();
     pay(sold, 20_000);
@@ -358,11 +328,6 @@ class PrintIT extends ShopIT {
     ok(put(inStore("/shifts/" + shift + "/count")), cashier, "{\"countedCash\": 500000}");
   }
 
-  private String kitchenSlip(String area) {
-    return "{\"kind\": \"KITCHEN\", \"documentId\": \"%s\", \"part\": \"%s\"}"
-        .formatted(round, area);
-  }
-
   private static String lines(UUID item, int quantity) {
     return "{\"lines\": [{\"itemId\": \"%s\", \"quantity\": %d, \"optionIds\": []}]}"
         .formatted(item, quantity);
@@ -384,11 +349,11 @@ class PrintIT extends ShopIT {
         shop.owner(),
         "{\"name\": \"%s\", \"roles\": [\"MANAGER\"], \"denied\": [%s], \"active\": true}"
             .formatted(role, quoted(Stream.of(duties.split(",")))));
-    var person = member("WAITER", shop.store1());
+    var person = member("SELLER", shop.store1());
     ok(
         put("/api/v1/members/" + person + "/access"),
         shop.owner(),
-        "{\"role\": \"WAITER\", \"shopRoleId\": \"%s\", \"storeIds\": [\"%s\"]}"
+        "{\"role\": \"SELLER\", \"shopRoleId\": \"%s\", \"storeIds\": [\"%s\"]}"
             .formatted(role, shop.store1()));
     return person;
   }

@@ -5,9 +5,9 @@ Tài liệu gồm hai phần: gian lận **trong kinh doanh** (người có quy�
 ## 1. Nguyên tắc
 
 1. **Không xóa, chỉ ghi thêm.** Đơn, tiền, kho, hóa đơn không có nút xóa. Hủy và sửa là bản ghi mới có người làm, lý do, người duyệt.
-2. **Người làm không tự duyệt.** Áp dụng cho hoàn tiền, hủy món đã nấu, giảm giá vượt mức, điều chỉnh kho.
+2. **Người làm không tự duyệt.** Áp dụng cho hoàn tiền, hủy hàng, giảm giá vượt mức, điều chỉnh kho.
 3. **Tiền chỉ được xác nhận từ nguồn tiền,** tức ngân hàng hoặc cổng thanh toán, không từ ảnh chụp hay lời nói.
-4. **Đối chiếu hai nguồn độc lập:** bếp với hóa đơn, tiền đếm với hệ thống, tồn thực với tồn sổ.
+4. **Đối chiếu hai nguồn độc lập:** đơn với hóa đơn, tiền đếm với hệ thống, tồn thực với tồn sổ.
 5. **Chặn cứng khi chắc chắn, cảnh báo khi nghi ngờ.** Chặn nhầm giờ cao điểm làm cửa hàng tắt luôn tính năng.
 6. **Cảnh báo không phải kết luận.** Chỉ nêu sự việc và bằng chứng; con người quyết định kỷ luật hay khóa tài khoản.
 
@@ -17,12 +17,11 @@ Tài liệu gồm hai phần: gian lận **trong kinh doanh** (người có quy�
 
 | Mã | Hành vi | Ngăn chặn | Phát hiện |
 |---|---|---|---|
-| F-01 | Thu tiền mặt rồi hủy đơn hoặc hủy món | Món chưa nấu: bếp xác nhận mới hủy được. Món đã nấu hoặc đã in tạm tính: quản lý duyệt | Tỷ lệ hủy theo nhân viên so với đồng nghiệp cùng ca; hủy ngay sau in tạm tính |
-| F-02 | Bán không nhập máy | Bếp chỉ làm theo phiếu hệ thống; khách tự gọi qua QR | Tiêu hao nguyên liệu cao hơn lý thuyết; bàn có khách nhưng không có phiên |
+| F-01 | Thu tiền mặt rồi hủy đơn hoặc hủy hàng | Chủ hoặc quản lý duyệt mới hủy được ([ORD-2](specs/ORD-2-huy-hang.md)) | Tỷ lệ hủy theo nhân viên so với đồng nghiệp cùng ca; hủy ngay sau in tạm tính |
+| F-02 | Bán không nhập máy | Khách thấy tên và giá trên màn hình Quầy, luôn có bill | Kiểm kê thiếu so với sổ |
 | F-03 | Đưa QR cá nhân để nhận chuyển khoản | QR động hiện trên màn hình phụ hoặc in trên bill, kèm tên chủ tài khoản của quán | Đơn treo chưa trả tăng; tỷ lệ chuyển khoản giảm bất thường theo ca |
 | F-04 | Giảm giá hoặc áp voucher khống sau khi khách trả đủ | Hạn mức theo vai trò; sau khi in bill phải có người khác duyệt; không giảm dưới số đã thu; dùng điểm phải gõ đủ số điện thoại khách; mỗi voucher có danh sách ai áp, bill nào (đã có, [CRM-2](specs/CRM-2-diem-hang-voucher.md)) | Giảm giá thêm vào sau bản in đầu |
 | F-05 | In bill cũ đưa khách mới | Bill in lại có dòng "BẢN IN LẠI, LẦN n"; sổ phiếu in ghi ai in, lúc nào (PRN-1). QR trên bill mở trạng thái thật: chưa làm, cần mã riêng cho từng bill | In lại nhiều lần; bàn phục vụ hai lượt chung một đơn |
-| F-06 | Chuyển hoặc gộp bàn để giấu món | Chỉ chuyển món trong nhóm bàn đang gộp, tổng không đổi; ghi nhật ký từng món ở hai đầu | Món biến mất giữa hai bàn |
 | F-07 | Hoàn tiền khống vào túi mình | Hoàn về đúng nguồn đã trả; tiền mặt cần duyệt và xác nhận của khách | Hoàn không kèm hàng trả về kho |
 | F-08 | Thiếu tiền ca, bù trừ giữa các ca | Đếm mù: nhập số đếm trước khi thấy số hệ thống | Chênh lệch lặp lại, kể cả thừa tiền |
 | F-09 | Mở ngăn kéo khi không bán | Phải chọn lý do | Số lần mở không kèm đơn |
@@ -31,18 +30,15 @@ Tài liệu gồm hai phần: gian lận **trong kinh doanh** (người có quy�
 | F-12 | Lấy hàng, khai hủy hỏng hoặc sửa kiểm kê | Kiểm kê mù; người lập khác người duyệt (đã có). Ảnh hàng hỏng kèm phiếu xuất, mỗi ảnh dùng một lần (đã có) | Hao hụt lệch chuẩn theo SKU (R10); so theo người lập phiếu ([INV-6](specs/INV-6-hao-hut-theo-nguoi.md), chưa tự cảnh báo) |
 | F-13 | Tắt mạng POS để giấu đơn | Số thứ tự liên tục theo thiết bị | Hụt số; mất mạng riêng một máy trong khi máy khác vẫn có |
 | F-14 | Xuất danh sách khách đem bán | Che số điện thoại; xuất dữ liệu cần quyền riêng và xác thực lại | Xem hoặc xuất số lượng lớn |
-| F-15 | Bán lẻ: quét món rẻ đưa món đắt, hoặc không quét | Màn Quầy hiện tên và giá lớn cho khách cùng nhìn; chỉ người sửa được giá mới đổi được mã vạch | Kiểm kê theo từng loại lệch với sổ |
+| F-15 | Bán lẻ: quét hàng rẻ đưa hàng đắt, hoặc không quét | Màn Quầy hiện tên và giá lớn cho khách cùng nhìn; chỉ người sửa được giá mới đổi được mã vạch | Kiểm kê theo từng loại lệch với sổ |
 | F-16 | Thu tiền mặt rồi ghi khách nợ; thu nợ rồi bỏ túi | Mặc định không ai được nợ, chỉ chủ và quản lý đặt mức; khách quá hạn thì thu ngân không ghi thêm; sổ nợ ghi rõ người ghi, chỉ chủ điều chỉnh ([PAY-5](specs/PAY-5-khach-no.md)) | Khách nói không nợ; tiền ghi nợ trong ca tăng bất thường; khách quá hạn nhiều |
-| F-17 | Quán buffet: thu tiền 6 người, bán 4 vé, bỏ túi 2 vé | Bán vé phải ghi số khách; đóng bàn thiếu vé phải có lý do; vé cuối không hủy được khi đã gọi món; hạ số khách thì vẫn đối chiếu với số cao nhất từng ghi ([DIN-9](specs/DIN-9-ve-buffet.md)). **Không chặn hết:** ghi sai số khách ngay từ đầu thì phần mềm không biết | R15; số vé trên báo cáo so với số khách đếm tay |
 
 ### 2.2 Khách hàng và người ngoài
 
 | Mã | Hành vi | Ngăn chặn | Phát hiện |
 |---|---|---|---|
 | F-20 | Ảnh chuyển khoản giả | Chỉ báo "đã nhận" khi có tín hiệu ngân hàng; đúng số tiền **và** mã đơn | Đơn chờ tiền quá lâu |
-| F-21 | Kẻ xấu dán đè QR thanh toán của quán | Không dùng QR thanh toán tĩnh dán bàn; QR động theo đơn; nhân viên kiểm tra QR bàn đầu ca | Khách nói đã trả nhưng không có tiền về |
-| F-22 | Dán đè QR gọi món dẫn tới trang giả | In tên miền chính thức cạnh QR; trang gọi món không bao giờ hỏi OTP ngân hàng hay số thẻ | Bàn có khách nhưng không có lượt quét |
-| F-23 | Gọi món từ xa để phá | Phiên bàn, xác nhận lượt đầu, giới hạn số lượng (xem [02, mục 7](02-giai-phap-ky-thuat.md#7-bán-tại-bàn-bằng-qr)) | Quá nhiều thiết bị một bàn |
+| F-21 | Kẻ xấu dán đè QR thanh toán của quán | Không dùng QR thanh toán tĩnh dán ở quầy; QR động theo đơn | Khách nói đã trả nhưng không có tiền về |
 | F-24 | Đơn COD ảo, "bom hàng" | Xác thực số điện thoại; đặt cọc với đơn lớn hoặc khách mới | Lịch sử không nhận hàng trong tenant; nhiều đơn cùng địa chỉ/thiết bị |
 | F-25 | Gom voucher bằng nhiều tài khoản | Giới hạn theo số điện thoại đã xác thực, thiết bị, địa chỉ; ngân sách tối đa cho chiến dịch. Đã có: mỗi khách một lần theo số điện thoại **chưa xác thực**, tổng lượt và mức giảm tối đa nên thiệt hại có trần | Cụm tài khoản mới dùng chung đặc điểm |
 | F-26 | Trả hàng tráo, trả thiếu | Quay video đóng gói gắn mã đơn; kiểm hàng trước khi hoàn | Tỷ lệ trả theo khách, theo SKU |
@@ -64,7 +60,7 @@ Tài liệu gồm hai phần: gian lận **trong kinh doanh** (người có quy�
 
 ### 2.4 Luật cảnh báo ban đầu (P1)
 
-Bắt đầu bằng luật rõ ràng, giải thích được. Chưa dùng học máy vì chưa có dữ liệu gán nhãn. Ngưỡng là **điểm khởi đầu**, tinh chỉnh theo từng ngành sau 4 tuần chạy ngầm. **Đã chạy: R1, R2, R3, R4, R9, R10, R11, R12, R13, R14, R15, R16** ([RSK-2](specs/RSK-2-canh-bao-va-bao-tin.md)); các luật khác chờ thiết bị, tài khoản nhận tiền, hóa đơn.
+Bắt đầu bằng luật rõ ràng, giải thích được. Chưa dùng học máy vì chưa có dữ liệu gán nhãn. Ngưỡng là **điểm khởi đầu**, tinh chỉnh theo từng ngành sau 4 tuần chạy ngầm. **Đã chạy: R1, R2, R3, R4, R9, R10, R11, R14, R16** ([RSK-2](specs/RSK-2-canh-bao-va-bao-tin.md)); các luật khác chờ thiết bị, tài khoản nhận tiền, hóa đơn.
 
 | Luật | Điều kiện | Mức |
 |---|---|---|
@@ -79,10 +75,7 @@ Bắt đầu bằng luật rõ ràng, giải thích được. Chưa dùng học 
 | R9 | Bill giảm ≥ 100.000đ sau khi in tạm tính, không do chủ quán cho | Cao |
 | R10 | Một nguyên liệu hỏng, mất, đếm thiếu ≥ 10% trong 30 ngày, đã bán ≥ 50 phần | Trung bình |
 | R11 | Một khách tích điểm ở ≥ 3 bill trong một ngày tại một cửa hàng | Trung bình |
-| R12 | Một người có ≥ 3 lượt dừng giờ trong 7 ngày, ≥ 10% số lượt, mà ≥ 30 phút sau bàn mới đóng | Trung bình |
-| R13 | Cọc của khách đặt bàn trừ vào bill không phải của lượt khách đó, cộng dồn ≥ 100.000đ | Cao |
 | R14 | Một khách mua ≥ 3 bill theo giá nhóm trong một ngày tại một cửa hàng, không tính báo giá và bill chủ tự lập | Trung bình |
-| R15 | Đóng bàn buffet mà số vé ít hơn số khách từng ghi, phần thiếu ≥ 100.000đ | Trung bình |
 | R16 | Đơn nhập từ file sàn có một dòng, hoặc cả đơn sau voucher của shop, thấp hơn giá kênh ≥ 30%; gộp theo lần nhập | Trung bình |
 
 Mỗi cảnh báo tạo một hồ sơ: sự việc, bằng chứng, người phụ trách, kết luận (đúng, sai, không rõ). Nhân viên cũng báo tin được thẳng tới chủ quán, không qua quản lý (RSK-3). Khách ở bàn báo được "bill này sai", kể cả 2 giờ sau khi đóng bàn, và thấy đúng số quán đã ghi ([RSK-3](specs/RSK-3-khach-bao-bill-sai.md)); ở quán ít người không hứa ẩn danh tuyệt đối. Kết luận dùng để chỉnh ngưỡng. Luật có trên 70% báo sai thì sửa hoặc tắt.
@@ -123,6 +116,6 @@ Với S1 có dữ liệu cá nhân, đồng hồ **72 giờ** báo cơ quan chuy
 
 ## 5. Giới hạn cần nói rõ với khách hàng
 
-- Phần mềm không ngăn được nhân viên thu tiền mặt mà không nhập máy. Nó chỉ làm việc đó khó hơn và dễ lộ hơn qua bếp, kho và QR.
+- Phần mềm không ngăn được nhân viên thu tiền mặt mà không nhập máy. Nó chỉ làm việc đó khó hơn và dễ lộ hơn qua kho và kiểm kê.
 - Chia sẻ "danh sách đen" khách giữa các tenant có rủi ro pháp lý về dữ liệu cá nhân. Mặc định mỗi tenant chỉ dùng lịch sử của mình.
 - Theo dõi nhân viên phải được thông báo cho họ. Dùng dữ liệu tối thiểu, không theo dõi vị trí ngoài ca.

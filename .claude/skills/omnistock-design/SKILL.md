@@ -52,13 +52,13 @@ Trước khi viết một dòng, hỏi lần lượt:
 4. Chỉ cần đọc một lần? Cho vào `hint` của `PageHeader`.
 5. Chữ dẫn ("lúc", "bởi")? Dùng `Meta`.
 
-- Nút 2–4 chữ, nêu việc: `Gửi bếp`. Việc về tiền thì kèm số: `Thu 125.000 ₫`. Hậu quả viết **cạnh** nút, không nhét vào nút.
+- Nút 2–4 chữ, nêu việc: `Lưu đơn`. Việc về tiền thì kèm số: `Thu 125.000 ₫`. Hậu quả viết **cạnh** nút, không nhét vào nút.
 - Nhãn trạng thái 1–2 chữ. Mục thanh dưới 1 dòng: "Báo chủ quán" thành "Báo tin".
 - Nút chỉ có biểu tượng chỉ dùng cho việc lặp ở từng hàng, và cho nút "…"; luôn có tên cho trình đọc màn hình.
 
 ## Hình thay chữ
 
-- Món, nguyên liệu: `FoodTile`, một ô một hình, theo thứ tự ảnh của quán → ảnh mẫu theo tên → biểu tượng. Người dùng đã chê danh sách "toàn là chữ, toàn icon", nên danh sách có món, nguyên liệu, người thì luôn có hình.
+- Hàng hóa: `FoodTile`, một ô một hình, theo thứ tự ảnh của quán → ảnh mẫu theo tên → biểu tượng. Người dùng đã chê danh sách "toàn là chữ, toàn icon", nên danh sách có hàng, người thì luôn có hình.
 - Ảnh mẫu (`lib/sample-photo.ts`) chỉ người trong quán thấy. Khách chỉ thấy ảnh quán tự thêm, hoặc ảnh mẫu chủ quán đã bấm **Dùng ảnh mẫu**. Thêm ảnh mẫu: chỉ giấy phép CC0, xem bằng mắt, không nhãn hiệu, ghi vào `assets/anh-mau/NGUON.md`.
 - Người: `PersonIcon`, có ảnh thì hiện ảnh, chưa có thì hai chữ cái đầu trên một trong năm sắc lạnh `who-*`, cố định theo tên.
 - Vẽ thước hay biểu đồ **chỉ khi** người xem phải so sánh (tồn với mức tối thiểu, giờ này với giờ khác). Một con số đủ trả lời thì chỉ ghi số. Con số chính luôn nằm cạnh hình.
@@ -125,15 +125,15 @@ Không dùng `<select>` của trình duyệt.
 
 Thiết kế với tên dài trước. Không khung nào được cao lên, lệch cột hay đẩy mất nút vì một cái tên.
 
-| Nội dung | Trong lưới, bảng, danh sách | Ở màn chi tiết, bếp, phiếu |
+| Nội dung | Trong lưới, bảng, danh sách | Ở màn chi tiết, phiếu |
 |---|---|---|
-| Tên món, nguyên liệu | Tối đa 2 dòng rồi `…` (`line-clamp-2`); ô trong lưới cao bằng nhau, giá luôn ở đáy | Hiện đủ |
-| Tên bàn, tên người | 1 dòng rồi `…` | Hiện đủ |
+| Tên hàng | Tối đa 2 dòng rồi `…` (`line-clamp-2`); ô trong lưới cao bằng nhau, giá luôn ở đáy | Hiện đủ |
+| Tên người, chi nhánh | 1 dòng rồi `…` | Hiện đủ |
 | Tên quán ở đầu trang | 1 dòng rồi `…`, bấm vào thấy đủ | Hiện đủ |
-| Ghi chú của khách, lý do | 2 dòng rồi `…`. **Dị ứng, ghi chú cho bếp không cắt** | Hiện đủ |
+| Ghi chú của khách, lý do | 2 dòng rồi `…`. **Ghi chú giao hàng không cắt** | Hiện đủ |
 | Tiền, số lượng, giờ | Không cắt, không xuống dòng, thẳng cột phải | Như bên |
 
-- Thứ bị cắt phải xem đủ được khi mở hàng đó. Hai món chỉ khác nhau ở cuối tên thì cho hiện đủ.
+- Thứ bị cắt phải xem đủ được khi mở hàng đó. Hai mặt hàng chỉ khác nhau ở cuối tên thì cho hiện đủ.
 - Mỗi cột một loại dữ liệu. Chú thích kiểu "riêng, chung 45.000" xuống dòng phụ, không chen vào cột số.
 - Nút, chip không xuống dòng so le: một hàng cuộn ngang, hoặc lưới đều cột, hoặc vào "…".
 - Kỹ thuật: con của flex/grid `min-w-0`; lưới `minmax(0,1fr)`; nút, nhãn, biểu tượng `shrink-0`; email `overflow-wrap: anywhere`; giãn dòng từ 1.2 để dấu không cụt. Không chữa tràn bằng `overflow-x: hidden`.
@@ -151,28 +151,26 @@ Bốn vùng, ở `tenant-shell` (24/12/2026, sau khi người dùng chê thiếu
 
 - Gói sắp hết hạn: từ 1280 px là một nhãn trên thanh trên (`PlanNote`), hẹp hơn mới là dải. Hết hạn, tập huấn, hỗ trợ thì luôn là dải.
 - Người dùng đã chê nhiều thẻ rời: mỗi trang một tấm, hàng công cụ là hàng đầu của tấm, sát mép.
-- Danh sách chọn có thể dài (quán, khách, món) thì phải có ô tìm, và đường ra như Đăng xuất không được nằm sau danh sách đó.
+- Danh sách chọn có thể dài (cửa hàng, khách, hàng) thì phải có ô tìm, và đường ra như Đăng xuất không được nằm sau danh sách đó.
 - Thông báo ngắn: máy tính ở góc dưới phải, điện thoại đè lên thanh trên, không che nút thu tiền.
 - Ngăn phần bằng khoảng trắng, rồi đường kẻ (`Section`, `rows`, `split`). Không bọc danh sách hay số liệu vào thẻ, không khung lồng khung.
-- Chỉ đóng khung thứ nhặt ra từng cái: ô bàn, ô món, phiếu bếp.
+- Chỉ đóng khung thứ nhặt ra từng cái: ô hàng, đơn đang chờ.
 - Nút phụ nền nhạt không viền (`secondary`); `outline` chỉ khi nằm trên nền xanh nhạt.
 
 | Màn hình | Máy tính | Điện thoại |
 |---|---|---|
 | Gọi món, Quầy | Trái: ô tìm rộng, nhóm, lưới món; quán có ảnh món thì ảnh lên đầu ô (cả điện thoại), chưa có ảnh nào thì ô gọn. Phải: các dòng như hóa đơn (tên, thành tiền, rồi số lượng), tổng, nút | Lưới 2 cột; giỏ thu thành một thanh, bấm mới mở |
 | Quầy | Danh sách món tự co theo chiều cao màn hình, nút **Thu** luôn thấy mà không phải cuộn | Giỏ thu thành một thanh |
-| Một bàn, một đơn | Trái: mỗi chặng một dải tên như nhóm của danh sách, dòng món có ảnh, nút **Đã ra** có chữ, mỗi nút một chỗ cố định. Phải: bill, số tiền sát mép phải, nút bỏ đứng trước số. Còn tiền phải thu thì **Thu** là nút đậm duy nhất, **Gọi món** là `soft` | Bill dưới danh sách, nút thu dính đáy |
-| Sơ đồ bàn | Dải số liệu cả sàn (từ 1024 px), rồi lưới đều; bàn trống chìm, có khách nổi trắng, cần người tới nền `tint` viền ngọc | 2 cột |
-| Bếp | 3 làn, chữ lớn | Xếp dọc, món mới trước |
+| Một đơn | Trái: mỗi chặng một dải tên như nhóm của danh sách, dòng món có ảnh, nút **Đã ra** có chữ, mỗi nút một chỗ cố định. Phải: bill, số tiền sát mép phải, nút bỏ đứng trước số. Còn tiền phải thu thì **Thu** là nút đậm duy nhất, **Gọi món** là `soft` | Bill dưới danh sách, nút thu dính đáy |
 | Trong ngày | Việc cần xem, một số chính, tiền theo kênh (`ChannelMix`, chỉ khi có bán ngoài cửa hàng), rồi ca và món bán chạy hai ngăn. Bán lẻ có thêm đơn web mới, hàng sắp hết, bên trả chậm, và tiền các sàn đang giữ | Cùng thứ tự |
 | Đơn hàng của bán lẻ nhiều kênh | Lọc chính là chip kênh có logo, chặng thành ô chọn. Quán ăn thì ngược lại | Như bên |
 | Danh sách, thiết lập | Danh sách, hoặc lưới 2–4 cột nếu tên ngắn | Hai dòng mỗi mục |
 
 Máy tính không phải điện thoại phóng to: nửa phải trống trong khi phải cuộn là bố cục sai.
 
-## Trang khách gọi món
+## Trang khách đặt hàng
 
-Khách mở một lần, trên điện thoại, đang đói. Nhìn thấy món trước, chữ sau.
+Khách mở một lần, trên điện thoại. Nhìn thấy hàng trước, chữ sau.
 
 - Đầu trang trắng 64 px: logo, tên bàn, tên quán, nút **Gọi nhân viên**. Thực đơn và Đã gọi ở thanh dưới; từ 1024 px lên đầu trang và giỏ mở sẵn bên phải.
 - Dưới đầu trang là **một** hàng dính: ô tìm và nhóm món. Điện thoại thì ô tìm thu thành nút, chạm vào mới mở hết hàng. Phí ghi đủ chữ ngay dưới, không cắt. Tên lịch giá nằm cùng hàng với tên nhóm, đủ chữ khi mở món.
@@ -188,7 +186,7 @@ Khách mở một lần, trên điện thoại, đang đói. Nhìn thấy món t
 | Token | Nghĩa |
 |---|---|
 | `primary` | Hành động chính, mục đang chọn, số việc đang chờ. Không trang trí |
-| `accent`, `tint` | Nền ngọc nhạt: đang mở, bàn có khách |
+| `accent`, `tint` | Nền ngọc nhạt: đang mở |
 | `primary-strong` | Nút chính khi rê chuột |
 | `ink` | Xanh lá rất đậm: trang đăng nhập. Không làm nền trong ứng dụng |
 | `warn` | **Cần người làm tiếp**: chờ duyệt, lệch tiền, mất mạng. Chỉ nhãn nhỏ hoặc một dải báo |
@@ -210,8 +208,8 @@ Một họ: **Plus Jakarta Sans** (đủ dấu, có số đều, 30/12/2026). T�
 
 | Vai trò | Cỡ | Độ đậm |
 |---|---|---|
-| Số chính (một mỗi màn), tên trang ở máy tính, món ở bếp | 26 px | 600, `display` |
-| Tên trang ở điện thoại, tên phiếu, số phụ, tiền trên ô bàn | 18 px | 600; số phụ 500 |
+| Số chính (một mỗi màn), tên trang ở máy tính | 26 px | 600, `display` |
+| Tên trang ở điện thoại, tên phiếu, số phụ, tiền trên ô | 18 px | 600; số phụ 500 |
 | Tên nhóm, tên khối | 15 px | 600, `display` |
 | Tên của một hàng, số tiền của hàng đó, nút chính | 15 px | 500 |
 | Mọi chữ khác: mục menu, tab, chip, nhãn ô, nút phụ | 15 px; 16 px ở ô nhập trên điện thoại | 400 |
@@ -223,7 +221,7 @@ Người dùng đã chê quá nhiều kiểu chữ, khó tập trung (28/12/2026
 
 - Thang 4 px. Trong nhóm 4–12, giữa nhóm 24–32.
 - Nút, ô nhập cao 40 px bằng chuột, 44 px bằng ngón tay; nút chốt việc 48 px.
-- Bo: nhãn 10, ô nhập, ô bàn 12, thẻ và khối trong phiếu 18, hộp nổi 24; nút, nút lọc, tab tròn hẳn. **Không dùng góc vuông**: đã thử hai lần, người dùng bỏ cả hai.
+- Bo: nhãn 10, ô nhập 12, thẻ và khối trong phiếu 18, hộp nổi 24; nút, nút lọc, tab tròn hẳn. **Không dùng góc vuông**: đã thử hai lần, người dùng bỏ cả hai.
 
 ## Bậc nổi
 
@@ -231,9 +229,9 @@ Phân lớp bằng nền và bóng, không bằng viền (24/12/2026, sau khi b�
 
 | Bậc | Trông thế nào | Dùng cho |
 |---|---|---|
-| Chìm | `bg-secondary`, chữ xám | Bàn trống, món hết: chưa có việc gì |
-| Nền | `bg-background`; làn bếp `bg-muted` | Phiếu nhập, trang khách: chỗ đặt thẻ trắng. Khung quản trị và trang chọn quán thì trắng. Nền phải thấy rõ sắc xanh, không ngả xám |
-| 1 | Trắng, `lift-1` | Thứ bấm được hoặc nhặt ra từng cái: ô món, bàn có khách, phiếu bếp, khối phiếu |
+| Chìm | `bg-secondary`, chữ xám | Hàng hết: chưa có việc gì |
+| Nền | `bg-background` | Phiếu nhập, trang khách: chỗ đặt thẻ trắng. Khung quản trị và trang chọn quán thì trắng. Nền phải thấy rõ sắc xanh, không ngả xám |
+| 1 | Trắng, `lift-1` | Thứ bấm được hoặc nhặt ra từng cái: ô hàng, đơn đang chờ, khối phiếu |
 | 2 | `lift-2` | Đang rê tới; `.ticket` của khách |
 | 3 | `lift-3`; thanh dính đáy `lift-dock` | Hộp thoại, thanh giỏ, thứ nằm đè lên nội dung |
 
@@ -245,10 +243,10 @@ Phân lớp bằng nền và bóng, không bằng viền (24/12/2026, sau khi b�
 
 Chỉ để cho thấy thứ gì vừa đổi. Dùng `rise`, `rise-list`, `tick` ở `palette.css` và trạng thái bấm có sẵn của `Button`; không tự đặt thời lượng hay đường cong.
 
-- Việc làm hàng trăm lần (chọn món, gửi bếp), dữ liệu tự tải lại: không động, chỉ phản hồi lúc bấm.
+- Việc làm hàng trăm lần (chọn hàng, quét mã), dữ liệu tự tải lại: không động, chỉ phản hồi lúc bấm.
 - Hộp thoại, menu: dưới 300 ms, đóng được giữa chừng, dùng `transition` với `starting:`, không `@keyframes`.
 - Chỉ động `translate`, `scale`, `opacity`, màu. Số đổi thì đặt `key` bằng giá trị để `tick` chạy; chỗ khác không đổi `key` để ép chạy lại.
-- Bố cục không nhảy: `LoadingPage` đúng hình màn sắp hiện (`list`, `tiles`, `lanes`, `figures`, `detail` cho một đơn hay một bàn; `rows` khi nằm trong phiếu hoặc dưới đầu trang đã có), nút giữ bề rộng khi đang gửi: đặt `<Spinner />` trong `Button`, nó tự nằm đè lên chữ.
+- Bố cục không nhảy: `LoadingPage` đúng hình màn sắp hiện (`list`, `tiles`, `lanes`, `figures`, `detail` cho một đơn; `rows` khi nằm trong phiếu hoặc dưới đầu trang đã có), nút giữ bề rộng khi đang gửi: đặt `<Spinner />` trong `Button`, nó tự nằm đè lên chữ.
 - Rê chuột: thẻ lên `lift-2`, ảnh món phóng 5%. Không thẻ nào nhảy lên hay nghiêng.
 
 ## Thành phần dùng lại

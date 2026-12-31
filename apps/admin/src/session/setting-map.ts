@@ -2,7 +2,6 @@ import { useNavigate } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import type { MyTenant } from '@/api/generated/api'
 import { searchKey } from '@/lib/format'
-import { say, servesFood } from '@/lib/wording'
 import type { Page } from './pages'
 import { MENU, PLACES, type Place, STAFF, STORES } from './places'
 import { can } from './rights'
@@ -17,22 +16,20 @@ export type FoundPlace = {
   text: string
 }
 
-type Who = Pick<MyTenant, 'roles' | 'denied' | 'trade' | 'role'>
+type Who = Pick<MyTenant, 'roles' | 'denied' | 'role'>
 
 /** Những dòng người này mở được: vào được màn đích, có việc cần làm ở đó, phần đó đang dùng. */
 export const placesFor = (who: Who, pages: Page[]): (Place & FoundPlace)[] =>
   PLACES.flatMap((p) => {
     const page = pages.find((one) => one.to === p.to)
     const allowed = p.needs ? can(who, ...p.needs) : who.role === 'OWNER'
-    if (!page || !allowed || (p.food && !servesFood(who.trade))) return []
-    const label = say(p.label)
+    if (!page || !allowed) return []
     return [
       {
         ...p,
-        label,
         page: page.label,
         icon: page.icon,
-        text: searchKey(`${label} ${p.label} ${p.words ?? ''}`),
+        text: searchKey(`${p.label} ${p.words ?? ''}`),
       },
     ]
   })
@@ -51,7 +48,7 @@ export function usePlaces(storeId: string | undefined) {
       void navigate({
         to: p.to,
         params: { tenantId: tenant.id },
-        // Thực đơn, Cửa hàng, Nhân viên là của cả quán.
+        // Hàng hóa, Chi nhánh, Nhân viên là của cả cửa hàng.
         search: {
           ...(storeId && ![MENU, STORES, STAFF].includes(p.to) && { store: storeId }),
           ...p.search,

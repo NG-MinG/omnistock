@@ -29,14 +29,14 @@ management:
         step: 10s
 omnistock:
   storage:
-    endpoint: http://localhost:7070
+    endpoint: http://localhost:7170
     region: us-east-1
     bucket: omnistock
     access-key: local-only
     secret-key: local-only
   audit:
     anchor:
-      endpoint: http://localhost:7071
+      endpoint: http://localhost:7171
       region: us-east-1
       bucket: omnistock-audit
       access-key: vault-local-only

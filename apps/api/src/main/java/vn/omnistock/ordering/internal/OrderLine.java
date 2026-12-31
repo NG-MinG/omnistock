@@ -9,9 +9,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
-import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -27,10 +25,7 @@ import org.jspecify.annotations.Nullable;
 import vn.omnistock.catalog.Measure;
 import vn.omnistock.catalog.MenuQuotes.Quote;
 import vn.omnistock.catalog.MenuQuotes.QuotedPart;
-import vn.omnistock.error.BusinessException;
-import vn.omnistock.ordering.GuestOrder;
 import vn.omnistock.ordering.LineStatus;
-import vn.omnistock.ordering.ServicePeople.Person;
 import vn.omnistock.tenancy.VersionedEntity;
 
 /**
@@ -68,10 +63,6 @@ class OrderLine extends VersionedEntity {
 
   private long unitPrice;
 
-  /** Bán nguyên món, không qua bếp. */
-  @Getter(AccessLevel.PACKAGE)
-  private boolean goods;
-
   @Getter(AccessLevel.PACKAGE)
   private int quantity;
 
@@ -93,8 +84,6 @@ class OrderLine extends VersionedEntity {
   @Getter(AccessLevel.PACKAGE)
   private LineStatus status;
 
-  private boolean wasted;
-
   /** Không có gì để trả về kho. */
   private boolean service;
 
@@ -102,52 +91,22 @@ class OrderLine extends VersionedEntity {
   @Getter(AccessLevel.PACKAGE)
   private @Nullable Integer warrantyMonths;
 
-  /** Người làm và mức hoa hồng, chụp lúc ghi; cùng trống hoặc cùng có (docs/specs/SVC-2). */
-  @Getter(AccessLevel.PACKAGE)
-  private @Nullable UUID workerId;
-
-  private @Nullable String workerName;
-
-  @Getter(AccessLevel.PACKAGE)
-  private @Nullable Integer commissionPercent;
-
   /** Dòng báo giá mà chuyến này giao (docs/specs/ORD-9). */
   private @Nullable UUID quoteLineId;
 
   private Instant sentAt;
   private Instant updatedAt;
 
-  /** Lần báo xong gần nhất. Trống khi chưa xong hoặc đã hoàn tác. */
-  @Getter(AccessLevel.PACKAGE)
-  private @Nullable Instant readyAt;
-
   /** Khoản tặng đang có hiệu lực. Dòng vẫn giữ giá; số giảm nằm ở đơn. */
   @Getter(AccessLevel.PACKAGE)
   private @Nullable UUID giftId;
 
-  /**
-   * Loại vé buffet (docs/specs/DIN-9). Có mà {@code listPrice} trống thì dòng này là vé; có cả hai
-   * thì là món theo vé, {@code unitPrice} chỉ còn tiền tùy chọn.
-   */
-  @Getter(AccessLevel.PACKAGE)
-  private @Nullable UUID buffetPlanId;
-
-  /** Giá bán lẻ lúc gọi, chưa gồm tùy chọn. */
-  private @Nullable Long listPrice;
-
   /** Giá kênh lúc nhập từ file sàn; {@code unitPrice} là giá sàn đã chốt (docs/specs/CHN-7). */
   private @Nullable Long channelListPrice;
 
-  /** Vé đã đổi sang loại khác: không tính tiền, cũng không phải món hủy. */
-  private boolean replaced;
-
-  /** Tên các món trong combo, chụp lúc gọi. */
+  /** Tên các mặt hàng trong combo, chụp lúc gọi. */
   @JdbcTypeCode(SqlTypes.ARRAY)
   private List<String> parts;
-
-  /** Nơi làm, chụp lúc gọi. Trống là mọi khu đều thấy. */
-  @Getter(AccessLevel.PACKAGE)
-  private @Nullable String station;
 
   @ElementCollection
   @CollectionTable(name = "order_line_option", joinColumns = @JoinColumn(name = "line_id"))
@@ -171,7 +130,6 @@ class OrderLine extends VersionedEntity {
     unitPrice = quote.unitPrice();
     this.quantity = quantity;
     this.note = note;
-    goods = quote.goods();
     service = quote.service();
     warrantyMonths = quote.warrantyMonths();
     var weighed = quote.weighed();
@@ -182,16 +140,10 @@ class OrderLine extends VersionedEntity {
     }
     var group = quote.groupPrice();
     groupSaved = group == null ? 0 : group.saved();
-    var inTicket = quote.inTicket();
-    if (inTicket != null) {
-      buffetPlanId = inTicket.planId();
-      listPrice = inTicket.listPrice();
-    }
-    status = goods ? LineStatus.READY : LineStatus.SENT;
+    status = LineStatus.READY;
     sentAt = Instant.now();
     updatedAt = sentAt;
     parts = quote.parts().stream().map(QuotedPart::label).toList();
-    station = quote.station();
     quote.options().forEach(o -> options.add(new ChosenOption(o.id(), o.name(), o.price())));
   }
 
@@ -204,7 +156,6 @@ class OrderLine extends VersionedEntity {
     itemId = source.itemId;
     name = source.name;
     unitPrice = source.unitPrice;
-    goods = source.goods;
     service = source.service;
     warrantyMonths = source.warrantyMonths;
     this.quantity = quantity;
@@ -212,22 +163,14 @@ class OrderLine extends VersionedEntity {
     measure = source.measure;
     rate = source.rate;
     groupSaved = source.groupSaved;
-    workerId = source.workerId;
-    workerName = source.workerName;
-    commissionPercent = source.commissionPercent;
     quoteLineId = source.quoteLineId;
-    buffetPlanId = source.buffetPlanId;
-    listPrice = source.listPrice;
     channelListPrice = source.channelListPrice;
-    replaced = source.replaced;
     note = source.note;
     status = source.status;
     sentAt = source.sentAt;
-    readyAt = source.readyAt;
     giftId = source.giftId;
     updatedAt = Instant.now();
     parts = List.copyOf(source.parts);
-    station = source.station;
     options.addAll(source.options);
   }
 
@@ -239,46 +182,13 @@ class OrderLine extends VersionedEntity {
     return rest;
   }
 
-  void moveTo(SalesOrder other) {
-    orderId = other.id();
+  void serve() {
+    status = LineStatus.SERVED;
     updatedAt = Instant.now();
-  }
-
-  void moveTo(LineStatus next) {
-    status = next;
-    updatedAt = Instant.now();
-    if (next == LineStatus.READY) {
-      // Database giữ tới micro giây; cắt ở đây để so sánh lại được với giá trị đọc ra.
-      readyAt = updatedAt.truncatedTo(ChronoUnit.MICROS);
-    }
-  }
-
-  /** Về đang nấu, không bao giờ về chưa nấu: món này đã tốn nguyên liệu. */
-  void undoReady() {
-    status = LineStatus.PREPARING;
-    readyAt = null;
-    updatedAt = Instant.now();
-  }
-
-  boolean canUndoReady(Duration window) {
-    return status == LineStatus.READY
-        && readyAt != null
-        && Instant.now().isBefore(readyAt.plus(window));
   }
 
   void gift(UUID discountId) {
     giftId = discountId;
-    updatedAt = Instant.now();
-  }
-
-  /** {@code person} trống là bỏ người đang ghi. */
-  void doneBy(@Nullable Person person) {
-    if (person != null && !service) {
-      throw BusinessException.conflict("NOT_A_SERVICE", name + " không phải dịch vụ");
-    }
-    workerId = person == null ? null : person.id();
-    workerName = person == null ? null : person.name();
-    commissionPercent = person == null ? null : person.percentFor(itemId);
     updatedAt = Instant.now();
   }
 
@@ -292,40 +202,14 @@ class OrderLine extends VersionedEntity {
     channelListPrice = channelPrice;
   }
 
-  /** Gọi trước khi lưu lần đầu. Bán vé là xong, không còn gì để mang ra. */
-  void asTicket(UUID planId) {
-    buffetPlanId = planId;
-    status = LineStatus.SERVED;
-  }
-
-  boolean ticket() {
-    return buffetPlanId != null && listPrice == null;
-  }
-
-  boolean inTicket() {
-    return listPrice != null;
-  }
-
-  void replace() {
-    replaced = true;
-    status = LineStatus.VOIDED;
-    updatedAt = Instant.now();
-  }
-
   void ungift() {
     giftId = null;
     updatedAt = Instant.now();
   }
 
   void cancel() {
-    wasted = used();
     status = LineStatus.VOIDED;
     updatedAt = Instant.now();
-  }
-
-  /** Hủy lúc này thì không trả về kho được nữa: món đã nấu, hoặc hàng đã đưa cho khách. */
-  boolean used() {
-    return !ticket() && (goods ? status == LineStatus.SERVED : status != LineStatus.SENT);
   }
 
   boolean charged() {
@@ -336,15 +220,10 @@ class OrderLine extends VersionedEntity {
     return Math.multiplyExact(unitPrice, quantity);
   }
 
-  /**
-   * @param from tên bàn đã gọi món này, nếu món được dồn từ bàn khác
-   */
-  OrderView.OrderLineView view(
-      OrderView.@Nullable PendingCancel pendingCancel, @Nullable String from) {
+  OrderView.OrderLineView view(OrderView.@Nullable PendingCancel pendingCancel) {
     return new OrderView.OrderLineView(
         id,
         roundId,
-        station,
         name,
         optionNames(),
         unitPrice,
@@ -352,49 +231,18 @@ class OrderLine extends VersionedEntity {
         amount(),
         note,
         status,
-        goods,
-        wasted,
         warrantyMonths,
         sentAt,
         giftId,
-        from,
         measured,
         measure,
         rate,
         service,
-        workerId,
-        workerName,
-        ticket(),
-        listPrice,
         channelListPrice,
-        replaced,
         pendingCancel);
   }
 
-  GuestOrder.GuestLine guestView() {
-    return new GuestOrder.GuestLine(
-        id, name, optionNames(), quantity, amount(), giftId != null, inTicket(), note, status);
-  }
-
-  KitchenLine kitchenView(String orderLabel, @Nullable UUID cancelRequestId, Duration undoWindow) {
-    return new KitchenLine(
-        id,
-        orderId,
-        roundId,
-        orderLabel,
-        station,
-        name,
-        optionNames(),
-        quantity,
-        note,
-        status,
-        sentAt,
-        readyAt,
-        canUndoReady(undoWindow),
-        cancelRequestId);
-  }
-
-  /** Những dòng nhỏ hiện dưới tên món: số cân, món trong combo rồi tới tùy chọn. */
+  /** Những dòng nhỏ hiện dưới tên mặt hàng: số cân, mặt hàng trong combo rồi tới tùy chọn. */
   List<String> optionNames() {
     var weight =
         measure == null || measured == null
@@ -407,6 +255,6 @@ class OrderLine extends VersionedEntity {
 
   /** Trả lại thì còn thứ để cất về kho. */
   boolean restockable() {
-    return goods && !service && !ticket();
+    return !service;
   }
 }

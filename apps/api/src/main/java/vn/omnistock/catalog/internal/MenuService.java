@@ -70,26 +70,14 @@ class MenuService implements MenuQuotes, MenuDirectory {
   private final SetupProgress progress;
   private final MenuEdits edits;
   private final PriceGroupRepository priceGroups;
-  private final BuffetPlanRepository plans;
-  private final BuffetTicketRepository tickets;
   private final AuditLog audit;
   private final ApplicationEventPublisher publisher;
 
-  // Đọc nhiều câu lệnh nên cần cùng một ảnh chụp, tránh ghép giá mới với món cũ.
+  // Đọc nhiều câu lệnh nên cần cùng một ảnh chụp, tránh ghép giá mới với mặt hàng cũ.
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Menu menu(CurrentUser user) {
     rules.requireSharedMenuEditor(user);
-    return withoutTickets(loadMenu());
-  }
-
-  /** Vé có màn sửa riêng, và không vào combo, voucher hay định lượng (docs/specs/DIN-9). */
-  private Menu withoutTickets(Menu all) {
-    var shelves = plans.findAll().stream().map(BuffetPlan::id).collect(Collectors.toSet());
-    return new Menu(
-        all.categories().stream().filter(c -> !shelves.contains(c.id())).toList(),
-        all.optionGroups(),
-        all.items().stream().filter(i -> !shelves.contains(i.categoryId())).toList(),
-        all.products());
+    return loadMenu();
   }
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -101,36 +89,18 @@ class MenuService implements MenuQuotes, MenuDirectory {
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public List<Quote> quote(
-      UUID storeId,
-      SalesChannel channel,
-      List<Choice> choices,
-      @Nullable UUID priceGroupId,
-      @Nullable Buffet buffet) {
+      UUID storeId, SalesChannel channel, List<Choice> choices, @Nullable UUID priceGroupId) {
     var group =
         priceGroupId == null
             ? null
             : priceGroups.findByIdAndActiveTrue(priceGroupId).map(PriceGroup::view).orElse(null);
-    return Quoting.quote(loadStoreMenu(storeId), channel, choices, false, group, buffet);
+    return Quoting.quote(loadStoreMenu(storeId), channel, choices, false, group);
   }
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
-  public List<Quote> quoteForGuests(
-      UUID storeId, SalesChannel channel, List<Choice> choices, @Nullable Buffet buffet) {
-    return Quoting.quote(loadStoreMenu(storeId), channel, choices, true, null, buffet);
-  }
-
-  @Override
-  @Transactional(propagation = Propagation.MANDATORY)
-  public Tickets tickets(UUID storeId, UUID planId, List<UUID> itemIds) {
-    return Quoting.tickets(loadStoreMenu(storeId), planId, itemIds);
-  }
-
-  @Override
-  @Transactional(propagation = Propagation.MANDATORY)
-  public Map<UUID, String> planNames(Set<UUID> planIds) {
-    return plans.findAllById(planIds).stream()
-        .collect(Collectors.toMap(BuffetPlan::id, BuffetPlan::name));
+  public List<Quote> quoteForGuests(UUID storeId, SalesChannel channel, List<Choice> choices) {
+    return Quoting.quote(loadStoreMenu(storeId), channel, choices, true, null);
   }
 
   @Override
@@ -221,7 +191,7 @@ class MenuService implements MenuQuotes, MenuDirectory {
     var now = LocalDateTime.now(VIETNAM);
     var running =
         new RunningSchedules(
-            schedules.findAllByActiveTrueAndTableTimeFalseOrderByCreatedAtDescIdDesc().stream()
+            schedules.findAllByActiveTrueOrderByCreatedAtDescIdDesc().stream()
                 .map(PriceSchedule::view)
                 .toList(),
             storeId,
@@ -236,8 +206,6 @@ class MenuService implements MenuQuotes, MenuDirectory {
         storeOptions.findAllByIdStoreId(storeId),
         shortages.at(storeId),
         running,
-        plans.findAllByActiveTrueOrderByNameAscIdAsc(),
-        tickets.findAll(),
         now);
   }
 
@@ -256,7 +224,7 @@ class MenuService implements MenuQuotes, MenuDirectory {
     return byItem;
   }
 
-  /** Kênh không bán món đó ở cửa hàng này: mức của cửa hàng, không có thì mức chung. */
+  /** Kênh không bán mặt hàng đó ở cửa hàng này: mức của cửa hàng, không có thì mức chung. */
   private static Map<UUID, Set<SalesChannel>> notSoldAt(
       List<ChannelPrice> shared, List<StoreChannelPrice> own) {
     var byItem = new HashMap<UUID, Set<SalesChannel>>();
@@ -307,12 +275,6 @@ class MenuService implements MenuQuotes, MenuDirectory {
   public Saved<Menu.CategoryView> saveCategory(
       CurrentUser user, UUID id, Menu.CategoryView request) {
     rules.requireSharedMenuEditor(user);
-    rules.requireOutsideTickets(id);
-    return storeCategory(user, id, request);
-  }
-
-  /** Như trên, kể cả nhóm chứa vé buffet. */
-  Saved<Menu.CategoryView> storeCategory(CurrentUser user, UUID id, Menu.CategoryView request) {
     return edits.save(user, "MENU_CATEGORY", categories, Category::new, id, request);
   }
 
@@ -338,12 +300,6 @@ class MenuService implements MenuQuotes, MenuDirectory {
   @Transactional
   public Saved<Menu.ItemView> saveItem(CurrentUser user, UUID id, Menu.ItemView request) {
     rules.requireSharedMenuEditor(user);
-    rules.requireOutsideTickets(id, request.categoryId());
-    return storeItem(user, id, request);
-  }
-
-  /** Như trên, kể cả vé buffet. Nơi gọi đang ở trong transaction. */
-  Saved<Menu.ItemView> storeItem(CurrentUser user, UUID id, Menu.ItemView request) {
     if (request.goods() != null || request.combo()) {
       rules.takeTurn();
     }
@@ -381,7 +337,7 @@ class MenuService implements MenuQuotes, MenuDirectory {
     if (old != null) {
       if (goods == null) {
         throw BusinessException.conflict(
-            "GOODS_LOCKED", "Hàng hóa đang theo dõi tồn, không đổi thành món được");
+            "GOODS_LOCKED", "Hàng hóa đang theo dõi tồn, không đổi thành combo được");
       }
       if (old.serves() != goods.serves()) {
         throw BusinessException.conflict(
@@ -425,7 +381,7 @@ class MenuService implements MenuQuotes, MenuDirectory {
     rules.requireSharedMenuEditor(user);
     var history = priceChanges.findTop100ByItemIdOrderByIdDesc(itemId);
     if (history.isEmpty()) {
-      throw BusinessException.notFound(); // món nào cũng có ít nhất một dòng giá
+      throw BusinessException.notFound(); // mặt hàng nào cũng có ít nhất một dòng giá
     }
     return history.stream().map(PriceChange::view).toList();
   }
@@ -512,7 +468,7 @@ class MenuService implements MenuQuotes, MenuDirectory {
 
   private Item itemOnChannel(UUID itemId, SalesChannel channel) {
     if (channel.atShop()) {
-      throw BusinessException.invalid("NOT_A_CHANNEL", "Giá tại quán thì sửa ở món");
+      throw BusinessException.invalid("NOT_A_CHANNEL", "Giá tại cửa hàng thì sửa ở mặt hàng");
     }
     return items.findById(itemId).orElseThrow(BusinessException::notFound);
   }
@@ -601,7 +557,7 @@ class MenuService implements MenuQuotes, MenuDirectory {
     }
   }
 
-  /** Tắt hẳn ở một cửa hàng là việc của người sửa thực đơn, không phải người báo hết. */
+  /** Tắt hẳn ở một cửa hàng là việc của người sửa danh sách hàng, không phải người báo hết. */
   @Transactional
   public void withholdOption(CurrentUser user, UUID storeId, UUID optionId, boolean withheld) {
     rules.requireStoreMenuEditor(user);
@@ -648,7 +604,7 @@ class MenuService implements MenuQuotes, MenuDirectory {
   }
 
   private void requireStockReporter(CurrentUser user, UUID storeId) {
-    user.require(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.KITCHEN);
+    user.require(Role.OWNER, Role.MANAGER, Role.CASHIER);
     user.requireRight(Right.SOLD_OUT);
     stores.requireAccess(user, storeId);
   }

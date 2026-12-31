@@ -151,7 +151,7 @@ test('giá theo kênh riêng một cửa hàng, cửa hàng khác giữ giá chu
   await shop.api('PUT', `/stores/${second}`, { name: 'Chi nhánh 2' })
   await signIn(page, 'chu.quan', `/shops/${shop.id}/channels?view=prices&store=${second}`)
   await choose(page.getByRole('combobox', { name: 'Kênh' }), 'Shopee')
-  await choose(page.getByRole('combobox', { name: 'Áp cho' }), 'Cửa hàng này')
+  await choose(page.getByRole('combobox', { name: 'Áp cho' }), 'Chi nhánh này')
   await expect(page.getByText(/^120\.000/).filter({ visible: true })).toBeVisible() // theo giá chung
   await page.getByRole('button', { name: 'Áo thun', exact: true }).click()
   const dialog = page.getByRole('dialog')
@@ -271,11 +271,13 @@ test('thu ngân ghi được đơn sàn nhưng không vào được trang đối
   await expect(page.getByRole('link', { name: 'Kênh bán' })).toHaveCount(0)
 })
 
-test('tùy chọn tắt ở Shopee: không hiện khi bán qua Shopee, tại quán vẫn có', async ({ page }) => {
-  const shop = await openForSale('Trà Sữa Nhà Gạo')
+test('tùy chọn tắt ở Shopee: không hiện khi bán qua Shopee, tại cửa hàng vẫn có', async ({
+  page,
+}) => {
+  const shop = await openForSale('Quà Tặng Nhà Gạo')
   const group = randomUUID()
   await shop.api('PUT', `/menu/option-groups/${group}`, {
-    name: 'Cỡ ly',
+    name: 'Cỡ hộp',
     minSelect: 1,
     maxSelect: 1,
     options: [
@@ -283,16 +285,27 @@ test('tùy chọn tắt ở Shopee: không hiện khi bán qua Shopee, tại qu�
       { id: randomUUID(), name: 'Lớn', price: 5000 },
     ],
   })
-  const tea = await shop.addItem('Trà sữa', 30_000)
-  await shop.api('PUT', `/menu/items/${tea.id}`, {
-    ...tea.body,
+  // Hàng hóa tách cỡ bằng phân loại; nhóm tùy chọn chỉ gắn được vào combo.
+  const [cup, tea] = [
+    await shop.addItem('Ly sứ', 20_000),
+    await shop.addItem('Trà túi lọc', 15_000),
+  ]
+  await shop.api('PUT', `/menu/items/${randomUUID()}`, {
+    categoryId: tea.body.categoryId,
+    name: 'Hộp quà',
+    price: 30_000,
+    position: 0,
+    active: true,
     optionGroupIds: [group],
-    version: 0,
+    parts: [
+      { itemId: cup.id, quantity: 1 },
+      { itemId: tea.id, quantity: 1 },
+    ],
   })
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/menu?view=options`)
   const turnOff = async (option: number) => {
-    await page.getByRole('button', { name: /^Cỡ ly/ }).click()
+    await page.getByRole('button', { name: /^Cỡ hộp/ }).click()
     await page.getByRole('button', { name: `Kênh bán, bỏ tùy chọn ${option}` }).click()
     await page.getByRole('menuitemcheckbox', { name: 'Shopee', exact: true }).click()
     await expectAccessible(page, [], true)
@@ -305,7 +318,7 @@ test('tùy chọn tắt ở Shopee: không hiện khi bán qua Shopee, tại qu�
   await turnOff(2)
 
   await page.goto(`/shops/${shop.id}/takeaway`)
-  const tile = page.getByRole('button', { name: /^Trà sữa/ }).first()
+  const tile = page.getByRole('button', { name: /^Hộp quà/ }).first()
   const large = page.getByRole('radio', { name: /^Lớn/ })
   await tile.click()
   await expect(large).toBeVisible()
@@ -313,14 +326,14 @@ test('tùy chọn tắt ở Shopee: không hiện khi bán qua Shopee, tại qu�
   await page.getByRole('button', { name: /^Thêm 30\.000/ }).click()
   await openCart(page)
   await choose(page.getByLabel('Bán qua'), 'Shopee')
-  const cart = page.getByRole('button', { name: /^Món đã chọn/ })
+  const cart = page.getByRole('button', { name: /^Hàng đã chọn/ })
   if (await cart.isVisible()) await cart.click()
   await tile.click()
   await expect(page.getByRole('radio', { name: /^Vừa/ })).toBeVisible()
   await expect(large).toHaveCount(0)
 
   page.on('dialog', (d) => void d.accept())
-  // Cỡ nào cũng tắt thì món không còn bán được ở Shopee, và màn Hàng bán nói vì sao.
+  // Cỡ nào cũng tắt thì combo không còn bán được ở Shopee, và màn Hàng bán nói vì sao.
   await page.goto(`/shops/${shop.id}/menu?view=options`)
   await turnOff(1)
   await page.goto(`/shops/${shop.id}/channels?view=prices`)

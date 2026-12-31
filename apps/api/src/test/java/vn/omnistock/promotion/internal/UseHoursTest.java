@@ -28,7 +28,7 @@ class UseHoursTest {
     var late = hours("22:00", "02:00", List.of(5));
     var saturday = FRIDAY.plusDays(1);
     assertThat(late.contains(at(FRIDAY, "23:00"), FRIDAY)).isTrue();
-    // 01:00 sáng thứ Bảy vẫn là khung của thứ Sáu, dù quán chốt ngày lúc 0 giờ hay 4 giờ.
+    // 01:00 sáng thứ Bảy vẫn là khung của thứ Sáu, dù cửa hàng chốt ngày lúc 0 giờ hay 4 giờ.
     assertThat(late.contains(at(saturday, "01:00"), saturday)).isTrue();
     assertThat(late.contains(at(saturday, "01:00"), FRIDAY)).isTrue();
     assertThat(late.dayOf(at(saturday, "01:00"), saturday)).isEqualTo(FRIDAY);

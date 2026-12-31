@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.catalog.SalesChannel;
 
-/** Bên đang giữ tiền hộ quán: đúng một trong hai, sàn hoặc đơn vị giao hàng. */
+/** Bên đang giữ tiền hộ cửa hàng: đúng một trong hai, sàn hoặc đơn vị giao hàng. */
 record Holder(@Nullable SalesChannel channel, @Nullable UUID courierId) {
   Holder {
     if ((channel == null) == (courierId == null)) {

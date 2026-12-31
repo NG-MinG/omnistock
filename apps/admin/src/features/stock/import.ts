@@ -18,8 +18,8 @@ const ORDER: Field[] = ['name', 'unit', 'onHand', 'lowAt', 'cost', 'expiresOn', 
 const HEADINGS: Record<string, Field> = {
   tên: 'name',
   'tên hàng': 'name',
-  'tên nguyên liệu': 'name',
-  'nguyên liệu': 'name',
+  'tên vật tư': 'name',
+  'vật tư': 'name',
   'mặt hàng': 'name',
   'đơn vị': 'unit',
   'đơn vị tính': 'unit',
@@ -112,7 +112,7 @@ export function planOf(text: string, stock: StockLevelView[]): Plan | string {
     order: ORDER,
     labels: COLUMNS,
     required: ['name', 'unit', 'onHand'],
-    things: 'nguyên liệu',
+    things: 'vật tư',
   })
   if (typeof table === 'string') return table
   const { fields, body } = table
@@ -207,7 +207,7 @@ export function planOf(text: string, stock: StockLevelView[]): Plan | string {
 
 export const SAMPLE = [
   [...COLUMNS],
-  ['Thịt bò', 'kg', '12,5', '2', '250.000', '', ''],
+  ['Hạt điều', 'kg', '12,5', '2', '250.000', '', ''],
   ['Sữa tươi', 'lít', '20', '5', '32.000', '31/03/2027', 'AB1203'],
   ['Bia lon', 'lon', '240', '48', '', '', ''],
   ['Trứng gà', 'quả', '90', '', '3.200', '', ''],

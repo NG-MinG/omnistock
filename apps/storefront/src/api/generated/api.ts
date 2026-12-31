@@ -24,6 +24,18 @@ import type {
 } from '@tanstack/react-query';
 
 import { http } from '../http';
+/**
+ * @nullable
+ */
+export type WebOrderRequestChannel = typeof WebOrderRequestChannel[keyof typeof WebOrderRequestChannel] | null;
+
+
+export const WebOrderRequestChannel = {
+  WEB: 'WEB',
+  FACEBOOK: 'FACEBOOK',
+  ZALO: 'ZALO',
+} as const;
+
 export interface WebOrderItem {
   itemId: string;
   /**
@@ -83,6 +95,8 @@ export interface WebOrderRequest {
   note?: string | null;
   /** @nullable */
   dueAt?: string | null;
+  /** @nullable */
+  channel?: WebOrderRequestChannel;
   /**
      * @minimum 0
      * @maximum 1000000000000
@@ -111,10 +125,26 @@ export const GuestWebOrderState = {
   EXPIRED: 'EXPIRED',
 } as const;
 
+/**
+ * @nullable
+ */
+export type WebOrderLineMeasure = typeof WebOrderLineMeasure[keyof typeof WebOrderLineMeasure] | null;
+
+
+export const WebOrderLineMeasure = {
+  KILOGRAM: 'KILOGRAM',
+  METER: 'METER',
+  LITER: 'LITER',
+} as const;
+
 export interface WebOrderLine {
   name: string;
   options: string[];
   quantity: number;
+  /** @nullable */
+  measured?: number | null;
+  /** @nullable */
+  measure?: WebOrderLineMeasure;
   amount: number;
   /** @nullable */
   note?: string | null;
@@ -144,226 +174,6 @@ export interface Problem {
   code?: string;
   detail?: string;
   errors?: ProblemErrorsItem[];
-}
-
-export interface GuestBookingRequest {
-  /**
-     * @minLength 0
-     * @maxLength 60
-     */
-  name: string;
-  /**
-     * @minLength 0
-     * @maxLength 20
-     */
-  phone: string;
-  /**
-     * @minimum 1
-     * @maximum 30
-     */
-  guests: number;
-  startsAt: string;
-  /**
-     * @minLength 0
-     * @maxLength 200
-     * @nullable
-     */
-  note?: string | null;
-}
-
-export type GuestBookingState = typeof GuestBookingState[keyof typeof GuestBookingState];
-
-
-export const GuestBookingState = {
-  WAITING: 'WAITING',
-  CONFIRMED: 'CONFIRMED',
-  ARRIVED: 'ARRIVED',
-  REJECTED: 'REJECTED',
-  CANCELLED: 'CANCELLED',
-  NO_SHOW: 'NO_SHOW',
-  EXPIRED: 'EXPIRED',
-} as const;
-
-export interface GuestBooking {
-  id: string;
-  state: GuestBookingState;
-  guests: number;
-  startsAt: string;
-  /** @nullable */
-  note?: string | null;
-  placedAt: string;
-}
-
-export interface GuestRoundItem {
-  itemId: string;
-  /**
-     * @minItems 0
-     * @maxItems 50
-     */
-  optionIds: string[];
-  /**
-     * @minimum 1
-     * @maximum 99
-     */
-  quantity: number;
-  /**
-     * @minLength 0
-     * @maxLength 200
-     * @nullable
-     */
-  note?: string | null;
-}
-
-export interface GuestRoundRequest {
-  /**
-     * @minItems 1
-     * @maxItems 50
-     */
-  lines: GuestRoundItem[];
-  /**
-     * @minimum 0
-     * @maximum 1000000000000
-     * @nullable
-     */
-  total?: number | null;
-}
-
-export type GuestTableCallsItem = typeof GuestTableCallsItem[keyof typeof GuestTableCallsItem];
-
-
-export const GuestTableCallsItem = {
-  STAFF: 'STAFF',
-  BILL: 'BILL',
-} as const;
-
-export interface Rate {
-  at: string;
-  hourlyRate: number;
-}
-
-export interface GuestClock {
-  tableName: string;
-  startedAt: string;
-  /** @nullable */
-  stoppedAt?: string | null;
-  amount: number;
-}
-
-export type OwnRoundState = typeof OwnRoundState[keyof typeof OwnRoundState];
-
-
-export const OwnRoundState = {
-  WAITING: 'WAITING',
-  ACCEPTED: 'ACCEPTED',
-  REJECTED: 'REJECTED',
-  EXPIRED: 'EXPIRED',
-} as const;
-
-export interface RequestedItem {
-  name: string;
-  options: string[];
-  quantity: number;
-  amount: number;
-  /** @nullable */
-  note?: string | null;
-  inTicket: boolean;
-}
-
-export interface OwnRound {
-  id: string;
-  state: OwnRoundState;
-  total: number;
-  lines: RequestedItem[];
-}
-
-export type GuestLineStatus = typeof GuestLineStatus[keyof typeof GuestLineStatus];
-
-
-export const GuestLineStatus = {
-  SENT: 'SENT',
-  PREPARING: 'PREPARING',
-  READY: 'READY',
-  SERVED: 'SERVED',
-  VOIDED: 'VOIDED',
-} as const;
-
-export interface GuestLine {
-  id: string;
-  name: string;
-  options: string[];
-  quantity: number;
-  amount: number;
-  gift: boolean;
-  inTicket: boolean;
-  /** @nullable */
-  note?: string | null;
-  status: GuestLineStatus;
-}
-
-export interface GuestOrder {
-  total: number;
-  discount: number;
-  serviceFee: number;
-  surcharge: number;
-  timeCharge: number;
-  due: number;
-  billPrinted: boolean;
-  lines: GuestLine[];
-}
-
-export interface GuestBill {
-  total: number;
-  /** @nullable */
-  closedAt?: string | null;
-  reported: boolean;
-}
-
-export interface Buffet {
-  planId: string;
-  plan: string;
-  tickets: number;
-  categoryIds: string[];
-  startedAt: string;
-  /** @nullable */
-  soonAt?: string | null;
-  /** @nullable */
-  lastOrderAt?: string | null;
-  /** @nullable */
-  endsAt?: string | null;
-  extendedMinutes: number;
-  now: string;
-}
-
-export interface GuestTable {
-  storeName: string;
-  /** @nullable */
-  logoId?: string | null;
-  /** @nullable */
-  address?: string | null;
-  /** @nullable */
-  phone?: string | null;
-  tableName: string;
-  training: boolean;
-  open: boolean;
-  confirmed: boolean;
-  ordering: boolean;
-  direct: boolean;
-  servicePercent: number;
-  surcharge: number;
-  hourlyRate: number;
-  minuteStep: number;
-  /** @nullable */
-  nextRate?: Rate;
-  clocks: GuestClock[];
-  /** @nullable */
-  latestRound?: OwnRound;
-  calls: GuestTableCallsItem[];
-  /** @nullable */
-  order?: GuestOrder;
-  /** @nullable */
-  bill?: GuestBill;
-  /** @nullable */
-  buffet?: Buffet;
 }
 
 export type GuestInvoiceState = typeof GuestInvoiceState[keyof typeof GuestInvoiceState];
@@ -422,32 +232,6 @@ export interface Buyer {
      * @nullable
      */
   email?: string | null;
-}
-
-export type BillReportRequestProblem = typeof BillReportRequestProblem[keyof typeof BillReportRequestProblem];
-
-
-export const BillReportRequestProblem = {
-  WRONG_TOTAL: 'WRONG_TOTAL',
-  EXTRA_ITEMS: 'EXTRA_ITEMS',
-  ODD_ACCOUNT: 'ODD_ACCOUNT',
-  OTHER: 'OTHER',
-} as const;
-
-export interface BillReportRequest {
-  problem: BillReportRequestProblem;
-  /**
-     * @minimum 0
-     * @maximum 1000000000
-     * @nullable
-     */
-  asked?: number | null;
-  /**
-     * @minLength 0
-     * @maxLength 300
-     * @nullable
-     */
-  message?: string | null;
 }
 
 export interface PlaceSearchRequest {
@@ -528,10 +312,7 @@ export interface ShopFront {
   minTotal: number;
   /** @nullable */
   freeShipFrom?: number | null;
-  booking: boolean;
   daysAhead: number;
-  bookingNoticeMinutes: number;
-  bookingDaysAhead: number;
   guestDetailsKeptDays: number;
   zones: Zone[];
   feeBy: ShopFrontFeeBy;
@@ -555,7 +336,7 @@ export interface GuestItem {
   soldOut: boolean;
   optionGroupIds: string[];
   parts: string[];
-  goods: boolean;
+  service: boolean;
   /** @nullable */
   photoId?: string | null;
 }
@@ -566,7 +347,6 @@ export interface GuestCategory {
   /** @nullable */
   hours?: string | null;
   serving: boolean;
-  ticketOnly: boolean;
   items: GuestItem[];
 }
 
@@ -585,25 +365,25 @@ export interface GuestOptionGroup {
   options: GuestOption[];
 }
 
-export interface GuestTicket {
-  name: string;
-  price: number;
-}
-
-export interface GuestBuffet {
-  id: string;
-  name: string;
-  /** @nullable */
-  minutes?: number | null;
-  tickets: GuestTicket[];
-}
-
 export interface GuestMenu {
   tenantId: string;
   categories: GuestCategory[];
   optionGroups: GuestOptionGroup[];
-  buffets: GuestBuffet[];
 }
+
+export type GetShopMenuParams = {
+  /** @nullable */
+  channel?: GetShopMenuChannel;
+};
+
+export type GetShopMenuChannel = typeof GetShopMenuChannel[keyof typeof GetShopMenuChannel] | null;
+
+
+export const GetShopMenuChannel = {
+  WEB: 'WEB',
+  FACEBOOK: 'FACEBOOK',
+  ZALO: 'ZALO',
+} as const;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -781,212 +561,6 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getPutMyWebOrderCancelledMutationOptions(options), queryClient);
     }
 
-export const getPutMyBookingUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/public/shop/bookings/${id}`
-}
-
-export const putMyBooking = async (id: string,
-    guestBookingRequest: GuestBookingRequest, options?: Parameters<typeof http>[1]): Promise<GuestBooking> => {
-
-  return http<GuestBooking>(getPutMyBookingUrl(id),
-  {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(guestBookingRequest)
-  }
-);}
-
-
-
-
-
-export const getPutMyBookingMutationKey = () => ['putMyBooking'] as const;
-
-export const getPutMyBookingMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMyBooking>>, TError,PutMyBookingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof putMyBooking>>, TError,PutMyBookingMutationVariables, TContext> => {
-
-const mutationKey = getPutMyBookingMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putMyBooking>>, PutMyBookingMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  putMyBooking(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PutMyBookingMutationResult = NonNullable<Awaited<ReturnType<typeof putMyBooking>>>
-    export type PutMyBookingMutationBody = GuestBookingRequest
-    export type PutMyBookingMutationError = Problem
-    export type PutMyBookingMutationVariables = {id: string;data: GuestBookingRequest}
-
-    export const usePutMyBooking = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMyBooking>>, TError,PutMyBookingMutationVariables, TContext>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putMyBooking>>,
-        TError,
-        PutMyBookingMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPutMyBookingMutationOptions(options), queryClient);
-    }
-
-export const getPutMyBookingCancelledUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/public/shop/bookings/${id}/cancelled`
-}
-
-export const putMyBookingCancelled = async (id: string, options?: Parameters<typeof http>[1]): Promise<GuestBooking> => {
-
-  return http<GuestBooking>(getPutMyBookingCancelledUrl(id),
-  {
-    ...options,
-    method: 'PUT'
-
-
-  }
-);}
-
-
-
-
-
-export const getPutMyBookingCancelledMutationKey = () => ['putMyBookingCancelled'] as const;
-
-export const getPutMyBookingCancelledMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMyBookingCancelled>>, TError,PutMyBookingCancelledMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof putMyBookingCancelled>>, TError,PutMyBookingCancelledMutationVariables, TContext> => {
-
-const mutationKey = getPutMyBookingCancelledMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putMyBookingCancelled>>, PutMyBookingCancelledMutationVariables> = (props) => {
-          const {id} = props ?? {};
-
-          return  putMyBookingCancelled(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PutMyBookingCancelledMutationResult = NonNullable<Awaited<ReturnType<typeof putMyBookingCancelled>>>
-
-    export type PutMyBookingCancelledMutationError = Problem
-    export type PutMyBookingCancelledMutationVariables = {id: string}
-
-    export const usePutMyBookingCancelled = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMyBookingCancelled>>, TError,PutMyBookingCancelledMutationVariables, TContext>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putMyBookingCancelled>>,
-        TError,
-        PutMyBookingCancelledMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPutMyBookingCancelledMutationOptions(options), queryClient);
-    }
-
-export const getPutGuestRoundUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/public/rounds/${id}`
-}
-
-export const putGuestRound = async (id: string,
-    guestRoundRequest: GuestRoundRequest, options?: Parameters<typeof http>[1]): Promise<GuestTable> => {
-
-  return http<GuestTable>(getPutGuestRoundUrl(id),
-  {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(guestRoundRequest)
-  }
-);}
-
-
-
-
-
-export const getPutGuestRoundMutationKey = () => ['putGuestRound'] as const;
-
-export const getPutGuestRoundMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putGuestRound>>, TError,PutGuestRoundMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof putGuestRound>>, TError,PutGuestRoundMutationVariables, TContext> => {
-
-const mutationKey = getPutGuestRoundMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putGuestRound>>, PutGuestRoundMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  putGuestRound(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PutGuestRoundMutationResult = NonNullable<Awaited<ReturnType<typeof putGuestRound>>>
-    export type PutGuestRoundMutationBody = GuestRoundRequest
-    export type PutGuestRoundMutationError = Problem
-    export type PutGuestRoundMutationVariables = {id: string;data: GuestRoundRequest}
-
-    export const usePutGuestRound = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putGuestRound>>, TError,PutGuestRoundMutationVariables, TContext>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putGuestRound>>,
-        TError,
-        PutGuestRoundMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPutGuestRoundMutationOptions(options), queryClient);
-    }
-
 export const getGetGuestInvoiceUrl = () => {
 
 
@@ -1150,143 +724,6 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getPutGuestInvoiceMutationOptions(options), queryClient);
     }
 
-export const getPutGuestCallUrl = (kind: 'STAFF' | 'BILL',) => {
-
-
-
-
-  return `/api/v1/public/calls/${kind}`
-}
-
-export const putGuestCall = async (kind: 'STAFF' | 'BILL', options?: Parameters<typeof http>[1]): Promise<GuestTable> => {
-
-  return http<GuestTable>(getPutGuestCallUrl(kind),
-  {
-    ...options,
-    method: 'PUT'
-
-
-  }
-);}
-
-
-
-
-
-export const getPutGuestCallMutationKey = () => ['putGuestCall'] as const;
-
-export const getPutGuestCallMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putGuestCall>>, TError,PutGuestCallMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof putGuestCall>>, TError,PutGuestCallMutationVariables, TContext> => {
-
-const mutationKey = getPutGuestCallMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putGuestCall>>, PutGuestCallMutationVariables> = (props) => {
-          const {kind} = props ?? {};
-
-          return  putGuestCall(kind,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PutGuestCallMutationResult = NonNullable<Awaited<ReturnType<typeof putGuestCall>>>
-
-    export type PutGuestCallMutationError = Problem
-    export type PutGuestCallMutationVariables = {kind: 'STAFF' | 'BILL'}
-
-    export const usePutGuestCall = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putGuestCall>>, TError,PutGuestCallMutationVariables, TContext>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putGuestCall>>,
-        TError,
-        PutGuestCallMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPutGuestCallMutationOptions(options), queryClient);
-    }
-
-export const getPutBillReportUrl = (id: string,) => {
-
-
-
-
-  return `/api/v1/public/bill-reports/${id}`
-}
-
-export const putBillReport = async (id: string,
-    billReportRequest: BillReportRequest, options?: Parameters<typeof http>[1]): Promise<GuestTable> => {
-
-  return http<GuestTable>(getPutBillReportUrl(id),
-  {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(billReportRequest)
-  }
-);}
-
-
-
-
-
-export const getPutBillReportMutationKey = () => ['putBillReport'] as const;
-
-export const getPutBillReportMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putBillReport>>, TError,PutBillReportMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof putBillReport>>, TError,PutBillReportMutationVariables, TContext> => {
-
-const mutationKey = getPutBillReportMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putBillReport>>, PutBillReportMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  putBillReport(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PutBillReportMutationResult = NonNullable<Awaited<ReturnType<typeof putBillReport>>>
-    export type PutBillReportMutationBody = BillReportRequest
-    export type PutBillReportMutationError = Problem
-    export type PutBillReportMutationVariables = {id: string;data: BillReportRequest}
-
-    export const usePutBillReport = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putBillReport>>, TError,PutBillReportMutationVariables, TContext>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putBillReport>>,
-        TError,
-        PutBillReportMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPutBillReportMutationOptions(options), queryClient);
-    }
-
 export const getPostShopPlacesUrl = () => {
 
 
@@ -1422,101 +859,6 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getPostDeliveryQuoteMutationOptions(options), queryClient);
     }
-
-export const getGetGuestTableUrl = () => {
-
-
-
-
-  return `/api/v1/public/table`
-}
-
-export const getGuestTable = async ( options?: Parameters<typeof http>[1]): Promise<GuestTable> => {
-
-  return http<GuestTable>(getGetGuestTableUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetGuestTableQueryKey = () => {
-    const queryKey = [
-    `/api/v1/public/table`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getGuestTable>>, Problem>;
-    }
-
-
-export const getGetGuestTableQueryOptions = <TData = Awaited<ReturnType<typeof getGuestTable>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestTable>>, TError, TData>>, request?: SecondParameter<typeof http>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetGuestTableQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGuestTable>>> = ({ signal }) => getGuestTable({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGuestTable>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestTable>>, TError> }
-}
-
-export type GetGuestTableQueryResult = NonNullable<Awaited<ReturnType<typeof getGuestTable>>>
-export type GetGuestTableQueryError = Problem
-
-
-export function useGetGuestTable<TData = Awaited<ReturnType<typeof getGuestTable>>, TError = Problem>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestTable>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getGuestTable>>,
-          TError,
-          Awaited<ReturnType<typeof getGuestTable>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestTable>>, TError> }
-export function useGetGuestTable<TData = Awaited<ReturnType<typeof getGuestTable>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestTable>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getGuestTable>>,
-          TError,
-          Awaited<ReturnType<typeof getGuestTable>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestTable>>, TError> }
-export function useGetGuestTable<TData = Awaited<ReturnType<typeof getGuestTable>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestTable>>, TError, TData>>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestTable>>, TError> }
-export function useGetGuestTable<TData = Awaited<ReturnType<typeof getGuestTable>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestTable>>, TError, TData>>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestTable>>, TError> } {
-
-  const queryOptions = getGetGuestTableQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestTable>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
 
 export const getGetShopFrontUrl = () => {
 
@@ -1708,17 +1050,24 @@ export function useListMyWebOrders<TData = Awaited<ReturnType<typeof listMyWebOr
 
 
 
-export const getGetShopMenuUrl = () => {
+export const getGetShopMenuUrl = (params?: GetShopMenuParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/public/shop/menu`
+  return stringifiedParams.length > 0 ? `/api/v1/public/shop/menu?${stringifiedParams}` : `/api/v1/public/shop/menu`
 }
 
-export const getShopMenu = async ( options?: Parameters<typeof http>[1]): Promise<GuestMenu> => {
+export const getShopMenu = async (params?: GetShopMenuParams, options?: Parameters<typeof http>[1]): Promise<GuestMenu> => {
 
-  return http<GuestMenu>(getGetShopMenuUrl(),
+  return http<GuestMenu>(getGetShopMenuUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1731,24 +1080,24 @@ export const getShopMenu = async ( options?: Parameters<typeof http>[1]): Promis
 
 
 
-export const getGetShopMenuQueryKey = () => {
+export const getGetShopMenuQueryKey = (params?: GetShopMenuParams,) => {
     const queryKey = [
-    `/api/v1/public/shop/menu`
+    `/api/v1/public/shop/menu`, ...(params ? [params] : [])
     ] as const;
     return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getShopMenu>>, Problem>;
     }
 
 
-export const getGetShopMenuQueryOptions = <TData = Awaited<ReturnType<typeof getShopMenu>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getGetShopMenuQueryOptions = <TData = Awaited<ReturnType<typeof getShopMenu>>, TError = Problem>(params?: GetShopMenuParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetShopMenuQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetShopMenuQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShopMenu>>> = ({ signal }) => getShopMenu({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShopMenu>>> = ({ signal }) => getShopMenu(params, { signal, ...requestOptions });
 
 
 
@@ -1762,7 +1111,7 @@ export type GetShopMenuQueryError = Problem
 
 
 export function useGetShopMenu<TData = Awaited<ReturnType<typeof getShopMenu>>, TError = Problem>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>> & Pick<
+ params: undefined |  GetShopMenuParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getShopMenu>>,
           TError,
@@ -1772,7 +1121,7 @@ export function useGetShopMenu<TData = Awaited<ReturnType<typeof getShopMenu>>, 
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShopMenu>>, TError> }
 export function useGetShopMenu<TData = Awaited<ReturnType<typeof getShopMenu>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>> & Pick<
+ params?: GetShopMenuParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getShopMenu>>,
           TError,
@@ -1782,207 +1131,17 @@ export function useGetShopMenu<TData = Awaited<ReturnType<typeof getShopMenu>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShopMenu>>, TError> }
 export function useGetShopMenu<TData = Awaited<ReturnType<typeof getShopMenu>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ params?: GetShopMenuParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShopMenu>>, TError> }
 export function useGetShopMenu<TData = Awaited<ReturnType<typeof getShopMenu>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ params?: GetShopMenuParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShopMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShopMenu>>, TError> } {
 
-  const queryOptions = getGetShopMenuQueryOptions(options)
+  const queryOptions = getGetShopMenuQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShopMenu>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getListMyBookingsUrl = () => {
-
-
-
-
-  return `/api/v1/public/shop/bookings`
-}
-
-export const listMyBookings = async ( options?: Parameters<typeof http>[1]): Promise<GuestBooking[]> => {
-
-  return http<GuestBooking[]>(getListMyBookingsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListMyBookingsQueryKey = () => {
-    const queryKey = [
-    `/api/v1/public/shop/bookings`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listMyBookings>>, Problem>;
-    }
-
-
-export const getListMyBookingsQueryOptions = <TData = Awaited<ReturnType<typeof listMyBookings>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyBookings>>, TError, TData>>, request?: SecondParameter<typeof http>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListMyBookingsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyBookings>>> = ({ signal }) => listMyBookings({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyBookings>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyBookings>>, TError> }
-}
-
-export type ListMyBookingsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyBookings>>>
-export type ListMyBookingsQueryError = Problem
-
-
-export function useListMyBookings<TData = Awaited<ReturnType<typeof listMyBookings>>, TError = Problem>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyBookings>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listMyBookings>>,
-          TError,
-          Awaited<ReturnType<typeof listMyBookings>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyBookings>>, TError> }
-export function useListMyBookings<TData = Awaited<ReturnType<typeof listMyBookings>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyBookings>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listMyBookings>>,
-          TError,
-          Awaited<ReturnType<typeof listMyBookings>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyBookings>>, TError> }
-export function useListMyBookings<TData = Awaited<ReturnType<typeof listMyBookings>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyBookings>>, TError, TData>>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyBookings>>, TError> }
-export function useListMyBookings<TData = Awaited<ReturnType<typeof listMyBookings>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyBookings>>, TError, TData>>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyBookings>>, TError> } {
-
-  const queryOptions = getListMyBookingsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMyBookings>>, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getGetGuestMenuUrl = () => {
-
-
-
-
-  return `/api/v1/public/menu`
-}
-
-export const getGuestMenu = async ( options?: Parameters<typeof http>[1]): Promise<GuestMenu> => {
-
-  return http<GuestMenu>(getGetGuestMenuUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetGuestMenuQueryKey = () => {
-    const queryKey = [
-    `/api/v1/public/menu`
-    ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getGuestMenu>>, Problem>;
-    }
-
-
-export const getGetGuestMenuQueryOptions = <TData = Awaited<ReturnType<typeof getGuestMenu>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetGuestMenuQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGuestMenu>>> = ({ signal }) => getGuestMenu({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGuestMenu>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestMenu>>, TError> }
-}
-
-export type GetGuestMenuQueryResult = NonNullable<Awaited<ReturnType<typeof getGuestMenu>>>
-export type GetGuestMenuQueryError = Problem
-
-
-export function useGetGuestMenu<TData = Awaited<ReturnType<typeof getGuestMenu>>, TError = Problem>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestMenu>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getGuestMenu>>,
-          TError,
-          Awaited<ReturnType<typeof getGuestMenu>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestMenu>>, TError> }
-export function useGetGuestMenu<TData = Awaited<ReturnType<typeof getGuestMenu>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestMenu>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getGuestMenu>>,
-          TError,
-          Awaited<ReturnType<typeof getGuestMenu>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestMenu>>, TError> }
-export function useGetGuestMenu<TData = Awaited<ReturnType<typeof getGuestMenu>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestMenu>>, TError> }
-export function useGetGuestMenu<TData = Awaited<ReturnType<typeof getGuestMenu>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestMenu>>, TError, TData>>, request?: SecondParameter<typeof http>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestMenu>>, TError> } {
-
-  const queryOptions = getGetGuestMenuQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGuestMenu>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -44,7 +44,7 @@ record ShiftView(
       long depositsOut,
       long byDeposit) {}
 
-  /** {@code allowed}: chi trong mức chủ quán cho nên không qua ai duyệt. */
+  /** {@code allowed}: chi trong mức chủ cửa hàng cho nên không qua ai duyệt. */
   record MovementView(
       UUID id,
       CashMovement.Kind kind,

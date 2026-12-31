@@ -12,7 +12,6 @@ import { LoadError, LoadingPage } from '@/components/page-states'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { businessDay, formatDateTime, formatVnd, shiftDay } from '@/lib/format'
 import { useScanner } from '@/lib/use-scanner'
-import { say, sayFor } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import { useListPlace } from './list-place'
 import { KindIcon, OrderLink, orderStatus } from './order-cells'
@@ -25,7 +24,7 @@ const PAUSE = 300
 type Row = Found & { id: string }
 type Props = { store: StoreView; wanted: string; onWanted: (wanted: string) => void }
 
-/** Khách mất bill: quét hoặc gõ món đã mua, ra các đơn có món đó. */
+/** Khách mất bill: quét hoặc gõ mặt hàng đã mua, ra các đơn có mặt hàng đó. */
 export function FindByItem({ store, wanted, onWanted }: Props) {
   const [text, setText] = useState(wanted)
   const [span, setSpan] = useState<Span>('30')
@@ -66,7 +65,7 @@ export function FindByItem({ store, wanted, onWanted }: Props) {
         </span>
       ),
     },
-    { key: 'matched', label: say('Món khớp'), cell: (r) => <Matched found={r} /> },
+    { key: 'matched', label: 'Hàng khớp', cell: (r) => <Matched found={r} /> },
     { key: 'status', label: 'Trạng thái', extra: true, cell: (r) => orderStatus(r.order) },
     {
       key: 'total',
@@ -87,7 +86,7 @@ export function FindByItem({ store, wanted, onWanted }: Props) {
       <ListToolbar
         total={1}
         search={{
-          label: sayFor('Tên món, mã vạch', 'Tên hàng, mã vạch, serial'),
+          label: 'Tên hàng, mã vạch, serial',
           value: text,
           onChange: type,
         }}
@@ -107,7 +106,7 @@ export function FindByItem({ store, wanted, onWanted }: Props) {
         <EmptyState
           icon={SearchX}
           title="Khách mất bill?"
-          detail={say('Quét món khách mang tới, hoặc gõ tên. Không cần dấu.')}
+          detail="Quét mặt hàng khách mang tới, hoặc gõ tên. Không cần dấu."
         />
       ) : found.isPending ? (
         <LoadingPage shape="rows" />
@@ -116,7 +115,7 @@ export function FindByItem({ store, wanted, onWanted }: Props) {
       ) : rows.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title={say(`Không có đơn nào bán món này trong ${span} ngày qua.`)}
+          title={`Không có đơn nào bán mặt hàng này trong ${span} ngày qua.`}
           action={
             span !== '90' && (
               <Button variant="secondary" onClick={() => setSpan('90')}>
@@ -127,9 +126,9 @@ export function FindByItem({ store, wanted, onWanted }: Props) {
         />
       ) : (
         <DataTable
-          label={say('Đơn có món này')}
+          label="Đơn có mặt hàng này"
           columns={columns}
-          groups={[{ key: 'all', title: say('Đơn có món này'), rows }]}
+          groups={[{ key: 'all', title: 'Đơn có mặt hàng này', rows }]}
           phone={(r) => (
             <div className="grid gap-1.5">
               <span className="flex items-baseline justify-between gap-3">
@@ -177,7 +176,7 @@ const Matched = ({ found }: { found: Row }) => (
     {found.matched.length > 2 && (
       <span className="text-muted-foreground text-xs">
         và {found.matched.length - 2}
-        {say(' món khác')}
+        {' mặt hàng khác'}
       </span>
     )}
   </span>

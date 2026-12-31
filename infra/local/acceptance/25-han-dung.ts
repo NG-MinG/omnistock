@@ -1,7 +1,7 @@
 // Phần 27: hạn dùng (INV-4). Số mong đợi tính tay.
 import { call, check, finish, id, must, openShop, outcome, type Person, sql } from './lib.ts'
 
-const shop = await openShop('Quán Sữa Tươi')
+const shop = await openShop('Cửa hàng Sữa Tươi')
 const { tenant, owner, store: one, hire } = shop
 const two = id()
 const boss = (method: string, path: string, body?: unknown) =>
@@ -10,7 +10,7 @@ await boss('PUT', `/stores/${two}`, { name: 'Chi nhánh 2' })
 const keeper1 = await hire('WAREHOUSE', 'kho-1', [one])
 const keeper2 = await hire('WAREHOUSE', 'kho-2', [two])
 const manager = await hire('MANAGER', 'quan-ly', [one])
-const kitchen = await hire('KITCHEN', 'bep', [one])
+const driver = await hire('DRIVER', 'giao-hang', [one])
 
 const [JUNE, JULY] = ['2027-06-01', '2027-07-01']
 const milk = id()
@@ -64,7 +64,11 @@ check(
   ['Sữa tươi', JUNE, null],
   [blind[0]?.name, blind[0]?.expiresOn, blind[0]?.left],
 )
-check('Bếp cũng vậy', null, (await left(kitchen))[0]?.[1])
+check(
+  'Người giao hàng xem đợt hàng',
+  '403',
+  outcome(await call(driver, tenant, 'GET', `/stores/${one}/stock-batches`)),
+)
 
 await must(document(owner, id(), issue(12, 'INTERNAL_USE')))
 check('Dùng 12: đợt đầu hết, đợt sau còn 18', [[JULY, 18]], await left())
@@ -86,7 +90,7 @@ const note = (who: Person, key: string, quantity: number, expiresOn: string) =>
   call(who, tenant, 'PUT', `/stores/${one}/stock-batches/${key}`, line(quantity, expiresOn))
 await must(document(keeper1, id(), receipt(5, null)))
 const noted = id()
-check('Bếp ghi hạn', '403', outcome(await note(kitchen, id(), 5, '2026-01-01')))
+check('Người giao hàng ghi hạn', '403', outcome(await note(driver, id(), 5, '2026-01-01')))
 await must(note(keeper1, noted, 5, '2026-01-01'))
 check(
   'Thủ kho ghi hạn hàng có sẵn, gửi hai lần',
@@ -165,9 +169,9 @@ await boss('PUT', `/stock-items/${milk}`, {
 })
 check('Tắt theo dõi: danh sách trống', [], await left())
 
-const stranger = await openShop('Quán Khác')
+const stranger = await openShop('Cửa hàng Khác')
 check(
-  'Nhân viên quán khác xem hạn dùng',
+  'Nhân viên cửa hàng khác xem hạn dùng',
   '403',
   outcome(
     await call(

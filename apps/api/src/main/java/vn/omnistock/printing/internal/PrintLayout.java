@@ -40,7 +40,7 @@ final class PrintLayout {
   private static final int MOST_TEXTS = 12;
   private static final int LONGEST_TEXT = 200;
 
-  /** Khách đọc từ trên xuống: món, rồi cộng tiền, rồi đã trả. */
+  /** Khách đọc từ trên xuống: mặt hàng, rồi cộng tiền, rồi đã trả. */
   private static final List<Type> MONEY = List.of(GOODS, SUMS, PAID);
 
   private static final Pattern VARIABLE = Pattern.compile("\\{\\{([^{}]*)}}");
@@ -109,7 +109,7 @@ final class PrintLayout {
               PRINTED_AT,
               CASHIER,
               FOOTER);
-      case KITCHEN, RETURN, CASH_MOVE, SHIFT, STOCK -> List.of();
+      case RETURN, CASH_MOVE, SHIFT, STOCK -> List.of();
     };
   }
 
@@ -175,7 +175,7 @@ final class PrintLayout {
     }
     var money = types.stream().filter(MONEY::contains).toList();
     if (!money.equals(MONEY.stream().filter(seen::contains).toList())) {
-      throw refused("Món, cộng tiền, đã thu phải theo đúng thứ tự đó");
+      throw refused("Hàng, cộng tiền, đã thu phải theo đúng thứ tự đó");
     }
   }
 

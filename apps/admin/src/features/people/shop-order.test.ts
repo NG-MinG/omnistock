@@ -11,27 +11,26 @@ const shop = (id: string, name: string, more: Partial<MyTenant> = {}): MyTenant 
   denied: [],
   suspended: false,
   planState: 'NONE',
-  trade: 'FOOD',
   dayClosesAt: 4,
   ...more,
 })
 const all = [
-  shop('1', 'Điện Máy Bà Tư', { trade: 'RETAIL', line: 'ELECTRONICS' }),
-  shop('2', 'Cà Phê Góc Phố', { line: 'CAFE' }),
-  shop('3', 'Ẩm Thực Quê', { line: 'EATERY' }),
+  shop('1', 'Điện Máy Bà Tư', { line: 'ELECTRONICS' }),
+  shop('2', 'Cà Phê Góc Phố', { line: 'FASHION' }),
+  shop('3', 'Ẩm Thực Quê', { line: 'GROCERY' }),
   shop('4', 'Đại lý An', { kind: 'PARTNER' }),
   shop('5', 'Quán Cũ'),
-  shop('6', 'Cà Phê Ấm', { line: 'CAFE' }),
+  shop('6', 'Cà Phê Ấm', { line: 'FASHION' }),
 ]
 const names = (list: MyTenant[]) => list.map((t) => t.name)
 
 test('lĩnh vực: chỉ cái đang có, đếm đúng, đại lý đứng cuối', () => {
   expect(fieldsOf(all).map((f) => [f.label, f.count])).toEqual([
     ['Mọi lĩnh vực', 6],
+    ['Tạp hóa, siêu thị nhỏ', 1],
+    ['Thời trang, giày dép', 2],
     ['Điện thoại, điện máy', 1],
-    ['Quán ăn, nhà hàng', 1],
-    ['Cà phê, trà sữa', 2],
-    ['Ăn uống', 1],
+    ['Chưa chọn ngành', 1],
     ['Đại lý', 1],
   ])
 })

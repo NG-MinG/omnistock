@@ -35,7 +35,7 @@ class SalesReportIT extends ShopIT {
     today = BusinessDay.of(Instant.now());
     manager = member("MANAGER", shop.store1());
     cashier = member("CASHIER", shop.store1());
-    waiter = member("WAITER", shop.store1());
+    waiter = member("SELLER", shop.store1());
     pho = addItem("Phở", 50_000);
     tea = addItem("Trà đá", 5_000);
     drawer = UUID.randomUUID();
@@ -78,8 +78,7 @@ class SalesReportIT extends ShopIT {
             List.of("discounted", "discounted"),
             List.of("refunded", "refunded"),
             List.of("cancelledItems", "cancelledItems"),
-            List.of("cancelledAmount", "cancelledAmount"),
-            List.of("wastedAmount", "wastedAmount"))) {
+            List.of("cancelledAmount", "cancelledAmount"))) {
       assertThat(number(report, "$.totals." + pair.get(1)))
           .as(pair.get(1))
           .isEqualTo(number(day, "$.sales." + pair.get(0)));
@@ -130,7 +129,7 @@ class SalesReportIT extends ShopIT {
         shop.owner(),
         """
         {"categoryId": "%s", "name": "Phở bò", "price": 60000, "position": 0, "active": true,
-         "optionGroupIds": [], "version": 0}\
+         "optionGroupIds": [], "goods": {"unit": "phần", "barcodes": []}, "version": 0}\
         """
             .formatted(category));
     sell(waiter, pho, 1);
@@ -195,7 +194,7 @@ class SalesReportIT extends ShopIT {
           List.of(
               cashier,
               waiter,
-              member("KITCHEN", shop.store1()),
+              member("WAREHOUSE", shop.store1()),
               member("WAREHOUSE", shop.store1()))) {
         assertThat(status(get(inStore(path + range)), person, null)).as(path).isEqualTo(403);
       }
@@ -261,8 +260,7 @@ class SalesReportIT extends ShopIT {
   }
 
   @Test
-  void theYearEqualsTheStoreReportWithFeesAndDiscounts() throws Exception {
-    ok(put(inStore("/service-charge")), shop.owner(), "{\"percent\": 10}");
+  void theYearEqualsTheStoreReportWithDiscounts() throws Exception {
     var id = open(waiter, pho, 2);
     ok(
         put(inStore("/orders/" + id + "/discounts/" + UUID.randomUUID())),

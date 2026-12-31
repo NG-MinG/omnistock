@@ -13,12 +13,11 @@ import { Problem } from '@/components/problem'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { UnitInput } from '@/components/unit-input'
-import { channelsFor, isMarketplace } from '@/lib/channels'
+import { CHANNELS as ALL_CHANNELS, isMarketplace } from '@/lib/channels'
 import { businessDay, formatVnd, shiftDay } from '@/lib/format'
 import { DAYS } from '@/lib/hours'
 import { cleanCode } from '@/lib/points'
 import { useSaving } from '@/lib/use-saving'
-import { say } from '@/lib/wording'
 import { menuNames } from './labels'
 import { type Covered, MOST_ITEMS, VoucherItems } from './voucher-items'
 import { VoucherTicket } from './voucher-ticket'
@@ -28,8 +27,8 @@ const WAYS = [
   { value: 'amount', label: 'Giảm tiền' },
 ] as const
 
-/** Đơn của sàn không nhận voucher; đơn khách quét QR là đơn tại quán. */
-const CHANNELS = channelsFor(false).filter((c) => !isMarketplace(c.value))
+/** Đơn của sàn không nhận voucher. */
+const CHANNELS = ALL_CHANNELS.filter((c) => !isMarketplace(c.value))
 
 type Props = { stores: StoreView[]; menu: Menu; onClose: () => void }
 
@@ -51,7 +50,7 @@ export function VoucherEditor({ stores, menu, onClose }: Props) {
   const [days, setDays] = useState(DAYS)
   /** Trống là mọi cửa hàng. */
   const [places, setPlaces] = useState<string[] | null>(null)
-  /** Trống là mọi món. */
+  /** Trống là mọi mặt hàng. */
   const [covered, setCovered] = useState<Covered | null>(null)
   /** Trống là mọi kênh nhận voucher. */
   const [channels, setChannels] = useState<VoucherSpec['channels'] | null>(null)
@@ -79,15 +78,15 @@ export function VoucherEditor({ stores, menu, onClose }: Props) {
     }
     if (!amount) return way === 'percent' ? 'Nhập số tiền giảm tối đa' : 'Nhập số tiền giảm'
     if (covered && spec.itemIds.length + spec.categoryIds.length === 0) {
-      return say('Chọn ít nhất một món được giảm')
+      return 'Chọn ít nhất một hàng được giảm'
     }
-    if (spec.itemIds.length > MOST_ITEMS) return say(`Nhiều nhất ${MOST_ITEMS} món`)
+    if (spec.itemIds.length > MOST_ITEMS) return `Nhiều nhất ${MOST_ITEMS} mặt hàng`
     if (!Number(uses)) return 'Nhập số lượt dùng'
     if (Number(uses) > 100_000) return 'Nhiều nhất 100.000 lượt'
     if (clock && !(clock.from && clock.to)) return 'Nhập đủ giờ bắt đầu và giờ kết thúc'
     if (clock && clock.from === clock.to) return 'Giờ kết thúc phải khác giờ bắt đầu'
     if (days.length === 0) return 'Chọn ít nhất một ngày trong tuần'
-    if (places?.length === 0) return say('Chọn ít nhất một cửa hàng')
+    if (places?.length === 0) return 'Chọn ít nhất một chi nhánh'
     if (channels?.length === 0) return 'Chọn ít nhất một kênh'
     await putVoucher(id, {
       ...spec,
@@ -130,7 +129,7 @@ export function VoucherEditor({ stores, menu, onClose }: Props) {
             menu={menuNames(menu)}
           />
           <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="text-muted-foreground">{say('Quán giảm nhiều nhất')}</span>
+            <span className="text-muted-foreground">Cửa hàng giảm nhiều nhất</span>
             <span className="display text-lg tabular-nums">{formatVnd(most)}</span>
           </p>
         </FormSection>
@@ -178,8 +177,8 @@ export function VoucherEditor({ stores, menu, onClose }: Props) {
           </LabeledField>
         </div>
         <ActiveField
-          label={say('Chỉ giảm một số món')}
-          hint={say('Tắt là giảm trên cả bill.')}
+          label="Chỉ giảm một số hàng"
+          hint="Tắt là giảm trên cả bill."
           checked={!!covered}
           onChange={(on) => setCovered(on ? { itemIds: [], categoryIds: [] } : null)}
         />
@@ -298,15 +297,15 @@ export function VoucherEditor({ stores, menu, onClose }: Props) {
         <DayPicker days={days} onChange={setDays} />
         {stores.length > 1 && (
           <ActiveField
-            label={say('Chỉ ở một số cửa hàng')}
-            hint={say('Tắt là mọi cửa hàng.')}
+            label="Chỉ ở một số chi nhánh"
+            hint="Tắt là mọi chi nhánh."
             checked={!!places}
             onChange={(on) => setPlaces(on ? [] : null)}
           />
         )}
         {places && (
           <CheckGrid
-            legend={say('Cửa hàng')}
+            legend="Chi nhánh"
             legendHidden
             options={stores.map((s) => ({ value: s.id, label: s.name }))}
             values={places}

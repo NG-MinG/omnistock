@@ -15,7 +15,7 @@ export const AXES: Record<string, readonly string[]> = {
   Vị: ['Dâu', 'Cam', 'Chanh', 'Socola', 'Vani', 'Trà xanh'],
 }
 
-/** Một dòng trong thực đơn: món, hàng hóa, hoặc cả sản phẩm thay cho từng biến thể. */
+/** Một dòng trong danh sách hàng: mặt hàng, hàng hóa, hoặc cả sản phẩm thay cho từng biến thể. */
 export type Entry = {
   id: string
   name: string

@@ -14,8 +14,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
-import vn.omnistock.dining.BillDisputed;
-import vn.omnistock.dining.BillProblem;
 import vn.omnistock.tenancy.VersionedEntity;
 
 /** Một sự việc cần người xem lại. Nêu sự việc, không kết tội; kết luận chỉ ghi một lần. */
@@ -33,11 +31,7 @@ class RiskAlert extends VersionedEntity {
     REFUND_WITHOUT_GOODS,
     POINTS_OFTEN,
     STAFF_TIP,
-    GUEST_REPORT,
-    CLOCK_STOPPED_EARLY,
-    DEPOSIT_ELSEWHERE,
     GROUP_PRICE_OFTEN,
-    TICKETS_SHORT,
     /** {@code subjectId} là lần nhập, không phải đơn. */
     CHANNEL_PRICE_LOW;
 
@@ -48,10 +42,7 @@ class RiskAlert extends VersionedEntity {
     boolean aboutOrder() {
       return this == CANCEL_AFTER_BILL
           || this == DISCOUNT_AFTER_BILL
-          || this == REFUND_WITHOUT_GOODS
-          || this == GUEST_REPORT
-          || this == DEPOSIT_ELSEWHERE
-          || this == TICKETS_SHORT;
+          || this == REFUND_WITHOUT_GOODS;
     }
   }
 
@@ -63,7 +54,7 @@ class RiskAlert extends VersionedEntity {
 
   /**
    * Số liệu của một luật. {@code usual} tính bằng phần nghìn. Ở {@code STOCK_LOSS}: {@code amount}
-   * là số lượng mất theo đơn vị của nguyên liệu, {@code usual} là tỷ lệ mất.
+   * là số lượng mất theo đơn vị của vật tư, {@code usual} là tỷ lệ mất.
    */
   record Evidence(long amount, int hits, int sample, int usual) {
     static final Evidence NONE = new Evidence(0, 0, 0, 0);
@@ -88,10 +79,6 @@ class RiskAlert extends VersionedEntity {
   private @Nullable String message;
   private boolean named;
 
-  @Enumerated(EnumType.STRING)
-  private @Nullable BillProblem problem;
-
-  private @Nullable Long asked;
   private Instant raisedAt;
   private Instant updatedAt;
 
@@ -120,16 +107,6 @@ class RiskAlert extends VersionedEntity {
     tip.message = message;
     tip.named = named;
     return tip;
-  }
-
-  static RiskAlert billReport(BillDisputed report) {
-    var alert = new RiskAlert(report.storeId(), Rule.GUEST_REPORT, report.orderId());
-    alert.people = report.people();
-    alert.amount = report.shown();
-    alert.problem = report.problem();
-    alert.asked = report.asked();
-    alert.message = report.message();
-    return alert;
   }
 
   void update(Evidence evidence, List<UUID> involved) {

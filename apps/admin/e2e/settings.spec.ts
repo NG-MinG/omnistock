@@ -41,7 +41,7 @@ test('mức chung, mức riêng của cửa hàng, rồi trả về mức chung'
   // Còn dở mà đổi nơi áp dụng thì hỏi; không đồng ý thì ở lại.
   await waits.fill('50')
   await page.getByRole('combobox', { name: 'Áp dụng cho' }).click()
-  await page.getByRole('option', { name: 'Mọi cửa hàng' }).click()
+  await page.getByRole('option', { name: 'Mọi chi nhánh' }).click()
   await page
     .getByRole('alertdialog', { name: 'Bỏ 1 thay đổi chưa lưu?' })
     .getByRole('button', { name: 'Ở lại' })
@@ -56,7 +56,7 @@ test('mức chung, mức riêng của cửa hàng, rồi trả về mức chung'
 
   await page.setViewportSize({ width: 1280, height: 800 })
   // Mức về tiền cũng tìm được (docs/specs/TEN-15).
-  await page.getByLabel('Tìm thiết lập').fill('phi dich')
+  await page.getByLabel('Tìm thiết lập').fill('lam tron')
   await expect(page.getByRole('region', { name: 'Tiền và ngày bán' })).toBeVisible()
   await page.getByLabel('Tìm thiết lập').fill('khong co that')
   await expect(page.getByText('Không có thiết lập nào khớp.')).toBeVisible()
@@ -74,31 +74,25 @@ test('tắt phần không dùng thì mục rời khỏi menu; quản lý xem đ�
   const nav = page.getByRole('navigation', { name: 'Chính' })
   await expect(nav.getByRole('link', { name: 'Đa kênh' })).toBeVisible()
   await page.getByRole('switch', { name: 'Kênh bán' }).click()
-  await page.getByRole('switch', { name: 'Bàn', exact: true }).click()
   await page.getByRole('button', { name: 'Lưu thiết lập' }).click()
   // Khu chỉ còn một trang thì mang tên trang đó.
   await expect(nav.getByRole('link', { name: 'Đa kênh' })).toHaveCount(0)
   await expect(nav.getByRole('link', { name: 'Đơn web' })).toBeVisible()
   await expect(await inMenu(page, 'Bán hàng', 'Đơn hàng')).toBeVisible()
-  await expect(await inMenu(page, 'Bán hàng', 'Bàn')).toHaveCount(0)
 
   await hire(shop, 'MANAGER')
   const manager = await (await browser.newContext({ locale: 'vi-VN' })).newPage()
   await signIn(manager, 'thu.ngan', `/shops/${shop.id}/settings`)
-  await expect(manager.getByText('Chỉ chủ quán đổi được', { exact: false })).toBeVisible()
+  await expect(manager.getByText('Chỉ chủ cửa hàng đổi được', { exact: false })).toBeVisible()
   await expect(manager.getByRole('switch')).toHaveCount(0)
   await expect(manager.getByRole('button', { name: 'Cảnh báo', exact: true })).toHaveCount(0)
   await expectAccessible(manager)
   await manager.context().close()
 })
 
-test('người phục vụ vào thẳng mục đầu tiên còn dùng', async ({ page }) => {
-  const shop = await openForSale('Quán Không Bàn')
-  await hire(shop, 'WAITER')
-  await shop.api('PUT', '/settings', {
-    storeId: shop.store,
-    changes: [{ name: 'SHOW_TABLES', value: 0 }],
-  })
+test('nhân viên bán hàng vào thẳng mục đầu tiên còn dùng', async ({ page }) => {
+  const shop = await openForSale('Tiệm Vào Thẳng')
+  await hire(shop, 'SELLER')
   await signIn(page, 'thu.ngan', `/shops/${shop.id}`)
   await expect(page).toHaveURL(/\/orders/)
 })
@@ -168,12 +162,12 @@ test('hủy trước, duyệt sau: hết giờ chờ thì tự có nút, không 
       { name: 'LATE_CANCEL_WAIT', value: 1 },
     ],
   })
-  const { session } = await shop.seat(2)
-  await signIn(page, 'thu.ngan', `/shops/${shop.id}/tables/${session}`)
-  await page.getByRole('button', { name: 'Hủy Phở bò' }).click()
-  await page.getByLabel('Số phần hủy').fill('1')
+  const { orderId } = await shop.order(2)
+  await signIn(page, 'thu.ngan', `/shops/${shop.id}/orders/${orderId}`)
+  await page.getByRole('button', { name: 'Hủy Nước rửa chén' }).click()
+  await page.getByLabel('Số lượng hủy').fill('1')
   await page.getByRole('radio', { name: 'Khách đổi ý' }).check()
-  await page.getByRole('button', { name: 'Xin hủy 1 phần' }).click()
+  await page.getByRole('button', { name: 'Xin hủy 1 cái' }).click()
   await expect(page.getByText(/Chưa ai duyệt thì hủy trước được từ/)).toBeVisible()
   // Không tải lại trang: người đang đứng chờ phải thấy nút tự hiện.
   await page.getByRole('button', { name: /^Hủy trước, duyệt sau/ }).click({ timeout: 80_000 })
@@ -200,10 +194,7 @@ test('mẫu trong trợ lý: xem trước, áp rồi mới đổi', async ({ pag
     await page.getByRole('button', { name: 'Xem thay đổi' }).click()
   }
   await pick('1–3 người')
-  await expect(page.getByRole('button', { name: 'Áp dụng 4 mức' })).toBeVisible()
-  await expect(
-    page.getByRole('dialog').getByRole('listitem').filter({ hasText: 'Bếp bấm lúc bắt đầu nấu' }),
-  ).toContainText('Tắt')
+  await expect(page.getByRole('button', { name: /^Áp dụng \d+ mức/ })).toBeVisible()
   await page.getByRole('button', { name: 'Sửa câu trả lời' }).click()
 
   await page.getByRole('radio', { name: 'Có quản lý trực' }).check()
@@ -213,11 +204,15 @@ test('mẫu trong trợ lý: xem trước, áp rồi mới đổi', async ({ pag
   await page.getByRole('button', { name: /^Áp dụng/ }).click()
   await expect(page.getByText(/^Đã áp dụng/)).toBeVisible()
   expect(await shop.api('GET', `${shop.at}/rules`)).toMatchObject({
-    serveFirst: true,
     closeWhenPaid: false,
     guestInvoiceHours: 0,
   })
   await pick('1–3 người')
   await page.getByRole('button', { name: /^Áp dụng/ }).click()
-  await expect(page.getByRole('link', { name: 'Bếp', exact: true })).toHaveCount(0)
+  await expect
+    .poll(
+      async () =>
+        (await shop.api<{ closeWhenPaid: boolean }>('GET', `${shop.at}/rules`)).closeWhenPaid,
+    )
+    .toBe(true)
 })

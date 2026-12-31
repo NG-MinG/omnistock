@@ -62,7 +62,7 @@ class AuditCheck {
   private final List<Finding> findings = new ArrayList<>();
   private final Map<UUID, TreeMap<Long, String>> anchors = new HashMap<>();
 
-  /** Chỉ in lỗi đầu tiên của mỗi loại ở mỗi quán: một chỗ sai kéo theo mọi dòng phía sau. */
+  /** Chỉ in lỗi đầu tiên của mỗi loại ở mỗi cửa hàng: một chỗ sai kéo theo mọi dòng phía sau. */
   private final HashSet<String> reported = new HashSet<>();
 
   static void main(String[] args) {
@@ -146,7 +146,7 @@ class AuditCheck {
             report(
                 Problem.ANCHOR_TAMPERED,
                 head.tenant(),
-                "hai tệp neo khác nhau ở quán %s dòng %d".formatted(head.tenant(), head.seq()));
+                "hai tệp neo khác nhau ở cửa hàng %s dòng %d".formatted(head.tenant(), head.seq()));
           }
         }
       } catch (JacksonException e) {
@@ -201,7 +201,7 @@ class AuditCheck {
           byte[] hash = row.getBytes(5);
           sha256.update(row.getBytes(4));
           sha256.update(row.getString(6).getBytes(StandardCharsets.UTF_8));
-          var where = "quán %s dòng %d".formatted(current, seq);
+          var where = "cửa hàng %s dòng %d".formatted(current, seq);
           if (seq != lastSeq + 1
               || !Arrays.equals(row.getBytes(4), lastHash)
               || !Arrays.equals(hash, sha256.digest())) {
@@ -233,7 +233,7 @@ class AuditCheck {
       report(
           Problem.ROWS_MISSING,
           tenant,
-          "quán %s: đã neo tới dòng %d, còn tới dòng %d"
+          "cửa hàng %s: đã neo tới dòng %d, còn tới dòng %d"
               .formatted(tenant, expected.lastKey(), lastSeq));
     }
   }

@@ -137,7 +137,7 @@ class PrintLayoutIT extends ShopIT {
   @Test
   void othersCannotReadOrChangeIt() throws Exception {
     var bill = layout(standard("BILL").replace(block("LOGO"), THANKS), 0);
-    for (var role : List.of("CASHIER", "WAITER", "WAREHOUSE")) {
+    for (var role : List.of("CASHIER", "SELLER", "WAREHOUSE")) {
       assertThat(status(put(path("BILL")), member(role, shop.store1()), bill)).isEqualTo(403);
     }
     var elsewhere = member("MANAGER", shop.store2());

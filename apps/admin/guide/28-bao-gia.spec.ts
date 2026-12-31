@@ -4,7 +4,7 @@ import { shot, slipShot } from './shots'
 
 test('báo giá, giao nhiều chuyến', async ({ page }) => {
   const shop = await openForSale('Vật Liệu Tám Hưng')
-  await shop.api('PUT', '/trade', { trade: 'RETAIL', line: 'MATERIALS' })
+  await shop.api('PUT', '/trade', { line: 'MATERIALS' })
   const sample = await shop.addItem('Hàng mồi', 1000)
   await shop.api('PUT', `/menu/items/${sample.id}`, { ...sample.body, active: false, version: 0 })
   for (const [name, price, unit] of [

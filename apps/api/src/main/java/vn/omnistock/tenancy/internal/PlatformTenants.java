@@ -14,7 +14,9 @@ import vn.omnistock.audit.AuditLog;
 import vn.omnistock.error.BusinessException;
 import vn.omnistock.tenancy.TenantContext;
 
-/** Người vận hành tìm, tạm khóa và mở lại quán (docs/specs/TEN-5). Không đọc dữ liệu bán hàng. */
+/**
+ * Người vận hành tìm, tạm khóa và mở lại cửa hàng (docs/specs/TEN-5). Không đọc dữ liệu bán hàng.
+ */
 @Service
 @RequiredArgsConstructor
 class PlatformTenants {
@@ -78,7 +80,7 @@ class PlatformTenants {
     var tenant =
         tenants
             .findAndLockById(tenantId)
-            .filter(t -> t.trainingOf() == null) // chủ quán tự đóng, và tự hết hạn
+            .filter(t -> t.trainingOf() == null) // chủ cửa hàng tự đóng, và tự hết hạn
             .orElseThrow(BusinessException::notFound);
     if (tenant.suspended() == suspended) {
       return;

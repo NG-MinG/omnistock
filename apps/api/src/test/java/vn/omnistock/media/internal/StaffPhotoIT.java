@@ -28,7 +28,7 @@ class StaffPhotoIT extends ShopIT {
   @BeforeEach
   void staff() {
     manager = member("MANAGER", shop.store1());
-    waiter = member("WAITER", shop.store1());
+    waiter = member("SELLER", shop.store1());
   }
 
   /** AC1, AC2. */
@@ -45,7 +45,7 @@ class StaffPhotoIT extends ShopIT {
       assertThat(small.getWidth()).isEqualTo(320);
     }
 
-    for (var role : List.of("CASHIER", "WAITER", "KITCHEN", "WAREHOUSE")) {
+    for (var role : List.of("CASHIER", "SELLER", "WAREHOUSE")) {
       assertThat(view(member(role, shop.store1()), waiter).getStatus()).as(role).isEqualTo(404);
     }
     assertThat(view(waiter, waiter).getStatus()).isEqualTo(404);

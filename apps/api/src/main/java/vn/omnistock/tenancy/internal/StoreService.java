@@ -66,7 +66,7 @@ class StoreService implements StoreDirectory {
     }
     if (!Objects.equals(before.version(), wanted.version())) {
       throw BusinessException.conflict(
-          "EDIT_CONFLICT", "Người khác vừa sửa cửa hàng này, hãy tải lại");
+          "EDIT_CONFLICT", "Người khác vừa sửa chi nhánh này, hãy tải lại");
     }
     store.apply(wanted);
     if (!before.name().equals(wanted.name())) {

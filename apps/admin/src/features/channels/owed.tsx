@@ -9,7 +9,6 @@ import { LoadError, LoadingPage } from '@/components/page-states'
 import { StatusPill } from '@/components/status-pill'
 import { holderOf } from '@/lib/channels'
 import { formatDate, formatDigits, formatVnd } from '@/lib/format'
-import { sayFor } from '@/lib/wording'
 import { daysSince, sumOwed } from './owed-orders'
 import { SettleSheet } from './settle-sheet'
 
@@ -27,10 +26,7 @@ export function Owed({ store }: { store: StoreView }) {
       <EmptyState
         icon={Share2}
         title="Không ai còn giữ tiền của bạn."
-        detail={sayFor(
-          'Bán ở Quầy hoặc Mang đi, chọn sàn ở ô Bán qua, đơn sẽ chờ đối soát ở đây. Đơn gửi đơn vị giao hàng thu hộ cũng vậy.',
-          'Bán ở Quầy, chọn sàn ở ô Bán qua, đơn sẽ chờ đối soát ở đây. Đơn gửi đơn vị giao hàng thu hộ cũng vậy.',
-        )}
+        detail="Bán ở Quầy, chọn sàn ở ô Bán qua, đơn sẽ chờ đối soát ở đây. Đơn gửi đơn vị giao hàng thu hộ cũng vậy."
       />
     )
   }

@@ -14,13 +14,14 @@ import {
   test,
 } from './support'
 
-const PHO_RECIPE = (beef: string) => ({
+const SOAP_RECIPE = (beef: string) => ({
   target: 'ITEM',
+  version: 0,
   otherCost: 3_000,
   lines: [{ stockItemId: beef, quantity: 100 }],
 })
 
-/** Quán có phở định lượng 100 g bò, thu.ngan làm thủ kho hoặc thu ngân. */
+/** Cửa hàng có mặt hàng định lượng 100 g bò, thu.ngan làm thủ kho hoặc thu ngân. */
 async function openStocked(name: string) {
   const shop = await openForSale(name)
   const beef = randomUUID()
@@ -31,9 +32,9 @@ async function openStocked(name: string) {
     active: true,
   })
   const { items } = await shop.api<{ items: { id: string }[] }>('GET', '/menu')
-  const pho = items[0]?.id ?? ''
-  await shop.api('PUT', `/recipes/${pho}`, PHO_RECIPE(beef))
-  return { ...shop, beef, pho }
+  const soap = items[0]?.id ?? ''
+  await shop.api('PUT', `/recipes/${soap}`, SOAP_RECIPE(beef))
+  return { ...shop, beef, soap }
 }
 
 test('đặt hàng, thủ kho nhận thiếu, chủ quán ghi giá, trả tiền, xem lãi gộp', async ({
@@ -98,7 +99,7 @@ test('đặt hàng, thủ kho nhận thiếu, chủ quán ghi giá, trả tiền
   const takeaway = randomUUID()
   await shop.api('PUT', `${shop.at}/shifts/${shift}`, { drawerId: shop.drawer, openingCash: 0 })
   await shop.api('PUT', `${shop.at}/takeaways/${takeaway}`, {
-    lines: [{ itemId: shop.pho, quantity: 10, optionIds: [] }],
+    lines: [{ itemId: shop.soap, quantity: 10, optionIds: [] }],
   })
   await shop.api('PUT', `${shop.at}/orders/${takeaway}/payments/${randomUUID()}`, {
     amount: 500_000,

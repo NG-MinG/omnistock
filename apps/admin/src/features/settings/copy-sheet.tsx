@@ -23,7 +23,6 @@ import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toast'
 import { useSaving } from '@/lib/use-saving'
-import { say, servesFood } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
 import {
   CONFIG_NAMES,
@@ -34,23 +33,13 @@ import {
   PROBLEMS,
 } from './config-text'
 
-type Choice =
-  | 'LEVELS'
-  | 'SERVICE_CHARGE'
-  | 'DISCOUNT_LIMITS'
-  | 'CASH_ROUNDING'
-  | 'PRINTS'
-  | 'WEB_SHOP'
-  | 'TABLES'
-const FOOD: Choice[] = ['SERVICE_CHARGE', 'TABLES']
+type Choice = 'LEVELS' | 'DISCOUNT_LIMITS' | 'CASH_ROUNDING' | 'PRINTS' | 'WEB_SHOP'
 const CHOICES: { value: Choice; label: string }[] = [
   { value: 'LEVELS', label: 'Mức nghiệp vụ' },
   { value: 'DISCOUNT_LIMITS', label: 'Mức tự giảm giá' },
-  { value: 'SERVICE_CHARGE', label: 'Phí dịch vụ' },
   { value: 'CASH_ROUNDING', label: 'Làm tròn tiền mặt' },
   { value: 'PRINTS', label: 'Mẫu in' },
   { value: 'WEB_SHOP', label: 'Trang đặt hàng' },
-  { value: 'TABLES', label: 'Bàn' },
 ]
 const choiceOf = (part: ConfigKey): Choice =>
   part.startsWith('PRINT_') ? 'PRINTS' : (part as Choice)
@@ -67,19 +56,17 @@ type Props = {
 }
 type Seen = { id: string; order: ConfigCopyOrder; preview: ConfigCopyPreview }
 
-/** Chép thiết lập của một cửa hàng sang các cửa hàng khác (docs/specs/TEN-17). Chỉ chủ quán. */
+/** Chép thiết lập của một cửa hàng sang các cửa hàng khác (docs/specs/TEN-17). Chỉ chủ cửa hàng. */
 export function CopySheet({ stores, from: asked, to, onClose }: Props) {
-  const food = servesFood(useTenant().trade)
   const queries = useQueryClient()
   const settings = useListSettings().data ?? NO_SETTINGS
-  const choices = CHOICES.filter((c) => food || !FOOD.includes(c.value))
   const [from, setFrom] = useState(asked || (stores.find((s) => s.id !== to)?.id ?? ''))
   const [targets, setTargets] = useState<string[]>(() => {
     if (to) return [to]
     const others = stores.filter((s) => s.id !== from)
     return others.length === 1 ? others.map((s) => s.id) : []
   })
-  const [parts, setParts] = useState<string[]>(choices.map((c) => c.value))
+  const [parts, setParts] = useState<string[]>(CHOICES.map((c) => c.value))
   const [seen, setSeen] = useState<Seen>()
   const nameOf = (id: string) => stores.find((s) => s.id === id)?.name ?? ''
 
@@ -87,9 +74,7 @@ export function CopySheet({ stores, from: asked, to, onClose }: Props) {
     const order: ConfigCopyOrder = {
       fromStoreId: from,
       storeIds: targets,
-      parts: wanted.flatMap((p) =>
-        p === 'PRINTS' ? PRINTS.filter((k) => food || k !== 'PRINT_KITCHEN') : [p as ConfigKey],
-      ),
+      parts: wanted.flatMap((p) => (p === 'PRINTS' ? PRINTS : [p as ConfigKey])),
     }
     const preview = await postConfigCopyPreview(order)
     setSeen({ id: crypto.randomUUID(), order, preview })
@@ -99,8 +84,8 @@ export function CopySheet({ stores, from: asked, to, onClose }: Props) {
 
   const { saving, problem, submit } = useSaving(async () => {
     if (!seen) {
-      if (targets.length === 0) return say('Chọn ít nhất một cửa hàng nhận')
-      if (targets.length > MOST) return say(`Mỗi lần tối đa ${MOST} cửa hàng nhận`)
+      if (targets.length === 0) return 'Chọn ít nhất một chi nhánh nhận'
+      if (targets.length > MOST) return `Mỗi lần tối đa ${MOST} chi nhánh nhận`
       if (parts.length === 0) return 'Chọn ít nhất một phần để chép'
       await look(parts)
       return undefined
@@ -119,7 +104,7 @@ export function CopySheet({ stores, from: asked, to, onClose }: Props) {
     }
     toast.add({
       type: 'success',
-      title: say(`Đã chép sang ${changing.length} cửa hàng`),
+      title: `Đã chép sang ${changing.length} chi nhánh`,
       description: 'Chép nhầm thì vào Lịch sử thiết lập để trả về.',
     })
     await queries.invalidateQueries()
@@ -139,13 +124,13 @@ export function CopySheet({ stores, from: asked, to, onClose }: Props) {
 
   return (
     <EditorSheet
-      title={say('Chép sang cửa hàng khác')}
+      title="Chép sang chi nhánh khác"
       submitLabel={
         !seen
           ? 'Xem trước'
           : changing.length === 0
             ? 'Đóng'
-            : say(`Chép sang ${changing.length} cửa hàng`)
+            : `Chép sang ${changing.length} chi nhánh`
       }
       dirty={!!seen && changing.length > 0}
       saving={saving || drop.saving}
@@ -181,16 +166,12 @@ export function CopySheet({ stores, from: asked, to, onClose }: Props) {
           <FormSection>
             <CheckGrid
               legend="Phần cần chép"
-              options={choices}
+              options={CHOICES}
               values={parts}
               onChange={setParts}
             />
             <p className="text-muted-foreground text-sm">
-              {say(
-                food
-                  ? 'Không chép giá riêng, nhân viên, ngăn tiền, kho và mã QR của bàn.'
-                  : 'Không chép giá riêng, nhân viên, ngăn tiền và kho.',
-              )}
+              Không chép giá riêng, nhân viên, ngăn tiền và kho.
             </p>
           </FormSection>
         </>
@@ -240,9 +221,7 @@ function StoreParts(props: {
   const same = props.parts.filter((p) => p.changes.length === 0 && !p.problem)
   // Chín mẫu in đều giống thì nói một lần.
   const sameNames = [
-    ...new Set(
-      same.map((p) => (p.part.startsWith('PRINT_') ? 'Mẫu in' : say(CONFIG_NAMES[p.part]))),
-    ),
+    ...new Set(same.map((p) => (p.part.startsWith('PRINT_') ? 'Mẫu in' : CONFIG_NAMES[p.part]))),
   ].filter(
     (name) =>
       name !== 'Mẫu in' ||

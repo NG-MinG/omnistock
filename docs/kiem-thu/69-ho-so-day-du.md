@@ -1,6 +1,6 @@
 # 69. Hồ sơ đầy đủ
 
-**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-13](../specs/TEN-13-ho-so-day-du.md) · **Cách dùng:** [hướng dẫn 1](../huong-dan/1-mo-quan-nhan-su.md), [hướng dẫn 11](../huong-dan/11-nhap-hang.md), [hướng dẫn 15](../huong-dan/15-khach-no.md) · **Kết luận: đạt 12 tiêu chí, chờ người đọc từng dòng (mức Đỏ)**
+**Ngày thử:** 25/12/2026, máy dev, PostgreSQL và trình duyệt thật · **Đặc tả:** [TEN-13](../specs/TEN-13-ho-so-day-du.md) · **Cách dùng:** [hướng dẫn 1](../huong-dan/1-mo-cua-hang-nhan-vien.md), [hướng dẫn 11](../huong-dan/11-nhap-hang.md), [hướng dẫn 15](../huong-dan/15-khach-no.md) · **Kết luận: đạt 12 tiêu chí, chờ người đọc từng dòng (mức Đỏ)**
 
 ## Quy trình
 Chủ quán điền hồ sơ khách, nhà cung cấp, nhân viên, người liên hệ → người cần thì bấm số để gọi, chép thông tin hóa đơn. Mọi mục đều bỏ trống được.

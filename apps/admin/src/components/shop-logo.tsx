@@ -14,20 +14,16 @@ const TONES = [
 
 /** Mỗi lĩnh vực một sắc cố định, để lướt qua là nhận ra nhóm. */
 const TONE_OF: Partial<Record<NonNullable<MyTenant['line']>, 0 | 1 | 2 | 3 | 4>> = {
-  CAFE: 2,
-  KARAOKE: 3,
   GROCERY: 2,
   FASHION: 3,
   COSMETICS: 3,
   ELECTRONICS: 1,
   MATERIALS: 4,
-  SERVICES: 1,
-  MIXED: 4,
 }
 const toneOf = ({ kind, line }: MyTenant) =>
   TONES[kind === 'PARTNER' ? 4 : ((line && TONE_OF[line]) ?? 0)]
 
-/** Logo hiện trọn trên nền trắng. Chưa có hay tải hỏng thì hiện chữ cái đầu của tên quán. */
+/** Logo hiện trọn trên nền trắng. Chưa có hay tải hỏng thì hiện chữ cái đầu của tên cửa hàng. */
 export function ShopLogo({ tenant, className = 'size-8 rounded-paper text-sm' }: Props) {
   const [broken, setBroken] = useState<string>()
   const { logoId } = tenant

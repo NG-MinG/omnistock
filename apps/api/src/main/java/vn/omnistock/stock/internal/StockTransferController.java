@@ -40,7 +40,7 @@ class StockTransferController {
       @NotNull UUID toStoreId,
       @Size(max = 200) @Nullable String note,
       @NotEmpty @Size(max = 200) List<@NotNull @Valid StockTransferLineRequest> lines) {
-    @AssertTrue(message = "mỗi nguyên liệu chỉ ghi một dòng")
+    @AssertTrue(message = "mỗi vật tư chỉ ghi một dòng")
     boolean isEachItemOnce() {
       return lines == null
           || StockController.distinct(lines.stream().map(l -> l == null ? null : l.stockItemId()));
@@ -65,7 +65,7 @@ class StockTransferController {
 
   record StockTransferReceiptRequest(
       @NotEmpty @Size(max = 200) List<@NotNull @Valid StockReceivedLineRequest> lines) {
-    @AssertTrue(message = "mỗi nguyên liệu chỉ ghi một dòng")
+    @AssertTrue(message = "mỗi vật tư chỉ ghi một dòng")
     boolean isEachItemOnce() {
       return lines == null
           || StockController.distinct(lines.stream().map(l -> l == null ? null : l.stockItemId()));

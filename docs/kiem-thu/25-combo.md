@@ -1,6 +1,6 @@
 # Phần 25: Combo, thực đơn theo giờ
 
-**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [CAT-6](../specs/CAT-6-combo-thuc-don-theo-gio.md) · **Cách dùng:** [hướng dẫn 2](../huong-dan/2-thuc-don.md#5-bán-combo) · **Kết luận: đạt, mức Đỏ, chưa có người đọc từng dòng**
+**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [CAT-6](../specs/CAT-6-combo-thuc-don-theo-gio.md) · **Cách dùng:** [hướng dẫn 2](../huong-dan/2-hang-hoa.md#5-bán-combo) · **Kết luận: đạt, mức Đỏ, chưa có người đọc từng dòng**
 
 ## Quy trình đã thử
 Khai kho phở và Coca → chủ tạo combo → bán, bếp thấy từng món → sửa combo, hủy, kho trả đúng → hết Coca thì combo hết → bán ở quầy → đặt giờ bán → khách gọi ngoài giờ bị chặn, nhân viên vẫn bán.

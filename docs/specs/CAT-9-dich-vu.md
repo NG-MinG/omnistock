@@ -3,20 +3,20 @@
 **Trạng thái:** AI duyệt theo ủy quyền của chủ dự án 25/12/2026, chờ người trong đội review · **Mức rủi ro:** Đỏ (trả hàng, kho, migration) · **Người duyệt:** AI (ủy quyền)
 
 ## Vấn đề
-Cắt tóc, sửa máy, công lắp đặt, gói quà không phải món nấu và cũng không có tồn. Khai là món thì Quầy từ chối vì "phải qua bếp"; khai là hàng hóa thì kho sinh ra một mục "Cắt tóc" âm dần, và khi hoàn tiền còn hỏi "hàng còn bán được không".
+Công lắp đặt, công vận chuyển, sửa máy, gói quà không có tồn. Khai là hàng hóa thì kho sinh ra một mục "Công lắp đặt" âm dần, và khi hoàn tiền còn hỏi "hàng còn bán được không".
 
 ## Phạm vi
-**Làm:** loại thứ ba bên cạnh món và hàng hóa: **dịch vụ**, bán ở mọi nơi hàng hóa bán được.
+**Làm:** loại đứng cạnh hàng hóa: **dịch vụ**, bán ở mọi nơi hàng hóa bán được.
 
-**Không làm:** lịch hẹn, thẻ liệu trình nhiều buổi, hoa hồng cho người làm, bảo hành ([SVC-1, SVC-2, INV-11](../11-nghiep-vu-da-nganh.md)); đánh dấu dịch vụ khi nhập từ file.
+**Không làm:** lịch hẹn, thẻ liệu trình nhiều buổi, hoa hồng cho người làm, bảo hành ([INV-11](INV-11-serial-bao-hanh.md)); đánh dấu dịch vụ khi nhập từ file.
 
 ## Quy tắc
-1. Dịch vụ có tên, nhóm, giá, đơn vị (lần, giờ, buổi), mã vạch như hàng hóa. Không qua bếp.
+1. Dịch vụ có tên, nhóm, giá, đơn vị (lần, giờ, buổi), mã vạch như hàng hóa.
 2. **Không có tồn:** không tạo mục kho, không trừ kho, không bao giờ hết theo kho.
-3. Loại chọn lúc tạo và không đổi được giữa dịch vụ và hàng hóa → 409 `KIND_LOCKED`. Sổ kho của hàng đã có dòng thì không bỏ đi được, dịch vụ đã bán thì không có dòng nào để dựng lại. Món nấu chuyển thành dịch vụ được, như chuyển thành hàng hóa.
+3. Loại chọn lúc tạo và không đổi được giữa dịch vụ và hàng hóa → 409 `KIND_LOCKED`. Sổ kho của hàng đã có dòng thì không bỏ đi được, dịch vụ đã bán thì không có dòng nào để dựng lại.
 4. Dịch vụ không phải là thùng, và không làm hàng gốc của thùng.
 5. Vào combo được. Combo toàn dịch vụ thì cũng là dịch vụ.
-6. **Trả lại** dịch vụ là hoàn tiền mà không nhận gì về kho. Vì vậy nó tính vào cảnh báo "Hoàn tiền không có hàng về" như món đã nấu.
+6. **Trả lại** dịch vụ là hoàn tiền mà không nhận gì về kho. Vì vậy nó tính vào cảnh báo "Hoàn tiền không có hàng về".
 7. Đơn chụp lại đây là dịch vụ tại lúc bán.
 
 ## Tiêu chí chấp nhận

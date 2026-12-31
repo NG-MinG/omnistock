@@ -11,7 +11,6 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/com
 import { formatDateTime } from '@/lib/format'
 import { formatQuantity, signed, unitCostText } from '@/lib/quantity'
 import { sayReason } from '@/lib/reasons'
-import { say } from '@/lib/wording'
 import { useStockCard } from './batched'
 import { ENTRY_ICON, ENTRY_KIND, ISSUE_REASONS } from './labels'
 
@@ -93,7 +92,7 @@ export function StockCardSheet({ store, item, onEdit, onClose }: Props) {
           <SheetFooter className="border-t">
             <Button variant="secondary" onClick={onEdit}>
               <Pencil aria-hidden />
-              {say('Sửa nguyên liệu')}
+              Sửa vật tư
             </Button>
           </SheetFooter>
         )}

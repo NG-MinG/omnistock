@@ -10,7 +10,9 @@ import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Phần riêng của một món tại một cửa hàng. Chưa có dòng nghĩa là theo giá chung và còn hàng. */
+/**
+ * Phần riêng của một mặt hàng tại một cửa hàng. Chưa có dòng nghĩa là theo giá chung và còn hàng.
+ */
 @Entity
 @Getter(AccessLevel.PACKAGE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

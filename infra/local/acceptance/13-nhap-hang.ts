@@ -1,32 +1,33 @@
 // Phần 15: nhà cung cấp, đặt và nhận hàng, công nợ, giá vốn, lãi gộp (INV-5, CAT-5, RPT-2).
 import { call, check, finish, id, line, must, outcome, readyToSell, sql } from './lib.ts'
 
-const shop = await readyToSell('Quán Nhập Hàng')
+const shop = await readyToSell('Cửa hàng Nhập Hàng')
 const { as, ids, hire, owner, tenant } = shop
-const [managerP, keeperP, cashierP, kitchenP] = await Promise.all([
+const [managerP, keeperP, cashierP, driverP] = await Promise.all([
   hire('MANAGER', 'quan-ly'),
   hire('WAREHOUSE', 'thu-kho'),
   hire('CASHIER', 'thu-ngan'),
-  hire('KITCHEN', 'bep'),
+  hire('DRIVER', 'giao-hang'),
 ])
-const [boss, manager, keeper, cashier, kitchen] = [
+const [boss, manager, keeper, cashier, driver] = [
   as(owner),
   as(managerP),
   as(keeperP),
   as(cashierP),
-  as(kitchenP),
+  as(driverP),
 ]
 type Who = typeof boss
 const shared = (path: string, body: unknown) => call(owner, tenant, 'PUT', path, body)
 const [beef, can, hoa] = [id(), id(), id()]
 const item = (name: string, unit: string) => ({ name, unit, lowAt: 0, active: true })
-await must(shared(`/stock-items/${beef}`, item('Thịt bò', 'g')))
-await must(shared(`/stock-items/${can}`, item('Bia lon', 'lon')))
-const supplier = { name: 'Lò bò cô Hoa', phone: '0903111222', active: true }
+await must(shared(`/stock-items/${beef}`, item('Hương liệu', 'g')))
+await must(shared(`/stock-items/${can}`, item('Dầu ăn lon', 'lon')))
+const supplier = { name: 'Đại lý cô Hoa', phone: '0903111222', active: true }
 await must(shared(`/suppliers/${hoa}`, supplier))
 await must(
-  shared(`/recipes/${ids.pho}`, {
+  shared(`/recipes/${ids.soap}`, {
     target: 'ITEM',
+    version: 0,
     otherCost: 3_000,
     lines: [{ stockItemId: beef, quantity: 100 }],
   }),
@@ -116,11 +117,11 @@ const sell = async (itemId: string, quantity: number) => {
   await must(cashier('PUT', `/takeaways/${takeaway}/handed-over`))
   return (await must(cashier('GET', `/orders/${takeaway}`))).businessDate as string
 }
-const today = await sell(ids.pho, 10)
-await sell(ids.beer, 2)
+const today = await sell(ids.soap, 10)
+await sell(ids.oil, 2)
 const margins = (who: Who = boss) => who('GET', `/margin-report?from=${today}&to=${today}`)
 type Row = { itemId: string; portionCost: number; costNow: number; profit: number }
-const phoRow = (r: { items: Row[] }) => r.items.find((i) => i.itemId === ids.pho) as Row
+const phoRow = (r: { items: Row[] }) => r.items.find((i) => i.itemId === ids.soap) as Row
 let report = await must(margins())
 check(
   'Phở 100 g × 275 đ + 3.000 đ chi phí nhỏ = 30.500; 10 phần lãi 295.000',
@@ -128,7 +129,7 @@ check(
   [phoRow(report).portionCost, phoRow(report).profit],
 )
 check(
-  'Bia chưa có định lượng: 60.000 nằm riêng, không tính là lãi',
+  'Dầu ăn chưa có định lượng: 60.000 nằm riêng, không tính là lãi',
   [660_000, 60_000, 305_000, 295_000],
   [report.sales, report.unknownSales, report.cost, report.profit],
 )
@@ -169,7 +170,7 @@ const decide = (who: Who, m: string, approve: boolean) =>
   who('PUT', `/cash-movements/${m}/decision`, { approve })
 const race = await Promise.all([decide(manager, payOut, true), decide(boss, payOut, true)])
 check(
-  'Quản lý và chủ quán duyệt cùng lúc',
+  'Quản lý và chủ cửa hàng duyệt cùng lúc',
   [204, 204],
   race.map((r) => r.status),
 )
@@ -192,11 +193,15 @@ const adjust = (who: Who) =>
 check('Quản lý điều chỉnh nợ', '403', outcome(await adjust(manager)))
 await must(adjust(boss))
 const ledger = await must(boss('GET', `/suppliers/${hoa}/entries`))
-check('Chủ quán điều chỉnh: hết nợ, sổ đủ 9 dòng', [0, 9], [await debt(), ledger.entries.length])
+check(
+  'Chủ cửa hàng điều chỉnh: hết nợ, sổ đủ 9 dòng',
+  [0, 9],
+  [await debt(), ledger.entries.length],
+)
 
 // Người không được biết giá.
 const blocked = await Promise.all(
-  [keeper, cashier, kitchen].flatMap((who) => [
+  [keeper, cashier, driver].flatMap((who) => [
     margins(who),
     who('GET', `/suppliers/${hoa}/entries`),
     pay(who, 1_000),
@@ -220,9 +225,9 @@ check(
   [null, null, null],
   [stockSeen[0].unitCost, paperSeen.total, paperSeen.lines[0].amount],
 )
-const other = await readyToSell('Quán Hàng Xóm')
+const other = await readyToSell('Cửa hàng Hàng Xóm')
 check(
-  'Quán khác mở sổ nợ của quán này',
+  'Cửa hàng khác mở sổ nợ của cửa hàng này',
   404,
   (await call(other.owner, other.tenant, 'GET', `${other.at}/suppliers/${hoa}/entries`)).status,
 )

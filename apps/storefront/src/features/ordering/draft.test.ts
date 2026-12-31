@@ -8,7 +8,7 @@ const menuWith = (soldOut: boolean, price = 50_000, serving = true) =>
     categories: [
       {
         id: 'c',
-        name: 'Món',
+        name: 'Hàng',
         serving,
         items: [{ id: 'pho', name: 'Phở', price, soldOut, optionGroupIds: [] }],
       },
@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.useRealTimers()
 })
 
-test('tải lại trang: còn món, còn mã lượt, giá lấy theo thực đơn mới', () => {
+test('tải lại trang: còn hàng đã chọn, còn mã lượt, giá theo danh sách mới', () => {
   saveDraft(sessionStorage, 'ban-1', 'luot-1', cart)
   const back = loadDraft(sessionStorage, 'ban-1', menuWith(false, 55_000))
   expect(back?.round).toBe('luot-1')
@@ -31,7 +31,7 @@ test('tải lại trang: còn món, còn mã lượt, giá lấy theo thực đ�
   expect(back?.dropped).toBe(false)
 })
 
-test('món vừa hết hoặc hết giờ bán thì bỏ ra và báo', () => {
+test('hàng vừa hết hoặc hết giờ bán thì bỏ ra và báo', () => {
   saveDraft(sessionStorage, 'ban-1', 'luot-1', cart)
   expect(loadDraft(sessionStorage, 'ban-1', menuWith(true))).toMatchObject({
     cart: [],
@@ -43,7 +43,7 @@ test('món vừa hết hoặc hết giờ bán thì bỏ ra và báo', () => {
   })
 })
 
-test('bàn khác, để quá lâu, đã gửi hoặc dữ liệu hỏng thì không lấy lại', () => {
+test('cửa hàng khác, để quá lâu, đã gửi hoặc dữ liệu hỏng thì không lấy lại', () => {
   saveDraft(sessionStorage, 'ban-1', 'luot-1', cart)
   expect(loadDraft(sessionStorage, 'ban-2', menuWith(false))).toBeNull()
   vi.useFakeTimers({ now: Date.now() + 3 * 60 * 60 * 1000 })

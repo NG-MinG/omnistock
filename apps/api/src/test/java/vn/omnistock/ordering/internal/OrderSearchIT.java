@@ -30,7 +30,7 @@ class OrderSearchIT extends ShopIT {
     can = UUID.randomUUID();
     box = UUID.randomUUID();
     shirt = UUID.randomUUID();
-    // Danh mục do món đầu tiên tạo ra.
+    // Danh mục do mặt hàng đầu tiên tạo ra.
     addItem("Phở", 50_000);
     save(can, "Bia lon Đại Việt", CAN_CODE, "null", null);
     save(box, "Bia thùng", BOX_CODE, "{\"itemId\": \"%s\", \"size\": 24}".formatted(can), null);
@@ -103,7 +103,7 @@ class OrderSearchIT extends ShopIT {
   @Test
   void onlyCashHandlersOfTheStoreCanSearch() throws Exception {
     sell(can, 1);
-    for (var role : List.of("WAITER", "KITCHEN", "WAREHOUSE")) {
+    for (var role : List.of("SELLER", "WAREHOUSE")) {
       var member = member(role, shop.store1());
       assertThat(status(get(path("bia", today, today)), member, null)).isEqualTo(403);
     }

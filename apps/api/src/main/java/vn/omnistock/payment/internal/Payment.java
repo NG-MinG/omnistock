@@ -27,11 +27,11 @@ class Payment extends TenantEntity {
     CASH,
     /** Khách nợ: bill đủ tiền nhưng két không nhận gì. */
     CREDIT,
-    /** Sàn thu hộ: bill đủ tiền, sàn trả quán sau. */
+    /** Sàn thu hộ: bill đủ tiền, sàn trả cửa hàng sau. */
     CHANNEL,
     /** Trừ vào tiền cọc: tiền đã vào két từ lúc nhận cọc. */
     DEPOSIT,
-    /** Đơn vị giao hàng ngoài thu hộ: như sàn, họ trả quán sau. */
+    /** Đơn vị giao hàng ngoài thu hộ: như sàn, họ trả cửa hàng sau. */
     COURIER;
 
     /** Bên khác đang giữ tiền: hoàn thì trừ vào sổ của họ, không đụng két. */
@@ -77,7 +77,7 @@ class Payment extends TenantEntity {
 
   private long amount;
 
-  /** Phần lẻ quán bớt: bill coi như đã trả đủ, tiền trong két ít hơn chừng này. */
+  /** Phần lẻ cửa hàng bớt: bill coi như đã trả đủ, tiền trong két ít hơn chừng này. */
   private long roundedOff;
 
   private long tendered;

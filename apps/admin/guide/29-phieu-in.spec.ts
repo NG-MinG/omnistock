@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { expect, hire, holdPrint, printSlip, signIn, test } from '../e2e/support'
+import { expect, hire, printSlip, signIn, test } from '../e2e/support'
 import { sampleShop, shot, slipShot } from './shots'
 
 test('in phiếu, sổ phiếu đã in, mẫu in', async ({ page }) => {
@@ -9,32 +9,21 @@ test('in phiếu, sổ phiếu đã in, mẫu in', async ({ page }) => {
     drawerId: shop.drawer,
     openingCash: 500_000,
   })
-  const { session, orderId } = await shop.seat(2)
+  const { orderId } = await shop.order(2)
   const bill = { kind: 'BILL', documentId: orderId }
   await cashier('PUT', `${shop.at}/prints/${randomUUID()}`, bill)
   await page.setViewportSize({ width: 1180, height: 760 })
 
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/tables/${session}`)
+  await signIn(page, 'chu.quan', `/shops/${shop.id}/orders/${orderId}`)
   const again = page.getByRole('button', { name: 'In lại lần 2' })
   await expect(again).toBeVisible()
-  await page.getByRole('button', { name: 'Việc khác với bill' }).click()
-  await shot(page, '29-1-nut-in', [again, page.getByRole('menuitem', { name: 'In phiếu bếp' })])
-  await page.keyboard.press('Escape')
+  await shot(page, '29-1-nut-in', [again])
 
   await printSlip(page, 'In lại lần 2')
   await page.setViewportSize({ width: 302, height: 520 })
   await slipShot(page, '29-2-in-lai')
   await page.emulateMedia({ media: 'screen' })
   await page.setViewportSize({ width: 1180, height: 760 })
-  await page.evaluate(() => dispatchEvent(new Event('afterprint')))
-
-  await page.goto(`/shops/${shop.id}/kitchen`)
-  const ticket = page.getByRole('button', { name: 'In phiếu bếp, Bàn 1' })
-  await expect(ticket).toBeVisible()
-  await shot(page, '29-3-bep', [ticket])
-  await holdPrint(page)
-  await ticket.click()
-  await expect(page.locator('body[data-printed]')).toHaveCount(1)
   await page.evaluate(() => dispatchEvent(new Event('afterprint')))
 
   await cashier('PUT', `${shop.at}/orders/${orderId}/payments/${randomUUID()}`, {
@@ -50,7 +39,7 @@ test('in phiếu, sổ phiếu đã in, mẫu in', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 760 })
 
   await page.goto(`/shops/${shop.id}/prints`)
-  await expect(page.getByRole('link', { name: 'Bàn 1' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Mang đi 1' }).first()).toBeVisible()
   await shot(page, '29-5-da-in', [
     page.getByRole('combobox', { name: 'Loại phiếu' }),
     page.getByRole('combobox', { name: 'Lần in' }),

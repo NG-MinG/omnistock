@@ -1,6 +1,6 @@
 # 11. Nhập hàng, công nợ, lãi gộp
 
-Dành cho chủ quán và quản lý; thủ kho chỉ cần đọc phần 2. Đang nợ ai bao nhiêu, hàng đắt lên chưa, món nào còn lãi.
+Dành cho chủ cửa hàng và quản lý; thủ kho chỉ cần đọc phần 2. Đang nợ ai bao nhiêu, hàng đắt lên chưa, mặt hàng nào còn lãi.
 
 ## Quy trình
 
@@ -16,7 +16,7 @@ Dành cho chủ quán và quản lý; thủ kho chỉ cần đọc phần 2. Đa
 - Người nhận hàng không thấy giá. Người ghi giá thấy số đã đặt và số thực nhận.
 - Mỗi đơn đặt chỉ nhận một lần. Giao thiếu thì đặt đơn mới cho phần còn lại.
 - Không xóa được khoản nợ nào. Ghi sai thì ghi lại, sổ thêm một dòng bằng phần chênh.
-- Nợ tính riêng từng cửa hàng.
+- Nợ tính riêng từng chi nhánh.
 
 ### Lần đầu: đưa nhà cung cấp vào
 Ít người thì bấm **Thêm nhà cung cấp**. Đang nợ sẵn thì mở nhà cung cấp đó, bấm "…", chọn **Điều chỉnh nợ** rồi nhập số đang nợ.
@@ -27,9 +27,9 @@ Có sẵn bảng Excel thì bấm "…", chọn **Nhập từ Excel**, dán bả
 
 1. Tên đã có thì bỏ qua cả dòng, kể cả nợ. Muốn sửa nợ của người đó thì dùng **Điều chỉnh nợ**.
 2. So lại từng số nợ với sổ của bạn. Lúc này chưa ghi gì.
-3. Bấm **Thêm … nhà cung cấp**. Nợ ghi vào cửa hàng đang mở.
+3. Bấm **Thêm … nhà cung cấp**. Nợ ghi vào chi nhánh đang mở.
 
-Chỉ chủ quán nhập được dòng có nợ. Mất mạng giữa chừng thì bấm lại, nợ không bị cộng hai lần.
+Chỉ chủ cửa hàng nhập được dòng có nợ. Mất mạng giữa chừng thì bấm lại, nợ không bị cộng hai lần.
 
 ## 1. Đặt hàng
 Vào **Nhập hàng**, phần **Đơn đặt**, bấm **Đặt hàng**.
@@ -69,12 +69,12 @@ Trả lại hàng: vào **Kho**, bấm **Xuất**, chọn lý do **Trả nhà cu
 
 ![Công nợ](anh/11-4-cong-no.png)
 
-1. Tổng đang nợ mọi nhà cung cấp ở cửa hàng này.
+1. Tổng đang nợ mọi nhà cung cấp ở chi nhánh này.
 2. Số phiếu chưa ghi giá. Còn phiếu chờ thì tổng nợ **chưa đủ**.
 3. Bấm vào để mở sổ nợ.
 
 ### Nhắc khi tới hạn trả
-Mỗi nơi cho nợ một khác: lò mổ 7 ngày, đại lý bia 30 ngày. Mở nhà cung cấp, bấm "…", chọn **Sửa nhà cung cấp**.
+Mỗi nơi cho nợ một khác: xưởng bao bì 7 ngày, nhà phân phối bia 30 ngày. Mở nhà cung cấp, bấm "…", chọn **Sửa nhà cung cấp**.
 
 ![Đặt số ngày được nợ](anh/11-8-han-tra.png)
 
@@ -83,7 +83,7 @@ Mỗi nơi cho nợ một khác: lò mổ 7 ngày, đại lý bia 30 ngày. Mở
 
 ![Khoản tới hạn](anh/11-9-toi-han.png)
 
-1. Tổng đã quá hạn ở cửa hàng này.
+1. Tổng đã quá hạn ở chi nhánh này.
 2. Chỉ xem những nơi quá hạn hoặc sắp tới hạn.
 3. Mỗi nơi quá hạn bao nhiêu, hoặc hạn gần nhất là ngày nào.
 
@@ -96,7 +96,7 @@ Mỗi nơi cho nợ một khác: lò mổ 7 ngày, đại lý bia 30 ngày. Mở
 1. Còn nợ bao nhiêu.
 2. Từng lần nợ thêm, trả bớt, và còn nợ sau lần đó.
 3. **Ghi đã trả**: chuyển khoản, hoặc tiền mặt không lấy từ két.
-4. Sửa tên, số điện thoại, số ngày được nợ; chủ quán có thêm **Điều chỉnh nợ**.
+4. Sửa tên, số điện thoại, số ngày được nợ; chủ cửa hàng có thêm **Điều chỉnh nợ**.
 
 ![Hồ sơ nhà cung cấp](anh/11-10-ho-so.png)
 
@@ -107,12 +107,12 @@ Mỗi nơi cho nợ một khác: lò mổ 7 ngày, đại lý bia 30 ngày. Mở
 
 Phần mềm chưa đối chiếu được khoản chuyển khoản với ngân hàng. Mỗi tháng nên so sổ này với sổ của nhà cung cấp.
 
-## 6. Khai chi phí nhỏ của món
-Rau thơm, gia vị, ga, hộp: không cần cân từng thứ. Vào **Kho**, phần **Định lượng**, mở món.
+## 6. Khai chi phí nhỏ của combo
+Ruy băng, thiệp, băng keo: không cần đếm từng thứ. Vào **Kho**, phần **Định lượng**, mở combo.
 
-![Chi phí nhỏ mỗi phần](anh/11-6-chi-phi-nho.png)
+![Chi phí nhỏ mỗi combo](anh/11-6-chi-phi-nho.png)
 
-1. Ước một số tiền cho mỗi phần. Giá vốn ước tính hiện ngay bên dưới.
+1. Ước một số tiền cho mỗi combo. Giá vốn ước tính hiện ngay bên dưới.
 2. Bấm **Lưu định lượng**.
 
 ## 7. Xem lãi gộp
@@ -121,11 +121,11 @@ Vào **Báo cáo**, phần **Lãi gộp**.
 ![Lãi gộp](anh/11-7-lai-gop.png)
 
 1. Tiền bán được trừ giá vốn. Đây là **ước tính**, chưa trừ lương, mặt bằng, điện nước.
-2. Tiền bán của những món chưa biết giá vốn. Số này không cộng vào lãi.
-3. Mỗi món: giá vốn một phần, lãi và phần trăm giữ lại.
-4. Các món còn thiếu giá vốn. Khai định lượng và ghi giá nguyên liệu thì những lần bán **sau đó** mới tính được.
+2. Tiền bán của những mặt hàng chưa biết giá vốn. Số này không cộng vào lãi.
+3. Mỗi mặt hàng: giá vốn một cái, lãi và phần trăm giữ lại.
+4. Các mặt hàng còn thiếu giá vốn. Ghi giá ở phiếu nhập thì những lần bán **sau đó** mới tính được.
 
-Giá vốn một phần tăng từ 5% so với kỳ trước thì có nhãn và một dòng nhắc ở đầu trang. Món đã bán giữ giá vốn lúc bán, giá hàng đổi sau đó không làm đổi lãi cũ.
+Giá vốn tăng từ 5% so với kỳ trước thì có nhãn và một dòng nhắc ở đầu trang. Mặt hàng đã bán giữ giá vốn lúc bán, giá hàng đổi sau đó không làm đổi lãi cũ.
 
 Các số này để quyết định giá bán, không dùng cho sổ kế toán.
 

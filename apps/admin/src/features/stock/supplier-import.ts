@@ -72,7 +72,7 @@ export function planOf(text: string, known: SupplierDebtView[], mayOwe: boolean)
     } else if (seen.has(key)) {
       plan.repeated.push({ line, name, why: `Trùng dòng ${seen.get(key)}` })
     } else if (have.has(key)) plan.repeated.push({ line, name, why: takenBecause(debt) })
-    else if (debt > 0 && !mayOwe) wrong('Chỉ chủ quán ghi được nợ cũ')
+    else if (debt > 0 && !mayOwe) wrong('Chỉ chủ cửa hàng ghi được nợ cũ')
     else {
       seen.set(key, line)
       plan.rows.push({ line, name, phone, debt, termDays: term ? Number(term) : null })

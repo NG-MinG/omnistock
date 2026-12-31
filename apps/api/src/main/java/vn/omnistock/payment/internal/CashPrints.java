@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,8 +35,7 @@ class CashPrints implements PrintSource {
   }
 
   @Override
-  public Printed print(
-      CurrentUser user, UUID storeId, PrintKind kind, UUID documentId, @Nullable String part) {
+  public Printed print(CurrentUser user, UUID storeId, PrintKind kind, UUID documentId) {
     user.require(ShiftService.CASH_HANDLERS);
     if (kind == PrintKind.CASH_MOVE) {
       user.requireAnyRight(Right.CASH_MOVE, Right.DEBT, Right.DEPOSIT);

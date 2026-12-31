@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import vn.omnistock.ShopIT;
 
-/** docs/specs/PAY-5. Mỗi đơn là một món hàng 200.000 bán ở quầy. */
+/** docs/specs/PAY-5. Mỗi đơn là một mặt hàng 200.000 bán ở quầy. */
 class CreditIT extends ShopIT {
   private static final String APPROVE = "{\"approve\": true}";
   private static final String REJECT = "{\"approve\": false}";
@@ -251,7 +251,7 @@ class CreditIT extends ShopIT {
         .isEqualTo(403);
     assertThat(status(put(path(customer)), cashier, profile("Chú Hùng", null, 900_000, 0)))
         .isEqualTo(403);
-    for (var role : List.of("WAITER", "KITCHEN", "WAREHOUSE")) {
+    for (var role : List.of("SELLER", "WAREHOUSE")) {
       assertThat(
               status(
                   post("/api/v1/customers/lookup"),

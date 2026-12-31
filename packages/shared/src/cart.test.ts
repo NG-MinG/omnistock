@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addToCart, changeQuantity, lineAmount, optionProblem, toRound, workedBy } from './cart'
+import { addToCart, changeQuantity, lineAmount, optionProblem, toRound } from './cart'
 
 const option = (id: string, price: number) => ({ id, name: id, price, soldOut: false })
 const small = option('nho', 0)
@@ -33,23 +33,4 @@ test('báo đúng nhóm chưa chọn đủ', () => {
   expect(optionProblem(menu, tea, new Set())).toBe('Cỡ: chọn ít nhất 1')
   expect(optionProblem(menu, tea, new Set(['nho', 'lon']))).toBe('Cỡ: chọn nhiều nhất 1')
   expect(optionProblem(menu, tea, new Set(['lon']))).toBeUndefined()
-})
-
-test('mỗi người làm một dòng, đổi về cùng người thì dồn lại', () => {
-  const wash = { ...tea, id: 'goi', service: true }
-  const line = { item: wash, options: [], quantity: 1, note: '' }
-  let cart = addToCart([], line)
-  cart = workedBy(cart, cart[0]?.key ?? '', 'hoa')
-  cart = addToCart(cart, line)
-  expect(cart.map((l) => l.workerId)).toEqual(['hoa', undefined])
-  expect(toRound(cart)[0]).toMatchObject({ itemId: 'goi', workerId: 'hoa' })
-  expect(toRound(cart)[1]).not.toHaveProperty('workerId')
-
-  const merged = workedBy(cart, cart[1]?.key ?? '', 'hoa')
-  expect(merged).toHaveLength(1)
-  expect(merged[0]).toMatchObject({ workerId: 'hoa', quantity: 2 })
-
-  const cleared = workedBy(merged, merged[0]?.key ?? '', '')
-  expect(cleared[0]).not.toHaveProperty('workerId')
-  expect(cleared[0]?.quantity).toBe(2)
 })

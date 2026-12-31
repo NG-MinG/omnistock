@@ -13,7 +13,7 @@
 
 **Quy tắc**
 - Báo giá **không trừ kho, chưa phải doanh thu**. Mỗi chuyến giao là một đơn riêng, trừ kho và tính doanh thu vào ngày giao.
-- Hàng trong báo giá bán **đúng giá đã hứa**, dù giá ở cửa hàng đã tăng hay giảm.
+- Hàng trong báo giá bán **đúng giá đã hứa**, dù giá ở chi nhánh đã tăng hay giảm.
 - Không giao được quá số đã báo.
 - Quá hạn mà chưa giao chuyến nào thì phải gia hạn mới bán được. Đã giao chuyến đầu thì giá giữ tới khi giao đủ hoặc kết thúc.
 - Báo giá có ghi khách thì mọi chuyến đều tính cho khách đó.
@@ -38,7 +38,7 @@ Vào **Quầy**, bấm các hàng khách hỏi. Khách quen thì bấm **Chọn 
 Không sửa được báo giá đã lập. Cần đổi thì lập bản mới rồi kết thúc bản cũ.
 
 ## 2. In đưa khách
-Mở báo giá, bấm **…**, chọn **In báo giá**. Khổ giấy chọn ở [Mẫu in](29-phieu-in.md#4-chọn-khổ-giấy-nội-dung-phiếu).
+Mở báo giá, bấm **…**, chọn **In báo giá**. Khổ giấy chọn ở [Mẫu in](29-phieu-in.md#3-tự-sắp-mẫu-in).
 
 ![Bản in báo giá](anh/28-3-ban-in.png)
 

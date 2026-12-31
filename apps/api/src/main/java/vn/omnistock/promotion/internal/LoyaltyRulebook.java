@@ -61,7 +61,9 @@ class LoyaltyRulebook {
     return programs.findAll().stream().findFirst().orElse(null);
   }
 
-  /** Bill đang đóng lúc chủ quán bấm lưu vẫn thấy trọn một bộ, vì mức và đợt đi theo revision. */
+  /**
+   * Bill đang đóng lúc chủ cửa hàng bấm lưu vẫn thấy trọn một bộ, vì mức và đợt đi theo revision.
+   */
   private LoyaltyRules rules(@Nullable LoyaltyProgram program) {
     if (program == null) {
       return LoyaltyRules.OFF;
@@ -78,7 +80,7 @@ class LoyaltyRulebook {
         program.limits());
   }
 
-  /** Mức và hệ số nhân của từng món nếu bill đóng vào lúc {@code at}. */
+  /** Mức và hệ số nhân của từng mặt hàng nếu bill đóng vào lúc {@code at}. */
   List<Line> lines(
       LoyaltyRules rules, Tier tier, UUID storeId, FormulaClock at, List<PaidItem> items) {
     boolean byCategory = rules.rates().stream().anyMatch(r -> r.categoryId() != null);
@@ -124,7 +126,7 @@ class LoyaltyRulebook {
     return view(program);
   }
 
-  /** Không ghi gì. {@code items}: tiền thực trả giả định của từng món. */
+  /** Không ghi gì. {@code items}: tiền thực trả giả định của từng mặt hàng. */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public FormulaResult tryOut(
       CurrentUser user,
@@ -243,7 +245,7 @@ class LoyaltyRulebook {
     return id == null ? "" : names.getOrDefault(id, "");
   }
 
-  /** Nội dung nhật ký: kèm tên món, vì người đọc không hiểu mã. */
+  /** Nội dung nhật ký: kèm tên mặt hàng, vì người đọc không hiểu mã. */
   private static Map<String, @Nullable Object> written(
       LoyaltyRules rules, Map<UUID, String> names) {
     var all = new LinkedHashMap<String, @Nullable Object>();

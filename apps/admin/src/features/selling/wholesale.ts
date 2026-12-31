@@ -23,7 +23,7 @@ export function unitPrice(item: Item, channel: SalesChannel, quantity: number): 
   return Math.min(item.price, ...tiers.filter((t) => quantity >= t.from).map((t) => t.price))
 }
 
-/** Giỏ theo giá của thực đơn đang hiện: đổi kênh, đổi số lượng thì giá đổi theo. */
+/** Giỏ theo giá của danh sách hàng đang hiện: đổi kênh, đổi số lượng thì giá đổi theo. */
 export function repriced(
   cart: CartLine[],
   menu: StoreMenu,

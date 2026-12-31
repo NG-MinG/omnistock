@@ -18,7 +18,7 @@ import vn.omnistock.tenancy.Right;
 import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Vai trò riêng của quán: vài việc gốc, bớt vài quyền. Quy tắc: docs/specs/TEN-11. */
+/** Vai trò riêng của cửa hàng: vài việc gốc, bớt vài quyền. Quy tắc: docs/specs/TEN-11. */
 @Entity
 @Getter(AccessLevel.PACKAGE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

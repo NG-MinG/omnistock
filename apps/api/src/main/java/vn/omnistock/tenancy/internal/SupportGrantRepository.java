@@ -18,7 +18,7 @@ interface SupportGrantRepository extends JpaRepository<SupportGrant, UUID> {
   @Query("select g from SupportGrant g where g.endedAt is null and g.expiresAt > :now")
   Optional<SupportGrant> findOpen(Instant now);
 
-  /** Chạy trong phạm vi của quán, ở đầu mỗi yêu cầu của đại lý. */
+  /** Chạy trong phạm vi của cửa hàng, ở đầu mỗi yêu cầu của đại lý. */
   @Transactional(readOnly = true)
   @Query(
       """
@@ -33,7 +33,7 @@ interface SupportGrantRepository extends JpaRepository<SupportGrant, UUID> {
   @Query(
       value =
           """
-          select t.id as "id", t.name as "name", t.logo_id as "logoId", t.trade as "trade",
+          select t.id as "id", t.name as "name", t.logo_id as "logoId",
             t.business_line as "line",
             t.partner_name as "partnerName", max(g.expires_at) as "supportUntil"
           from support_grant g join tenant t on t.id = g.tenant_id
@@ -50,8 +50,6 @@ interface SupportGrantRepository extends JpaRepository<SupportGrant, UUID> {
     String getName();
 
     @Nullable UUID getLogoId();
-
-    String getTrade();
 
     @Nullable String getLine();
 

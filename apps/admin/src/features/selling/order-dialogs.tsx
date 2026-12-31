@@ -13,11 +13,9 @@ import {
   putDepositUse,
   putPayment,
   putRefund,
-  putSessionTable,
   putSurchargeWaived,
   type StoreView,
   useGetCashRounding,
-  useGetFloor,
   useGetMyShift,
   useListCouriers,
   useListDeposits,
@@ -37,10 +35,9 @@ import { channelOf, isMarketplace, type SalesChannel } from '@/lib/channels'
 import { formatVnd } from '@/lib/format'
 import { NOTE_LIMIT, type ReasonChoice, reasonToSend, useReasonChoices } from '@/lib/reasons'
 import { roundOff } from '@/lib/rounding'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
-import { byArea, CANCEL_REASONS, heldByOthers, surchargeName, withSurcharge } from './labels'
+import { CANCEL_REASONS, heldByOthers, SURCHARGE } from './labels'
 import { QuantityField } from './quantity-field'
 
 type Base = { store: StoreView; onClose: () => void }
@@ -58,20 +55,12 @@ export function CancelDialog({ store, line, onClose }: Base & { line: OrderLineV
   return (
     <ActionDialog
       title={`Xin hủy ${line.name}`}
-      description={
-        line.goods
-          ? line.status === 'SERVED'
-            ? 'Quản lý duyệt. Hàng khách đã nhận được ghi là hao hụt.'
-            : 'Quản lý duyệt thì hàng ra khỏi bill và về kho.'
-          : line.status === 'SENT'
-            ? say('Bếp xác nhận chưa nấu, hoặc quản lý duyệt, thì món mới ra khỏi bill.')
-            : say('Bếp đã nấu nên phải có quản lý duyệt. Món đã nấu được ghi là hao hụt.')
-      }
-      submitLabel={amount ? say(`Xin hủy ${amount} phần`) : 'Xin hủy'}
+      description="Quản lý duyệt thì hàng ra khỏi bill và về kho."
+      submitLabel={amount ? `Xin hủy ${amount} cái` : 'Xin hủy'}
       onClose={onClose}
       onSubmit={async () => {
         if (!Number.isInteger(amount) || amount < 1 || amount > line.quantity) {
-          return say(`Số phần từ 1 tới ${line.quantity}`)
+          return `Số lượng từ 1 tới ${line.quantity}`
         }
         if (!reason) return 'Chọn lý do'
         if (reason === 'OTHER' && !note.trim()) return 'Ghi rõ lý do'
@@ -84,7 +73,7 @@ export function CancelDialog({ store, line, onClose }: Base & { line: OrderLineV
     >
       {line.quantity > 1 && (
         <QuantityField
-          label={say('Số phần hủy')}
+          label="Số lượng hủy"
           max={line.quantity}
           value={quantity}
           onChange={setQuantity}
@@ -97,7 +86,7 @@ export function CancelDialog({ store, line, onClose }: Base & { line: OrderLineV
       >
         {(c) => (
           <Input
-            placeholder={say('Ví dụ: khách đổi món')}
+            placeholder="Ví dụ: khách đổi hàng"
             {...c}
             value={note}
             maxLength={NOTE_LIMIT}
@@ -105,41 +94,6 @@ export function CancelDialog({ store, line, onClose }: Base & { line: OrderLineV
           />
         )}
       </LabeledField>
-    </ActionDialog>
-  )
-}
-
-export function MoveDialog(props: Base & { sessionId: string; from: string }) {
-  const { store, sessionId, from, onClose } = props
-  const floor = useGetFloor(store.id)
-  const [tableId, setTableId] = useState('')
-  const free = floor.data?.filter((t) => !t.sessionId) ?? []
-  return (
-    <ActionDialog
-      title={`Chuyển khách khỏi ${from}`}
-      description={say('Mọi món đi theo khách. Bếp thấy tên bàn mới ngay.')}
-      submitLabel={`Chuyển sang ${free.find((t) => t.id === tableId)?.name ?? 'bàn khác'}`}
-      onClose={onClose}
-      onSubmit={async () => {
-        if (!tableId) return 'Chọn bàn trống'
-        await putSessionTable(store.id, sessionId, { tableId })
-        return undefined
-      }}
-    >
-      {floor.data && free.length === 0 && <p>Không còn bàn nào trống.</p>}
-      {free.length > 0 && (
-        <div className="-m-1 grid max-h-[45dvh] gap-4 overflow-y-auto p-1">
-          {byArea(free).map(([area, tables]) => (
-            <ChoiceGrid
-              key={area}
-              legend={area}
-              options={tables.map((t) => ({ value: t.id, label: withSurcharge(t) }))}
-              value={tableId}
-              onChange={setTableId}
-            />
-          ))}
-        </div>
-      )}
     </ActionDialog>
   )
 }
@@ -184,8 +138,7 @@ export function PayDialog({
     query: { enabled: !market && can(tenant, 'DEPOSIT') },
   })
   const usable = deposits.data?.filter((d) => d.left > 0) ?? []
-  // Đơn tại bàn không có gì để gửi đi.
-  const ships = !market && order.kind !== 'DINE_IN'
+  const ships = !market
   const couriers = useListCouriers({ query: { enabled: ships } })
   const carriers = couriers.data?.filter((c) => c.active) ?? []
   const [courierId, setCourierId] = useState('')
@@ -422,7 +375,7 @@ export function WaiveSurchargeDialog({ store, order, onClose }: Base & { order: 
   const [reason, setReason] = useState('')
   return (
     <ActionDialog
-      title={`Bỏ ${surchargeName(order).toLowerCase()} ${order.label}`}
+      title={`Bỏ ${SURCHARGE.toLowerCase()} ${order.label}`}
       submitLabel={`Bỏ ${formatVnd(order.surcharge)}`}
       onClose={onClose}
       onSubmit={async () => {
@@ -509,7 +462,7 @@ export function RefundDialog(
       <LabeledField label="Lý do" required>
         {(c) => (
           <Input
-            placeholder={say('Ví dụ: món bị nguội')}
+            placeholder="Ví dụ: hàng bị nguội"
             {...c}
             value={reason}
             maxLength={200}

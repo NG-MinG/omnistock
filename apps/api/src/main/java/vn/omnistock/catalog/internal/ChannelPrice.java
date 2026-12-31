@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Một món trên một kênh, chung mọi cửa hàng. Chưa có dòng là có bán, theo giá cửa hàng. */
+/** Một mặt hàng trên một kênh, chung mọi cửa hàng. Chưa có dòng là có bán, theo giá cửa hàng. */
 @Entity
 @DynamicUpdate // database chỉ cho sửa giá và mức bán
 @Getter(AccessLevel.PACKAGE)

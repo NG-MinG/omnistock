@@ -1,6 +1,6 @@
 # Phần 35: Ngành hàng và đường dẫn trang
 
-**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [TEN-8](../specs/TEN-8-nganh-hang.md) · **Cách dùng:** [hướng dẫn 1, mục 6](../huong-dan/1-mo-quan-nhan-su.md) · **Kết luận: đạt, chờ người đọc từng dòng (mức Đỏ)**
+**Ngày thử:** 24/12/2026, máy dev, PostgreSQL thật · **Đặc tả:** [TEN-8](../specs/TEN-8-nganh-hang.md) · **Cách dùng:** [hướng dẫn 1, mục 6](../huong-dan/1-mo-cua-hang-nhan-vien.md) · **Kết luận: đạt, chờ người đọc từng dòng (mức Đỏ)**
 
 ## Quy trình đã thử
 Chủ mở trang Cửa hàng → đổi Ăn uống sang Bán lẻ → menu mất Bàn, Bếp, có Hàng hóa, Chi nhánh → tải lại trang vẫn là Bán lẻ, hàng cũ còn → đổi về Ăn uống → thấy lại Bàn, Thực đơn và hàng cũ.

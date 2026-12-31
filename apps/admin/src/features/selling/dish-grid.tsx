@@ -1,6 +1,6 @@
 import { CalendarClock } from 'lucide-react'
 import { useState } from 'react'
-import type { Buffet, Item, Product, StoreMenu } from '@/api/generated/api'
+import type { Item, Product, StoreMenu } from '@/api/generated/api'
 import { ActionDialog } from '@/components/action-dialog'
 import { ChoiceGrid } from '@/components/choice-grid'
 import { FoodTile, tileKind } from '@/components/food-tile'
@@ -8,35 +8,28 @@ import { SearchBox } from '@/components/list-toolbar'
 import { formatVnd, partsLabel, searchKey } from '@/lib/format'
 import { perUnit } from '@/lib/measure'
 import { samplePhoto } from '@/lib/sample-photo'
-import { say } from '@/lib/wording'
-import { isTaking } from './buffet'
 
 type Props = {
   menu: StoreMenu
-  /** Số phần đã chọn của từng món. */
+  /** Số đã chọn của từng mặt hàng. */
   inCart: ReadonlyMap<string, number>
   onPick: (item: Item) => void
-  goodsOnly?: boolean
-  /** Vé của bàn: món trong các nhóm này ghi "Trong vé" thay cho giá. */
-  buffet?: Buffet
   searchLabel?: string
 }
 
-/** Một ô trên lưới: một món, hoặc một sản phẩm gom các biến thể của nó. */
+/** Một ô trên lưới: một mặt hàng, hoặc một sản phẩm gom các biến thể của nó. */
 type Tile = { id: string; name: string; photoId: string | null; items: Item[]; product?: Product }
 
-/** Tìm, nhóm và lưới món. Hàng nhiều cỡ, màu chỉ chiếm một ô, bấm vào mới chọn loại. */
+/** Tìm, nhóm và lưới hàng. Hàng nhiều cỡ, màu chỉ chiếm một ô, bấm vào mới chọn loại. */
 export function DishGrid(props: Props) {
-  const { menu, inCart, onPick, goodsOnly, buffet, searchLabel = say('Tìm món') } = props
+  const { menu, inCart, onPick, searchLabel = 'Tìm hàng' } = props
   const [find, setFind] = useState('')
   const [only, setOnly] = useState<string | null>(null)
   const [choosing, setChoosing] = useState<Tile | null>(null)
   const productOf = new Map(menu.products.map((p) => [p.id, p]))
   const key = searchKey(find)
-  const all = menu.categories
-    .map((c) => ({ ...c, items: c.items.filter((i) => !goodsOnly || !i.needsKitchen) }))
-    .filter((c) => c.items.length > 0)
-  // Đang tìm thì tìm trong cả thực đơn, không bó trong nhóm đang chọn.
+  const all = menu.categories.filter((c) => c.items.length > 0)
+  // Đang tìm thì tìm trong mọi hàng, không bó trong nhóm đang chọn.
   const categories = all
     .filter((c) => key || !only || c.id === only)
     .map((c) => ({
@@ -49,17 +42,15 @@ export function DishGrid(props: Props) {
       ),
     }))
     .filter((c) => c.tiles.length > 0)
-  // Có ảnh món, hoặc ảnh mẫu cho quá nửa thực đơn, thì ảnh lên đầu ô; không thì ô gọn.
+  // Có ảnh hàng, hoặc ảnh mẫu cho quá nửa số hàng, thì ảnh lên đầu ô; không thì ô gọn.
   const items = all.flatMap((c) => c.items)
   const pictured =
     items.some((i) => i.photoId) ||
     items.filter((i) => samplePhoto(i.name)).length * 2 > items.length
   const schedules = [...new Set(items.flatMap((i) => i.schedule ?? []))]
-  const covered = (categoryId: string) => !!buffet?.categoryIds.includes(categoryId)
-  const taking = !buffet || isTaking(buffet)
   const alike = lookAlikes(categories.flatMap((c) => c.tiles))
   return (
-    <section aria-label={say('Chọn món')} className="pt-3 lg:border-r">
+    <section aria-label="Chọn hàng" className="pt-3 lg:border-r">
       <div className="bleed pad bg-card portrait:max-md:sticky portrait:max-md:top-0 portrait:max-md:z-20 portrait:max-md:-mt-3 portrait:max-md:pt-3">
         <div className="flex pb-2.5">
           <SearchBox
@@ -71,7 +62,7 @@ export function DishGrid(props: Props) {
         </div>
         {all.length > 1 && (
           <fieldset
-            aria-label={say('Nhóm món')}
+            aria-label="Nhóm hàng"
             className="bleed pad flex min-w-0 gap-1.5 overflow-x-auto pb-3 [scrollbar-width:none]"
           >
             {[{ id: null, name: 'Tất cả' }, ...all].map((c) => (
@@ -99,18 +90,13 @@ export function DishGrid(props: Props) {
       )}
       {categories.length === 0 && (
         <p className="py-6 text-muted-foreground">
-          {find ? say('Không có món nào khớp.') : say('Cửa hàng chưa có món nào đang bán.')}
+          {find ? 'Không có mặt hàng nào khớp.' : 'Chi nhánh chưa có mặt hàng nào đang bán.'}
         </p>
       )}
       {categories.map((c) => (
         <section key={c.id} aria-label={c.name} className="pb-5">
           <h2 className="display pb-2.5 text-sm">
             {c.name}
-            {covered(c.id) && !taking && (
-              <span className="pl-2 font-normal text-muted-foreground text-sm">
-                Hết giờ gọi theo vé
-              </span>
-            )}
             {!c.serving && (
               <span className="pl-2 font-normal text-muted-foreground text-sm">Ngoài giờ bán</span>
             )}
@@ -122,7 +108,6 @@ export function DishGrid(props: Props) {
                   tile={tile}
                   pictured={pictured}
                   alike={alike.has(tile.id)}
-                  {...(covered(c.id) && { ticket: taking ? 'Trong vé' : 'Hết giờ' })}
                   count={tile.items.reduce((sum, i) => sum + (inCart.get(i.id) ?? 0), 0)}
                   onClick={() => {
                     const [item] = tile.items
@@ -174,12 +159,10 @@ function TileButton(props: {
   tile: Tile
   pictured: boolean
   alike: boolean
-  /** Món theo vé: chữ đứng thay cho giá. */
-  ticket?: string
   count: number
   onClick: () => void
 }) {
-  const { tile, pictured, alike, ticket, count, onClick } = props
+  const { tile, pictured, alike, count, onClick } = props
   const soldOut = tile.items.every((i) => i.soldOut)
   const short = !soldOut && tile.items.every((i) => i.soldOut || i.shortOfStock)
   const prices = tile.items.map((i) => i.price)
@@ -223,11 +206,7 @@ function TileButton(props: {
             {!soldOut && Math.max(...prices) > lowest && (
               <span className="font-normal text-muted-foreground text-xs">từ </span>
             )}
-            {ticket && (!soldOut || ticket === 'Hết giờ')
-              ? ticket
-              : soldOut
-                ? 'Hết'
-                : `${formatVnd(lowest)}${perUnit(tile.items[0]?.measure)}`}
+            {soldOut ? 'Hết' : `${formatVnd(lowest)}${perUnit(tile.items[0]?.measure)}`}
           </span>
           {tile.product && (
             <span className="float-right text-muted-foreground text-xs leading-[1.375rem]">
@@ -321,7 +300,7 @@ function VariantDialog(props: {
   )
 }
 
-/** Các món giống nhau ở đầu tên thì phải thấy cả phần cuối mới phân biệt được. */
+/** Các mặt hàng giống nhau ở đầu tên thì phải thấy cả phần cuối mới phân biệt được. */
 function lookAlikes(tiles: Tile[]): Set<string> {
   const byStart = new Map<string, string[]>()
   for (const i of tiles) {

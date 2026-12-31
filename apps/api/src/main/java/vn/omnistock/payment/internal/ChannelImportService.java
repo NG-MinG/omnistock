@@ -77,7 +77,7 @@ class ChannelImportService {
       @Nullable Long statedTotal,
       List<FileLine> lines) {}
 
-  /** Đọc một lần cho cả lô, để thực đơn lớn không bị tải lại ở từng đơn. */
+  /** Đọc một lần cho cả lô, để danh sách hàng lớn không bị tải lại ở từng đơn. */
   private record Goods(
       Map<Listing, Match> matches, Map<UUID, Offer> offers, Map<String, Known> known) {}
 
@@ -281,8 +281,8 @@ class ChannelImportService {
   }
 
   /**
-   * Xét từng dòng để một món quá rẻ không lẫn trong đơn lớn, và xét cả đơn để voucher không che
-   * được.
+   * Xét từng dòng để một mặt hàng quá rẻ không lẫn trong đơn lớn, và xét cả đơn để voucher không
+   * che được.
    */
   private static int lowest(MarketOrders.Sale sale, long listed, long total) {
     return sale.lines().stream()

@@ -1,9 +1,9 @@
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Dialog } from '@base-ui/react/dialog'
 import { useNavigate } from '@tanstack/react-router'
-import { type LucideIcon, Search, ShoppingBag, UtensilsCrossed } from 'lucide-react'
+import { type LucideIcon, Search, ShoppingBag } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useGetFloor, useListOpenOrders, useListSettings, useListStores } from '@/api/generated/api'
+import { useListOpenOrders, useListSettings, useListStores } from '@/api/generated/api'
 import { DialogOverlay } from '@/components/ui/dialog'
 import {
   fullLabel,
@@ -14,9 +14,8 @@ import {
   partOf,
   usableIn,
 } from '@/features/settings/parts'
-import { searchKey, shortElapsed } from '@/lib/format'
+import { searchKey } from '@/lib/format'
 import { ORDER_KIND } from '@/lib/order-kind'
-import { say, servesFood } from '@/lib/wording'
 import { isShared, type Page } from './pages'
 import { can } from './rights'
 import { useMyPages } from './rules'
@@ -35,7 +34,7 @@ type Hit = {
 const SETTINGS = '/shops/$tenantId/settings'
 type HitGroup = { value: string; items: Hit[] }
 
-/** Gõ vài chữ để tới bất kỳ mục, đơn hay bàn nào. Mở bằng nút hoặc Ctrl/⌘ K. */
+/** Gõ vài chữ để tới bất kỳ mục hay đơn nào. Mở bằng nút hoặc Ctrl/⌘ K. */
 export function QuickFind({ storeId }: { storeId: string | undefined }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -97,8 +96,8 @@ function Finder({ storeId, onDone }: { storeId: string | undefined; onDone: () =
       <div className="flex items-center gap-3 border-b px-4">
         <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <Autocomplete.Input
-          aria-label="Tìm mục, đơn, bàn, thiết lập"
-          placeholder="Tìm mục, đơn, bàn, thiết lập"
+          aria-label="Tìm mục, đơn, thiết lập"
+          placeholder="Tìm mục, đơn, thiết lập"
           className="h-14 min-w-0 flex-1 bg-transparent text-base md:text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
@@ -146,11 +145,10 @@ function useSettingHits(chosen: string | undefined): HitGroup[] {
   const mine = useMyPages(chosen).some((p) => p.to === SETTINGS)
   const levels = useListSettings({ query: { enabled: mine } }).data ?? []
   const places = usePlaces(chosen)
-  const food = servesFood(tenant.trade)
   const toPart = (part: PartKey, label: string, id: string): Hit => ({
     id,
     label,
-    note: partLabel(part, food),
+    note: partLabel(part),
     text: searchKey(label),
     icon: PART[part].icon,
     go: () =>
@@ -159,11 +157,9 @@ function useSettingHits(chosen: string | undefined): HitGroup[] {
   const items = [
     ...(mine
       ? [
-          ...usableIn(levels, food, '').map((s) => toPart(partOf(s), fullLabel(s.name), s.name)),
-          ...Object.entries(MONEY)
-            .filter(([key]) => food || key !== 'service')
-            .map(([key, label]) => toPart('money', label, key)),
-          toPart('reasons', say('Lý do hủy món, giảm giá, trả hàng'), 'reasons'),
+          ...usableIn(levels, '').map((s) => toPart(partOf(s), fullLabel(s.name), s.name)),
+          ...Object.entries(MONEY).map(([key, label]) => toPart('money', label, key)),
+          toPart('reasons', 'Lý do hủy hàng, giảm giá, trả hàng', 'reasons'),
         ]
       : []),
     ...places.map(
@@ -180,7 +176,7 @@ function useSettingHits(chosen: string | undefined): HitGroup[] {
   return [{ value: 'Thiết lập', items }]
 }
 
-/** Chỉ gọi khi hộp đang mở. Vai trò không thấy đơn hay bàn thì không hỏi máy chủ. */
+/** Chỉ gọi khi hộp đang mở. Vai trò không thấy đơn thì không hỏi máy chủ. */
 function useHits(chosen: string | undefined): HitGroup[] {
   const tenant = useTenant()
   const navigate = useNavigate()
@@ -190,7 +186,6 @@ function useHits(chosen: string | undefined): HitGroup[] {
   const sells = pages.some((p) => p.to === '/shops/$tenantId/orders')
   const query = { query: { enabled: sells && storeId !== '' } }
   const orders = useListOpenOrders(storeId, query)
-  const floor = useGetFloor(storeId, query)
   const params = { tenantId: tenant.id }
   const search = storeId ? { store: storeId } : {}
 
@@ -236,27 +231,6 @@ function useHits(chosen: string | undefined): HitGroup[] {
             search,
           }),
       })),
-    },
-    {
-      value: 'Bàn có khách',
-      items: (floor.data ?? []).flatMap((t) =>
-        t.sessionId
-          ? [
-              {
-                id: t.id,
-                label: t.name,
-                ...(t.openedAt && { note: shortElapsed(t.openedAt) }),
-                icon: UtensilsCrossed,
-                go: () =>
-                  void navigate({
-                    to: '/shops/$tenantId/tables/$sessionId',
-                    params: { ...params, sessionId: t.sessionId ?? '' },
-                    search,
-                  }),
-              },
-            ]
-          : [],
-      ),
     },
   ]
   return groups.filter((g) => g.items.length > 0)

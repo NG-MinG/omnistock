@@ -1,6 +1,5 @@
 import { ChoiceGrid } from '@/components/choice-grid'
 import { MEASURES, type Measure } from '@/lib/measure'
-import { sayFor } from '@/lib/wording'
 
 type Props = {
   value: Measure | null
@@ -20,7 +19,7 @@ export function MeasureField({ value, locked, onChange }: Props) {
       legend="Bán theo"
       columns={4}
       options={[
-        { value: EACH, label: sayFor('Phần, cái', 'Cái') },
+        { value: EACH, label: 'Cái' },
         { value: 'KILOGRAM', label: 'Kg' },
         { value: 'METER', label: 'Mét' },
         { value: 'LITER', label: 'Lít' },

@@ -5,8 +5,6 @@ import {
   Clock,
   Coins,
   FileDown,
-  Flag,
-  HandCoins,
   ListFilter,
   type LucideIcon,
   MessageSquareText,
@@ -15,8 +13,6 @@ import {
   Scale,
   ShieldCheck,
   Tags,
-  Ticket,
-  TimerOff,
   Undo2,
   User,
 } from 'lucide-react'
@@ -66,11 +62,7 @@ const ICONS: Record<RiskAlertViewRule, LucideIcon> = {
   POINTS_OFTEN: Coins,
   STAFF_TIP: MessageSquareText,
   REFUND_WITHOUT_GOODS: Undo2,
-  GUEST_REPORT: Flag,
-  CLOCK_STOPPED_EARLY: TimerOff,
-  DEPOSIT_ELSEWHERE: HandCoins,
   GROUP_PRICE_OFTEN: Tags,
-  TICKETS_SHORT: Ticket,
   CHANNEL_PRICE_LOW: FileDown,
 }
 

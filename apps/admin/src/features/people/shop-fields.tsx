@@ -5,7 +5,7 @@ import { LabeledField } from '@/components/labeled-field'
 import { TextField } from '@/components/text-field'
 import { Input } from '@/components/ui/input'
 import { contactSchema, toContact } from './contact-dialog'
-import { type Line, TradeChoice, tradeOf } from './trade-choice'
+import { type Line, TradeChoice } from './trade-choice'
 
 const required = (message: string) => z.string().trim().min(1, message).max(200, 'Tối đa 200 ký tự')
 export const shopSchema = z.object({
@@ -33,10 +33,8 @@ export const EMPTY_SHOP: ShopValues = {
   line: 'GROCERY',
   contact: { person: '', phone: '', address: '' },
 }
-/** Nhóm ngành suy ra từ ngành cụ thể, người mở không phải chọn hai lần. */
 export const toShop = (values: ShopValues) => ({
   ...values,
-  trade: tradeOf(values.line),
   contact: toContact(values.contact),
 })
 export const toPartner = ({ name, taxCode, ownerEmail, contact }: ShopValues) => ({

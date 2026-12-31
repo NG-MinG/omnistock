@@ -9,7 +9,7 @@ type Props = {
   children: ReactNode
 }
 
-/** Trang chưa thuộc quán nào: nhận lời mời, vận hành. */
+/** Trang chưa thuộc cửa hàng nào: nhận lời mời, vận hành. */
 export function PlainPage({ title, wide = false, action, children }: Props) {
   return (
     <div className="min-h-dvh pb-16">

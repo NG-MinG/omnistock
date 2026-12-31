@@ -12,6 +12,8 @@
 ## Phạm vi
 Làm: trang đặt hàng riêng của từng cửa hàng (bán lẻ và quán ăn); đến lấy, giao tận nơi, hẹn giờ; phí giao theo khu vực; giữ hàng; màn hình nhận và theo dõi đơn; tài xế của quán; tiền tài xế thu hộ nộp về két.
 
+Đường dẫn theo nơi đăng, theo món và nhân viên nhập đơn từ tin nhắn: làm sau, ở [CHN-9](CHN-9-ban-qua-chat.md).
+
 Không làm: thanh toán online (đang gác), bản đồ và phí tính theo km tự động (cần dịch vụ bản đồ, chủ quán đặt khu vực kiểu "Dưới 3 km" thay thế), đơn vị giao hàng ngoài (làm sau, ở [PAY-7](PAY-7-don-vi-giao-hang.md)), tin nhắn cho khách (cần Zalo ZBS), voucher và điểm trên web, tiền cọc.
 
 ## Quy tắc

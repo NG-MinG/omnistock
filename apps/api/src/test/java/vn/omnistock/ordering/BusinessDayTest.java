@@ -26,4 +26,14 @@ class BusinessDayTest {
                 UUID.randomUUID(), 6, () -> BusinessDay.of(fiveInTheMorning)))
         .isEqualTo(LocalDate.of(2026, 12, 21));
   }
+
+  @Test
+  void theShopChoosesItsOwnClosingHour() {
+    var fiveInTheMorning = Instant.parse("2026-12-21T22:00:00Z"); // 05:00 ngày 22
+    assertThat(BusinessDay.of(fiveInTheMorning)).isEqualTo(LocalDate.of(2026, 12, 22));
+    assertThat(
+            TenantContext.<LocalDate, RuntimeException>callAs(
+                UUID.randomUUID(), 6, () -> BusinessDay.of(fiveInTheMorning)))
+        .isEqualTo(LocalDate.of(2026, 12, 21));
+  }
 }

@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.omnistock.tenancy.CurrentUser;
 
-/** Người liên hệ của quán hoặc đại lý đang chọn. */
+/** Người liên hệ của cửa hàng hoặc đại lý đang chọn. */
 @RestController
 @RequestMapping("/api/v1/contact")
 @RequiredArgsConstructor

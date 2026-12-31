@@ -17,10 +17,11 @@ class PlanLimits {
   private final InvitationRepository invitations;
 
   void requireRoomForStore(UUID tenantId) {
-    // Khóa dòng quán để hai lần thêm cùng lúc không cùng thấy còn một chỗ.
+    // Khóa dòng cửa hàng để hai lần thêm cùng lúc không cùng thấy còn một chỗ.
     tenants
         .findAndLockById(tenantId)
-        .ifPresent(t -> requireRoom(t.maxStores(), stores.count(), "PLAN_STORE_LIMIT", "cửa hàng"));
+        .ifPresent(
+            t -> requireRoom(t.maxStores(), stores.count(), "PLAN_STORE_LIMIT", "chi nhánh"));
   }
 
   /** Lời mời còn hạn cũng giữ một chỗ, trừ lời mời sắp bị thay của chính email này. */

@@ -29,11 +29,9 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toast'
 import { UnitInput } from '@/components/unit-input'
-import { withTickets } from '@/features/selling/buffet'
-import { atShop, channelOf, channelsFor, type SalesChannel } from '@/lib/channels'
+import { atShop, CHANNELS, channelOf, type SalesChannel } from '@/lib/channels'
 import { errorText } from '@/lib/form'
 import { formatVnd, searchKey } from '@/lib/format'
-import { say, servesFood } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 import { raised } from './raised'
@@ -46,11 +44,11 @@ type Row = {
   listed: boolean
   /** Một nhóm tùy chọn bắt buộc không đủ thứ để chọn ở kênh này. */
   lacksOptions: boolean
-  /** Số cửa hàng đặt khác mức chung. */
+  /** Số chi nhánh đặt khác mức chung. */
   differing: number
   /** Giá riêng đang đặt ở phạm vi này. */
   price: number | undefined
-  /** Giá tại quán, để so và để tính tăng cả loạt. */
+  /** Giá tại cửa hàng, để so và để tính tăng cả loạt. */
   usual: number
   /** Giá kênh đang bán khi không đặt giá riêng. */
   follows: number
@@ -75,14 +73,13 @@ const IS: Record<Show, (r: Row) => boolean> = {
 }
 
 /**
- * Món nào bán ở kênh nào, giá bao nhiêu: đặt chung mọi cửa hàng, hoặc riêng cửa hàng đang chọn.
+ * Hàng nào bán ở kênh nào, giá bao nhiêu: đặt chung mọi cửa hàng, hoặc riêng cửa hàng đang chọn.
  * Người phụ trách vài cửa hàng chỉ đặt được cho cửa hàng của mình.
  */
 export function ChannelGoods({ store }: { store: StoreView }) {
   const tenant = useTenant()
-  const food = servesFood(tenant.trade)
   const own = can(tenant, 'STORE_PRICE')
-  const [channel, setChannel] = useState<SalesChannel>(food ? 'GRABFOOD' : 'SHOPEE')
+  const [channel, setChannel] = useState<SalesChannel>('SHOPEE')
   const [here, setHere] = useState(false)
   const stores = useListStores()
   const shared = useListChannelPrices({ query: { enabled: can(tenant, 'MENU') } })
@@ -98,8 +95,8 @@ export function ChannelGoods({ store }: { store: StoreView }) {
           label: 'Áp cho',
           value: here || onlyHere ? 'here' : 'all',
           options: [
-            ...(onlyHere ? [] : [{ key: 'all', label: say('Mọi cửa hàng') }]),
-            { key: 'here', label: say('Cửa hàng này') },
+            ...(onlyHere ? [] : [{ key: 'all', label: 'Mọi chi nhánh' }]),
+            { key: 'here', label: 'Chi nhánh này' },
           ],
           onChange: (next: string) => setHere(next === 'here'),
         },
@@ -127,7 +124,7 @@ function SharedPrices({ channel, onChannel, picker }: ViewProps) {
   const own = new Map(
     prices.data.filter((p) => p.channel === channel).map((p) => [p.itemId, p.price]),
   )
-  const off: SalesChannel[] = channel === 'QR' ? ['QR', 'DIRECT'] : [channel]
+  const off: SalesChannel[] = [channel]
   const lacking = new Set(
     menu.data.optionGroups
       .filter(
@@ -168,7 +165,7 @@ function HerePrices({ store, channel, onChannel, picker }: ViewProps & { store: 
   if (failed) return <LoadError error={failed.error} retry={() => void failed.refetch()} />
   if (!menu.data || !prices.data) return <LoadingPage shape="rows" />
   const set = new Map(prices.data.filter((p) => p.channel === channel).map((p) => [p.itemId, p]))
-  const { categories } = withTickets(menu.data)
+  const { categories } = menu.data
   const rows = categories
     .flatMap((c) => c.items.map((item) => ({ item, categoryId: c.id })))
     .map(({ item, categoryId }) => ({
@@ -184,7 +181,7 @@ function HerePrices({ store, channel, onChannel, picker }: ViewProps & { store: 
     }))
   const scope: Scope = {
     picker,
-    usualLabel: 'Giá tại quán',
+    usualLabel: 'Giá tại cửa hàng',
     clear: 'Bỏ giá riêng',
     explain: (row, label) =>
       `Chỉ áp cho ${store.name}. Bỏ trống thì ${label} bán ${formatVnd(row.follows)}.`,
@@ -200,19 +197,18 @@ type TableProps = ViewProps & {
   categories: { id: string; name: string }[]
   scope: Scope
 }
-/** Đổi mức bán của cả loạt: những món nào, thành có bán hay không. */
+/** Đổi mức bán của cả loạt: những hàng nào, thành có bán hay không. */
 type Batch = { rows: Row[]; listed: boolean }
 
 function GoodsTable({ rows, categories, scope, channel, onChannel }: TableProps) {
-  const food = servesFood(useTenant().trade)
   const [find, setFind] = useState('')
   const [show, setShow] = useState<Show>('ALL')
   const [editing, setEditing] = useState<Row | 'all' | null>(null)
   const [batch, setBatch] = useState<Batch | null>(null)
-  // Giá tại quán sửa ở thực đơn, nên ở đây chỉ còn chọn bán hay không.
+  // Giá tại cửa hàng sửa ở mục Hàng hóa, nên ở đây chỉ còn chọn bán hay không.
   const priced = !atShop(channel)
   if (rows.length === 0) {
-    return <EmptyState icon={Tags} title={say('Thực đơn chưa có món nào.')} />
+    return <EmptyState icon={Tags} title="Chưa có mặt hàng nào." />
   }
   const key = searchKey(find.trim())
   const shown = rows.filter((r) => IS[show](r) && searchKey(r.item.name).includes(key))
@@ -220,7 +216,7 @@ function GoodsTable({ rows, categories, scope, channel, onChannel }: TableProps)
   const columns: Column<Row>[] = [
     {
       key: 'name',
-      label: say('Món'),
+      label: 'Hàng',
       sort: (r) => r.item.name,
       cell: (r) => <Name row={r} {...(priced && { onOpen: () => setEditing(r) })} />,
     },
@@ -274,7 +270,7 @@ function GoodsTable({ rows, categories, scope, channel, onChannel }: TableProps)
     <>
       <ListToolbar
         total={rows.length}
-        search={{ label: say('Tìm món'), value: find, onChange: setFind }}
+        search={{ label: 'Tìm hàng', value: find, onChange: setFind }}
         filters={(
           [
             ['ALL', 'Tất cả'],
@@ -290,7 +286,7 @@ function GoodsTable({ rows, categories, scope, channel, onChannel }: TableProps)
           {
             label: 'Kênh',
             value: channel,
-            options: channelsFor(food).map((c) => ({
+            options: CHANNELS.map((c) => ({
               key: c.value,
               label: c.label,
               icon: c.icon,
@@ -413,7 +409,7 @@ const Name = ({
       )}
       {differing > 0 && (
         <span className="truncate text-muted-foreground text-xs">
-          {differing} cửa hàng đặt khác
+          {differing} chi nhánh đặt khác
         </span>
       )}
     </span>
@@ -447,14 +443,14 @@ function ListedSwitch({ row, scope, channel }: { row: Row; scope: Scope; channel
   )
 }
 
-/** Máy chủ nhận tối đa ngần này món một lần. */
+/** Máy chủ nhận tối đa ngần này mặt hàng một lần. */
 const MOST = 500
 
 function ListDialog({ scope, channel, batch, onClose }: DialogProps & { batch: Batch }) {
   const { label } = channelOf(channel)
   const { listed } = batch
   const changing = batch.rows.filter((r) => r.listed !== listed).map((r) => r.id)
-  const what = say(`${changing.length} món`)
+  const what = `${changing.length} mặt hàng`
   const title = `${listed ? 'Bán' : 'Ngừng bán'} ${what}: ${label}`
   return (
     <ActionDialog
@@ -509,20 +505,18 @@ function PriceDialog({ scope, channel, row, onClose }: DialogProps & { row: Row 
   )
 }
 
-/** Cộng thêm phần trăm vào giá tại quán để bù phí sàn. Lặp lại được vì mỗi món là một lần đặt giá. */
+/** Cộng thêm phần trăm vào giá tại cửa hàng để bù phí sàn. Lặp lại được vì mỗi mặt hàng là một lần đặt giá. */
 function RaiseDialog({ scope, channel, rows, onClose }: DialogProps & { rows: Row[] }) {
   const { label } = channelOf(channel)
   const [percent, setPercent] = useState('20')
   const by = /^\d{1,3}$/.test(percent) ? Number(percent) : null
   const sample = rows[0]
-  const count = say(`${rows.length} món`)
+  const count = `${rows.length} mặt hàng`
   return (
     <ActionDialog
       title={`Tăng giá trên ${label}`}
-      description={say(
-        `Tính từ ${scope.usualLabel.toLowerCase()}, làm tròn lên hàng nghìn. Ghi đè giá ${label} đang có của ${count} đang hiện.`,
-      )}
-      submitLabel={say(`Đặt giá ${count}`)}
+      description={`Tính từ ${scope.usualLabel.toLowerCase()}, làm tròn lên hàng nghìn. Ghi đè giá ${label} đang có của ${count} đang hiện.`}
+      submitLabel={`Đặt giá ${count}`}
       onClose={onClose}
       onSubmit={async () => {
         if (by === null || by > 200) return 'Phần tăng từ 0 tới 200%'

@@ -14,7 +14,9 @@ final class PaidShares {
 
   private PaidShares() {}
 
-  /** Cộng lại đúng bằng tổng tiền các dòng trừ {@code discount}. {@code discount} gồm món tặng. */
+  /**
+   * Cộng lại đúng bằng tổng tiền các dòng trừ {@code discount}. {@code discount} gồm mặt hàng tặng.
+   */
   static Map<UUID, Long> of(List<Charge> charges, long discount) {
     var paid = new LinkedHashMap<UUID, Long>();
     charges.forEach(c -> paid.put(c.lineId(), c.gift() ? 0 : c.amount()));

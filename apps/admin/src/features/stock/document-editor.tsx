@@ -28,7 +28,6 @@ import { formatQuantity } from '@/lib/quantity'
 import { NOTE_LIMIT, type ReasonChoice, reasonToSend, useReasonChoices } from '@/lib/reasons'
 import { useSaving } from '@/lib/use-saving'
 import { useScanner } from '@/lib/use-scanner'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { does, useTenant } from '@/session/tenant'
 import { named } from './batches'
@@ -50,9 +49,7 @@ type Props = {
 }
 
 const HINTS: Record<StockDocumentViewKind, string> = {
-  get ISSUE() {
-    return say('Chỉ ghi hàng ra ngoài việc bán. Món bán đã tự trừ.')
-  },
+  ISSUE: 'Chỉ ghi hàng ra ngoài việc bán. Hàng bán đã tự trừ.',
   RECEIPT: 'Ghi số thực nhận.',
   COUNT: 'Đếm tới đâu gửi tới đó. Hết sạch thì ghi 0; chưa đếm thì để trống.',
 }
@@ -105,7 +102,7 @@ export function DocumentEditor({ store, kind, items, orderId, batch, onClose }: 
   const { saving, problem, submit } = useSaving(async () => {
     const { lines, wrong } = list.read(kind === 'COUNT')
     if (wrong.length > 0) return `Xem lại số lượng: ${wrong.join(', ')}`
-    if (lines.length === 0) return say('Nhập số lượng ít nhất một nguyên liệu')
+    if (lines.length === 0) return 'Nhập số lượng ít nhất một vật tư'
     if (kind === 'ISSUE' && !reason) return 'Chọn lý do xuất'
     if (reason === 'RETURNED' && !supplierId) return 'Chọn nhà cung cấp'
     if (reason === 'OTHER' && !note.trim()) return 'Ghi rõ lý do'

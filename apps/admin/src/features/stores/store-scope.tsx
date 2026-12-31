@@ -3,7 +3,6 @@ import { type ReactNode, useId } from 'react'
 import { type StoreView, useListStores } from '@/api/generated/api'
 import { LoadError, LoadingPage, Message } from '@/components/page-states'
 import { PickOne } from '@/components/pick-one'
-import { say } from '@/lib/wording'
 import { InShell } from '@/session/shell-slot'
 
 export type StoreSearch = { store?: string }
@@ -20,7 +19,7 @@ type Props = {
   children: (store: StoreView) => ReactNode
 }
 
-/** Màn hình làm việc tại một cửa hàng. Quán có một cửa hàng thì không hiện ô chọn. */
+/** Màn hình làm việc tại một cửa hàng. Cửa hàng có một cửa hàng thì không hiện ô chọn. */
 export function StoreScope({ storeId, onStore, children }: Props) {
   const stores = useListStores()
   const id = useId()
@@ -30,14 +29,14 @@ export function StoreScope({ storeId, onStore, children }: Props) {
   const picker = onStore && stores.data.length > 1 && (
     <InShell>
       <label htmlFor={id} className="sr-only">
-        {say('Cửa hàng')}
+        Chi nhánh
       </label>
       <PickOne
         id={id}
         className="border-line-strong font-normal"
         value={store?.id ?? ''}
         onChange={onStore}
-        placeholder={say('Chọn cửa hàng')}
+        placeholder="Chọn chi nhánh"
         options={stores.data.map((s) => ({ value: s.id, label: s.name, icon: Store }))}
       />
     </InShell>
@@ -47,8 +46,8 @@ export function StoreScope({ storeId, onStore, children }: Props) {
       <>
         {picker}
         <Message
-          title={say('Không có cửa hàng này')}
-          detail={say('Đường dẫn sai, hoặc bạn không được giao cửa hàng này.')}
+          title="Không có chi nhánh này"
+          detail="Đường dẫn sai, hoặc bạn không được giao chi nhánh này."
         />
       </>
     )

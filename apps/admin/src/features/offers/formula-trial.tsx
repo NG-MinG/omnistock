@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { errorText } from '@/lib/form'
 import { businessDay } from '@/lib/format'
-import { say } from '@/lib/wording'
 import { FormulaLines } from './formula-result'
 import { menuChoices } from './menu-choices'
 
@@ -59,7 +58,7 @@ export function FormulaTrial({ menu, stores, store, program, tiers }: Props) {
   async function run() {
     const wanted = program()
     if (typeof wanted === 'string') return setProblem(wanted)
-    if (bought.length === 0) return setProblem(say('Chọn ít nhất một món'))
+    if (bought.length === 0) return setProblem('Chọn ít nhất một hàng')
     const items = bought.flatMap((b) => (b.paid ? [{ itemId: b.id, paid: b.paid }] : []))
     if (items.length < bought.length) return setProblem('Nhập số tiền lớn hơn 0')
     if (!clock) return setProblem('Nhập giờ trả tiền')
@@ -96,12 +95,12 @@ export function FormulaTrial({ menu, stores, store, program, tiers }: Props) {
           />
         )}
       </LabeledField>
-      <LabeledField label={say('Khách mua món')}>
+      <LabeledField label="Khách mua hàng">
         {(c) => (
           <PickOne
             {...c}
             value=""
-            placeholder={say('Chọn món')}
+            placeholder="Chọn hàng"
             options={menuChoices(menu, new Set(bought.map((b) => b.id)), false)}
             onChange={(id) => {
               const item = menu.items.find((i) => i.id === id)
@@ -151,7 +150,7 @@ export function FormulaTrial({ menu, stores, store, program, tiers }: Props) {
         </LabeledField>
       </div>
       {stores.length > 1 && (
-        <LabeledField label={say('Tại cửa hàng')}>
+        <LabeledField label="Tại chi nhánh">
           {(c) => (
             <PickOne
               {...c}

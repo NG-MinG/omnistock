@@ -1,6 +1,6 @@
 type Props = { value: number; most: number; total: number }
 
-/** Dài theo món đứng đầu để so bằng mắt; con số là phần trong cả kỳ. */
+/** Dài theo mặt hàng đứng đầu để so bằng mắt; con số là phần trong cả kỳ. */
 export function ShareBar({ value, most, total }: Props) {
   if (value <= 0) return null
   const percent = Math.round((value / total) * 100)

@@ -2,7 +2,7 @@ import type { ReturnView } from '@/api/generated/api'
 import { formatVnd } from '@/lib/format'
 import { CONDITIONS } from './labels'
 
-/** Từng món khách trả và tình trạng, rồi tới hàng khách lấy thay. */
+/** Từng mặt hàng khách trả và tình trạng, rồi tới hàng khách lấy thay. */
 export function ReturnLines({ returned: r }: { returned: ReturnView }) {
   return (
     <ul className="grid gap-1.5">
@@ -32,7 +32,7 @@ export function ReturnLines({ returned: r }: { returned: ReturnView }) {
 export const exchangeText = (r: ReturnView) =>
   r.exchange?.lines.map((l) => `${l.quantity}× ${l.name}`).join(', ')
 
-/** `held`: đơn do bên khác thu hộ. Sau khi cấn trừ: quán đưa tiền cho khách, trừ nợ, khách bù thêm, hay không ai đưa ai. */
+/** `held`: đơn do bên khác thu hộ. Sau khi cấn trừ: cửa hàng đưa tiền cho khách, trừ nợ, khách bù thêm, hay không ai đưa ai. */
 export function balance(r: ReturnView, held = false): { label: string; amount: number } {
   const { exchange } = r
   if (r.toDebt > 0 && r.toCustomer === 0)

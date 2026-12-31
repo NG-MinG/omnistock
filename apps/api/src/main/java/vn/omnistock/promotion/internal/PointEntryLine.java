@@ -13,7 +13,7 @@ import vn.omnistock.promotion.internal.PointFormula.Basis;
 import vn.omnistock.promotion.internal.PointFormula.Line;
 import vn.omnistock.tenancy.TenantEntity;
 
-/** Công thức đã áp cho một món lúc đóng bill, để trả hàng thu lại đúng mức. */
+/** Công thức đã áp cho một mặt hàng lúc đóng bill, để trả hàng thu lại đúng mức. */
 @Entity
 @Immutable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

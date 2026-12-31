@@ -10,17 +10,17 @@ import { recentShops } from '@/lib/recent-shops'
 import { type FoundShop, findShops, SHOWN } from './find-shops'
 import { roleName } from './tenant'
 
-/** Vài quán gần nhất là đủ trong hộp thả; muốn xem kỹ thì sang trang chọn quán. */
+/** Vài cửa hàng gần nhất là đủ trong hộp thả; muốn xem kỹ thì sang trang chọn cửa hàng. */
 const RECENT = 5
 
 type Props = {
   tenants: MyTenant[]
-  /** Quán đang mở, đánh dấu để khỏi bấm lại. */
+  /** Cửa hàng đang mở, đánh dấu để khỏi bấm lại. */
   current: string
   onPicked: () => void
 }
 
-/** Hộp thả đổi quán nhanh. Gõ rồi Enter là vào quán đầu tiên. */
+/** Hộp thả đổi cửa hàng nhanh. Gõ rồi Enter là vào cửa hàng đầu tiên. */
 export function ShopFinder({ tenants, current, onPicked }: Props) {
   const navigate = useNavigate()
   const [typed, setTyped] = useState('')

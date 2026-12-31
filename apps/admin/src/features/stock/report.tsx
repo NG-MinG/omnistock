@@ -19,7 +19,6 @@ import {
 import { ViewSwitch } from '@/components/view-switch'
 import { businessDay, formatVnd, shiftDay } from '@/lib/format'
 import { formatQuantity, signed } from '@/lib/quantity'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 import type { Span } from './loss-sheet'
@@ -28,9 +27,7 @@ import { Losses } from './losses'
 const VIEWS: { key: 'items' | 'people'; label: string; icon: typeof Package }[] = [
   {
     key: 'items',
-    get label() {
-      return say('Nguyên liệu')
-    },
+    label: 'Vật tư',
     icon: Package,
   },
   { key: 'people', label: 'Theo người', icon: Users },
@@ -45,7 +42,7 @@ const COLUMNS: [Column, string, string?][] = [
   ['counted', 'Lệch đếm'],
   ['transferred', 'Chuyển kho'],
 ]
-/** Quán không chuyển hàng thì khỏi có cột toàn số 0. */
+/** Cửa hàng không chuyển hàng thì khỏi có cột toàn số 0. */
 const columnsFor = (rows: StockReportRow[]) =>
   COLUMNS.filter(([key]) => key !== 'transferred' || rows.some((r) => r.transferred !== 0))
 
@@ -117,7 +114,7 @@ function Rows({ rows }: { rows: StockReportRow[] }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{say('Nguyên liệu')}</TableHead>
+              <TableHead>Vật tư</TableHead>
               <TableHead className="w-52">Hàng ra</TableHead>
               {columns.map(([key, label, color]) => (
                 <TableHead key={key} className="text-right">

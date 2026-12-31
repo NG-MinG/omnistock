@@ -15,7 +15,6 @@ import type {
   Preview,
 } from '../src/api/generated/api'
 import * as fixtures from './fixtures'
-import { guestMenu, guestTable } from './fixtures'
 import { standIn } from './server'
 
 const SIZES = {
@@ -24,14 +23,6 @@ const SIZES = {
   'dien-thoai': [390, 844],
 } as const
 const SCREENS: Record<string, [string, MyTenantRole?]> = {
-  ban: ['tables'],
-  'goi-mon': ['tables/p1?view=add-items', 'WAITER'],
-  'mot-ban': ['tables/p1', 'CASHIER'],
-  'ban-gop': ['tables/pgop', 'CASHIER'],
-  'ban-dong-bill': ['tables/pdong', 'CASHIER'],
-  'ban-tinh-gio': ['tables/pgio'],
-  bep: ['kitchen', 'KITCHEN'],
-  'bep-bar': ['kitchen?station=Bar', 'KITCHEN'],
   'trong-ngay': ['today'],
   duyet: ['approvals'],
   ca: ['shifts', 'CASHIER'],
@@ -43,9 +34,7 @@ const SCREENS: Record<string, [string, MyTenantRole?]> = {
   'cua-hang': ['stores'],
   'canh-bao': ['alerts'],
   'thuc-don-chung': ['menu'],
-  'sap-xep-ban': ['tables?view=arrange'],
-  'ma-qr': ['qr-codes'],
-  'bao-tin': ['tips', 'WAITER'],
+  'bao-tin': ['tips', 'SELLER'],
   'don-cu': ['orders/d1'],
   'don-hang': ['orders'],
   'don-hang-tim': ['orders?q=ao thun', 'CASHIER'],
@@ -59,10 +48,9 @@ const SCREENS: Record<string, [string, MyTenantRole?]> = {
   'tra-hang': ['orders/q52?view=return', 'CASHIER'],
   quay: ['counter', 'CASHIER'],
   'kenh-ban': ['channels'],
-  'dat-ban': ['bookings', 'CASHIER'],
-  'lich-hen': ['appointments'],
   coc: ['shifts?view=deposits', 'CASHIER'],
   'don-web': ['web-orders'],
+  'don-chat': ['chat-order', 'CASHIER'],
   'don-web-tai-xe': ['web-orders', 'DRIVER'],
   'kenh-doi-soat': ['channels?view=payouts'],
   'kenh-don-vi-giao': ['channels?view=couriers'],
@@ -84,7 +72,6 @@ const SCREENS: Record<string, [string, MyTenantRole?]> = {
   'hoa-don-thieu': ['invoices?view=missing'],
   'thiet-lap-hoa-don': ['settings?part=invoices'],
   'thiet-lap': ['settings'],
-  'thiet-lap-qr': ['settings?part=qr'],
   'thiet-lap-tien': ['settings?part=money&store=s1'],
   'thiet-lap-canh-bao': ['settings?part=alerts'],
   'thiet-lap-quyen': ['settings?part=staff'],
@@ -125,14 +112,14 @@ for (const [size, [width, height]] of Object.entries(SIZES)) {
           expect(new URLSearchParams(search).get(key), key).toBe(value)
         }
         await page.evaluate(() => document.fonts.ready)
-        if (name === 'goi-mon' || name === 'mang-di') {
-          await page.getByRole('button', { name: /^Bún bò Huế 55/ }).click()
-          await page.getByRole('button', { name: /^Bún bò Huế 55/ }).click()
-          await page.getByRole('button', { name: /^Lẩu thái/ }).click()
+        if (name === 'mang-di' || name === 'don-chat') {
+          await page.getByRole('button', { name: /^Dầu ăn chai 1 lít 55/ }).click()
+          await page.getByRole('button', { name: /^Dầu ăn chai 1 lít 55/ }).click()
+          await page.getByRole('button', { name: /^Nồi cơm/ }).click()
         }
         if (name === 'kenh-gia-rieng') {
           await page.getByRole('combobox', { name: 'Áp cho' }).click()
-          await page.getByRole('option', { name: 'Cửa hàng này' }).click()
+          await page.getByRole('option', { name: 'Chi nhánh này' }).click()
           await expect(page.getByText(/^71\.000/).filter({ visible: true })).toBeVisible()
         }
         if (name === 'kho-nguoi') {
@@ -165,7 +152,7 @@ for (const [size, [width, height]] of Object.entries(SIZES)) {
         if (name === 'tra-hang') {
           await page.screenshot({ animations: 'disabled', path: `preview/anh/tra-dau-${size}.png` })
           await page.getByRole('button', { name: /^Thêm Áo thun/ }).click()
-          await page.getByRole('button', { name: /^Thêm Lẩu/ }).click()
+          await page.getByRole('button', { name: /^Thêm Nồi cơm/ }).click()
           await page.getByRole('button', { name: /^Khách lấy thay/ }).click()
           await scan(page, 'NS-THUNG')
           await page.screenshot({ animations: 'disabled', path: `preview/anh/tra-doi-${size}.png` })
@@ -176,9 +163,9 @@ for (const [size, [width, height]] of Object.entries(SIZES)) {
           await page.getByRole('button', { name: 'Gửi duyệt' }).scrollIntoViewIfNeeded()
           await page.screenshot({ animations: 'disabled', path: 'preview/anh/tra-tien.png' })
         }
-        if (name === 'goi-mon' && size === 'dien-thoai') {
-          await page.getByRole('button', { name: /^Món đã chọn/ }).click()
-          await page.screenshot({ animations: 'disabled', path: 'preview/anh/goi-mon-gio.png' })
+        if (name === 'mang-di' && size === 'dien-thoai') {
+          await page.getByRole('button', { name: /^Hàng đã chọn/ }).click()
+          await page.screenshot({ animations: 'disabled', path: 'preview/anh/mang-di-gio.png' })
         }
         await expectNoSidewaysScroll(page)
         await expectHints(page)
@@ -192,23 +179,17 @@ test.describe('hộp hỏi', () => {
   test.use({ viewport: { width: 390, height: 844 } })
   const DIALOGS = {
     'giam-gia': 'Giảm giá',
-    'xin-huy': /^Hủy Bún bò Huế/,
-    'chuyen-ban': 'Chuyển bàn',
+    'xin-huy': /^Hủy Dầu ăn chai 1 lít/,
     'thu-tien': /^Thu /,
-    'gop-ban': 'Gộp bàn',
-    'tach-bill': 'Tách bill',
-    'tach-ban': 'Tách Bàn 7',
   }
   for (const [name, button] of Object.entries(DIALOGS)) {
     test(name, async ({ page }) => {
       await standIn(page, 'CASHIER')
-      await page.goto(`/shops/q1/tables/${name.startsWith('tach') ? 'pgop' : 'p1'}`)
+      await page.goto('/shops/q1/orders/d1')
       if (typeof button === 'string') await act(page, button)
       else await page.getByRole('button', { name: button }).first().click()
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible()
-      if (name === 'gop-ban') await dialog.getByRole('radio', { name: /^Bàn 3, 145/ }).check()
-      if (name === 'tach-bill') await dialog.getByText('3× Bún bò Huế').click()
       await page.screenshot({ animations: 'disabled', path: `preview/anh/hop-${name}.png` })
       await expectNoSidewaysScroll(page)
       await expectAccessible(page)
@@ -225,8 +206,8 @@ const OPENING = [
   'Đường phèn\tkg\t1.250\t',
 ].join('\n')
 const IMPORTED = [
-  'Món chính\tBún bò Huế\t60000',
-  'Món chính\tLẩu thái hải sản chua cay cỡ đại (5–6 người) kèm bún, rau, đậu hũ, thêm mì\t1250000',
+  'Gia dụng\tDầu ăn chai 1 lít\t60000',
+  'Gia dụng\tNồi cơm điện tử nắp gài cỡ đại (5–6 người) kèm xửng hấp, muôi, cốc đong, sách nấu ăn\t1250000',
   'Đồ uống\tNước suối lạnh\t10000\t\tchai\t8930000000001\t\t24: 8000; 48: 7500; 96: 7000',
   'Đồ uống\tCà phê hạt rang mộc\t320000\t\tkg\t\tcân',
   'Đồ uống\tMáy pha cà phê\t4500000\t\tcái\t\t\t\t12',
@@ -239,7 +220,7 @@ test.describe('phiếu', () => {
     xuat: ['stock', 'Xuất'],
     'kiem-ke': ['stock', 'Kiểm kê'],
     'the-kho': ['stock', /^Bắp bò/],
-    'nguyen-lieu': ['stock', 'Thêm nguyên liệu'],
+    'nguyen-lieu': ['stock', 'Thêm vật tư'],
     'chuyen-kho': ['stock', 'Chuyển kho'],
     'nhan-chuyen': ['stock?view=transfers', /^Từ Chi nhánh/],
     'xem-chuyen': ['stock?view=transfers', /^Đến Chi nhánh/],
@@ -260,7 +241,7 @@ test.describe('phiếu', () => {
     'gia-nhom-sua': ['offers?view=groups', /^Thợ/],
     'gia-nhom-moi': ['offers?view=groups', 'Thêm nhóm giá'],
     'luat-diem': ['offers?view=points', 'Sửa hạng khách'],
-    'diem-theo-mon': ['offers?view=points', 'Sửa mức riêng theo món'],
+    'diem-theo-mon': ['offers?view=points', 'Sửa mức riêng theo hàng'],
     'dot-nhan-diem': ['offers?view=points', 'Sửa đợt nhân điểm'],
     'gioi-han-diem': ['offers?view=points', 'Sửa giới hạn'],
     'thu-cong-thuc': ['offers?view=points', 'Thử công thức'],
@@ -274,32 +255,21 @@ test.describe('phiếu', () => {
     'don-web-dang-giao': ['web-orders', /^Cô Bảy/],
     'nhan-coc': ['shifts?view=deposits', 'Nhận cọc'],
     'so-coc': ['shifts?view=deposits', /^Công ty TNHH/],
-    'dat-ban-moi': ['bookings', 'Đặt bàn'],
-    'lich-hen-moi': ['appointments', 'Ghi lịch'],
-    'lich-hen-sua': ['appointments', /^Chị Nguyễn Thị/],
-    'lich-hen-nguoi': ['appointments', 'Người làm'],
-    'lich-hen-nguoi-rieng': ['appointments', 'Người làm'],
-    'chot-hoa-hong': ['reports?view=staff', /^Hoa/],
-    'nguoi-lam-dich-vu': ['reports?view=staff', /^Nguyễn Hoàng Minh Tuấn/],
-    'dat-ban-sua': ['bookings', /^Chị Nguyễn Thị/],
-    'dat-ban-tra-loi': ['bookings', /^Trả lời Chị Trần/],
-    'dat-ban-nhan': ['bookings', /^Nhận khách Chị Nguyễn/],
     'don-web': ['web-orders', /^Chị Nguyễn Thị/],
     'don-web-tu-choi': ['web-orders', /^Chị Nguyễn Thị/],
     'don-web-giao': ['web-orders', /^Giao lại/],
     'don-web-nop-tien': ['web-orders', /^Nhận tiền, Chị Trang/],
     'trang-dat-hang': ['web-orders', 'Trang đặt hàng'],
-    'ban-giu-cho': ['tables', /^Bàn 5/],
     'huy-doi-soat': ['channels?view=payouts', /^Hủy đối soát Shopee/],
-    'gia-kenh': ['channels?view=prices', 'Bún bò Huế'],
+    'gia-kenh': ['channels?view=prices', 'Dầu ăn chai 1 lít'],
     'gia-kenh-loat': ['channels?view=prices', 'Tăng giá cả loạt'],
     'ngung-ban-kenh': ['channels?view=prices', 'Ngừng bán tất cả'],
     'dat-hang': ['purchasing', 'Đặt hàng'],
     'nhan-hang': ['purchasing', 'Nhận hàng'],
     'don-dat': ['purchasing?view=purchase-orders', /^Công ty TNHH/],
     'ghi-gia': ['purchasing?view=receipts', /^Công ty TNHH/],
-    'sua-mon': ['menu', /Bún bò đặc biệt/],
-    'mon-chon-kenh': ['menu', /Bún bò đặc biệt/],
+    'sua-mon': ['menu', /Dầu ăn can 2 lít/],
+    'mon-chon-kenh': ['menu', /Dầu ăn can 2 lít/],
     'hang-hoa': ['menu', /^Nước suối, thùng/],
     'hang-can': ['menu?q=ba chi', /^Ba chỉ bò/],
     'nhieu-loai': ['menu?q=ao thun', /^Áo thun/],
@@ -311,27 +281,24 @@ test.describe('phiếu', () => {
     'nhap-ncc': ['purchasing', 'Nhập từ Excel'],
     'in-tem': ['menu', 'In tem mã vạch'],
     'dinh-luong': ['stock?view=recipes', /Bắp bò/],
-    'nhom-mon': ['menu', 'Thêm nhóm món'],
-    'nhom-theo-gio': ['menu', 'Sửa nhóm Khai vị'],
+    'nhom-mon': ['menu', 'Thêm nhóm hàng'],
+    'nhom-theo-gio': ['menu', 'Sửa nhóm Đồ khô'],
     combo: ['menu', /^Combo gia đình/],
     'combo-moi': ['menu', 'Thêm combo'],
     'tuy-chon': ['menu?view=options', 'Thêm nhóm tùy chọn'],
-    'tuy-chon-kenh': ['menu?view=options', /^Cỡ ly/],
+    'tuy-chon-kenh': ['menu?view=options', /^Cỡ hộp/],
     'moi-nguoi': ['staff', 'Mời nhân viên'],
     'loi-moi': ['staff', /^Trần Thị Bích Ngọc/],
-    'nhat-ky-dong': ['audit', /^Hủy món/],
+    'nhat-ky-dong': ['audit', /^Hủy hàng/],
     'nhat-ky-mau-in': ['audit', /^Sửa mẫu in/],
     'vai-tro': ['staff', 'Vai trò riêng'],
     'vai-tro-viec': ['staff', 'Vai trò riêng'],
     'vai-tro-gap': ['staff', 'Vai trò riêng'],
     'sua-nguoi': ['staff', 'Sửa tên, quyền'],
-    'sua-ban': ['tables?view=arrange', 'Sửa Sân thượng 12'],
-    'them-ban': ['tables?view=arrange', 'Thêm bàn'],
     'cua-hang': ['stores', 'Sửa thông tin'],
     'lien-he': ['stores', 'Người liên hệ'],
-    'phi-dich-vu': ['settings?part=money&store=s1', /^Phí dịch vụ/],
     'lam-tron': ['settings?part=money&store=s1', /^Làm tròn tiền mặt/],
-    'ly-do': ['settings?part=reasons', /^Hủy món:/],
+    'ly-do': ['settings?part=reasons', /^Hủy hàng:/],
   }
   const SIZES = [
     ['', { width: 390, height: 844 }],
@@ -370,21 +337,13 @@ test.describe('phiếu', () => {
         await page.getByRole('button', { name: /^Tiền/ }).click()
         await page.getByRole('switch', { name: /^Thu tiền/ }).click()
         await page.getByRole('switch', { name: /^Duyệt hoàn tiền/ }).click()
-        await page.getByText('Chỉ còn chủ quán').scrollIntoViewIfNeeded()
+        await page.getByText('Chỉ còn chủ cửa hàng').scrollIntoViewIfNeeded()
       }
       if (name.startsWith('ho-so')) await page.getByRole('button', { name: 'Hồ sơ' }).click()
       if (name === 'sua-khach') await page.getByRole('button', { name: 'Sửa', exact: true }).click()
-      if (name === 'lich-hen-nguoi-rieng') {
-        await page.getByRole('button', { name: /mức riêng của Hoa$/ }).click()
-        await expect(page.getByRole('dialog').getByText('Dịch vụ đã ngừng bán')).toBeVisible()
-      }
-      if (name === 'chot-hoa-hong') {
-        await page.getByRole('button', { name: 'Chốt hoa hồng' }).click()
-        await expect(page.getByRole('button', { name: /^Đã trả 2\.712\.000/ })).toBeVisible()
-      }
       if (name === 'mon-chon-kenh') {
         await page.getByRole('button', { name: 'Chọn kênh' }).click()
-        await expect(page.getByRole('checkbox', { name: 'GrabFood' })).not.toBeChecked()
+        await expect(page.getByRole('checkbox', { name: 'Shopee' })).not.toBeChecked()
       }
       if (name === 'don-web-tu-choi') await page.getByRole('button', { name: 'Từ chối' }).click()
       if (name === 'tra-lo') {
@@ -429,7 +388,7 @@ test.describe('phiếu', () => {
         await page.getByRole('button', { name: /^Cách tính điểm/ }).click()
       }
       if (name === 'thu-cong-thuc') {
-        await page.getByLabel('Khách mua món').click()
+        await page.getByLabel('Khách mua').click()
         await page.getByRole('option', { name: /^Bia Hà Nội/ }).click()
         await page.getByRole('button', { name: 'Tính thử' }).click()
         await page.getByText('Đã chạm trần mỗi bill').scrollIntoViewIfNeeded()
@@ -528,7 +487,7 @@ test.describe('nhập đơn sàn', () => {
   for (const [size, [width, height]] of Object.entries(TALL)) {
     test(size, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await standIn(page, 'OWNER', false, 'RETAIL')
+      await standIn(page)
       await page.route('**/channel-imports/preview', (route) =>
         route.fulfill({ json: preview(route.request().postDataJSON()) }),
       )
@@ -591,7 +550,7 @@ test.describe('thành phần', () => {
   const OPEN: Record<string, (page: Page) => Promise<unknown>> = {
     'tim-nhanh': (page) => page.keyboard.press('ControlOrMeta+k'),
     'chang-don': (page) => page.getByRole('button', { name: 'Theo chặng' }).click(),
-    'loai-don': (page) => page.getByRole('combobox', { name: 'Loại đơn' }).click(),
+    'loai-chang': (page) => page.getByRole('combobox', { name: 'Chặng' }).click(),
     lich: async (page) => {
       await page.getByRole('button', { name: 'Theo ngày' }).click()
       await page.getByRole('button', { name: /^Chọn ngày/ }).click()
@@ -627,15 +586,7 @@ test('chọn kênh bán', async ({ page }) => {
     .evaluateAll((all) => [...new Set(all.map((el) => getComputedStyle(el).stroke))])
   expect(strokes).toEqual(['rgb(255, 255, 255)'])
   // Kênh của hãng khác phải hiện đúng logo của hãng, và ảnh phải tải được.
-  for (const name of [
-    'Zalo',
-    'Facebook',
-    'Shopee',
-    'TikTok Shop',
-    'Lazada',
-    'GrabFood',
-    'ShopeeFood',
-  ]) {
+  for (const name of ['Zalo', 'Facebook', 'Shopee', 'TikTok Shop', 'Lazada']) {
     const logo = page.getByRole('option', { name, exact: true }).locator('img')
     await expect
       .poll(() => logo.evaluate((el) => (el as HTMLImageElement).naturalWidth), name)
@@ -680,7 +631,7 @@ for (const [size, width] of [
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 })
-    await standIn(page, 'OWNER', false, 'RETAIL')
+    await standIn(page)
     // Các việc này chỉ có ở ngày đang bán, nên trả đúng ngày được hỏi.
     await page.route(/\/days\/[\d-]+$/, (route) =>
       route.fulfill({
@@ -702,7 +653,7 @@ for (const [size, width] of [
 }
 
 test('bán lẻ đa kênh: đơn lọc theo kênh, chặng thu thành ô chọn', async ({ page }) => {
-  await standIn(page, 'OWNER', false, 'RETAIL')
+  await standIn(page)
   await page.goto('/shops/q1/orders')
   const chips = page.getByRole('group', { name: 'Lọc' })
   await chips.getByRole('button', { name: /^Shopee/ }).click()
@@ -727,31 +678,11 @@ for (const width of [390, 1280]) {
   })
 }
 
-test('khách tìm món trên điện thoại', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await standIn(page)
-  await page.goto(`http://localhost:5184/#${'A'.repeat(43)}`)
-  const find = page.getByLabel('Tìm món')
-  const groups = page.getByRole('group', { name: 'Nhóm món' })
-  await expect(groups).toBeVisible()
-  expect((await find.boundingBox())?.width).toBeLessThanOrEqual(46)
-  await find.focus()
-  await expect(groups).toBeHidden()
-  await expect.poll(async () => (await find.boundingBox())?.width).toBeGreaterThan(300)
-  await find.fill('bun bo')
-  await page.screenshot({ animations: 'disabled', path: 'preview/anh/khach-tim-dien-thoai.png' })
-  await expectNoSidewaysScroll(page)
-  await expectAccessible(page)
-  await find.fill('')
-  await find.blur()
-  await expect(groups).toBeVisible()
-})
-
 for (const width of [390, 1280]) {
   test(`ghi nợ và thu nợ ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 860 })
     await standIn(page, 'CASHIER')
-    await page.goto('/shops/q1/tables/p1')
+    await page.goto('/shops/q1/orders/d1')
     await page.getByRole('button', { name: /^Thu / }).first().click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('radio', { name: 'Ghi nợ' }).check()
@@ -784,15 +715,15 @@ for (const width of [390, 1280]) {
       await expectNoSidewaysScroll(page)
       await expectAccessible(page)
     }
-    await page.goto('/shops/q1/tables/p1')
+    await page.goto('/shops/q1/orders/d1')
     await page.getByRole('button', { name: 'Dùng điểm' }).click()
     await expect(dialog).toBeVisible()
     await shoot('dung-diem')
-    await page.goto('/shops/q1/tables/pgop')
+    await page.goto('/shops/q1/orders/m44')
     await act(page, 'Nhập voucher')
     await dialog.getByLabel('Mã voucher').fill('tet10')
     await shoot('nhap-voucher')
-    await dialog.getByRole('button', { name: 'Bỏ qua' }).click()
+    await page.goto('/shops/q1/orders/d2')
     await page.getByRole('button', { name: 'Khách tích điểm' }).click()
     await dialog.getByLabel('Khách').fill('hung')
     await expect(dialog.getByRole('button', { name: /^Chú Hùng/ })).toBeVisible()
@@ -826,9 +757,7 @@ test('chọn khoảng ngày báo cáo', async ({ page }) => {
 
 test.describe('trống', () => {
   for (const name of [
-    'tables',
     'orders',
-    'kitchen',
     'today',
     'approvals',
     'alerts',
@@ -838,8 +767,6 @@ test.describe('trống', () => {
     'prints',
     'invoices',
     'counter',
-    'bookings',
-    'appointments',
     'shifts?view=deposits',
     'web-orders',
     'channels',
@@ -893,13 +820,13 @@ test.describe('dai-ly', () => {
       await expect(page.getByRole('dialog')).toBeVisible()
       await shoot('dai-ly-mo-quan')
       await page.goto('/shops/dl1/managed-shops')
-      await page.getByRole('button', { name: 'Phở Thìn Bờ Hồ' }).click()
-      await expect(page.getByText('Đã gọi, chủ quán bận')).toBeVisible()
+      await page.getByRole('button', { name: 'Tạp hóa Bờ Hồ' }).click()
+      await expect(page.getByText('Đã gọi, chủ cửa hàng bận')).toBeVisible()
       await shoot('dai-ly-chi-tiet')
       await page.goto('/shops/dl1/shop-templates')
-      await expect(page.getByText('Quán nhậu').first()).toBeVisible()
+      await expect(page.getByText('Shop quần áo').first()).toBeVisible()
       await shoot('mau-quan')
-      await page.getByRole('button', { name: 'Cà phê vỉa hè' }).click()
+      await page.getByRole('button', { name: 'Cà phê, trà đóng gói' }).click()
       await expect(page.getByLabel('Tên mẫu')).toBeVisible()
       await shoot('mau-quan-soan')
       await page.getByRole('button', { name: 'Dán bảng' }).click()
@@ -910,7 +837,7 @@ test.describe('dai-ly', () => {
       await expect(page.getByText('Dòng lỗi, chưa thêm')).toBeVisible()
       await shoot('mau-quan-dan')
       await page.goto('/shops/dl1/managed-shops')
-      await act(page, 'Tạo lại lời mời', 'Việc với Cơm tấm Sườn Que')
+      await act(page, 'Tạo lại lời mời', 'Việc với Tạp hóa Sáu Que')
       await expect(page.getByRole('dialog')).toBeVisible()
       await shoot('dai-ly-moi-lai')
       // Chủ cửa hàng cho vào xem: chỉ hai mục, không nút sửa (PAR-2).
@@ -934,7 +861,7 @@ test.describe('dai-ly', () => {
     await expect(page.getByText('Chưa có cửa hàng nào.')).toBeVisible()
     await page.screenshot({ animations: 'disabled', path: 'preview/anh/trong-dai-ly.png' })
     await page.goto('/shops/dl1/shop-templates')
-    await expect(page.getByText('Chưa có mẫu quán nào.')).toBeVisible()
+    await expect(page.getByText('Chưa có mẫu cửa hàng nào.')).toBeVisible()
     await page.screenshot({ animations: 'disabled', path: 'preview/anh/trong-mau-quan.png' })
     await expectAccessible(page)
   })
@@ -1026,7 +953,7 @@ test.describe('van-hanh', () => {
       await page.screenshot({ animations: 'disabled', path: `preview/anh/van-hanh-${name}.png` })
       await expectNoSidewaysScroll(page)
       await expectAccessible(page)
-      await act(page, 'Gói cước', /^Việc với Bún bò/)
+      await act(page, 'Gói cước', /^Việc với Bách hóa/)
       await expect(page.getByRole('dialog')).toBeVisible()
       await page.screenshot({ animations: 'disabled', path: `preview/anh/goi-cuoc-${name}.png` })
       await expectAccessible(page)
@@ -1035,7 +962,7 @@ test.describe('van-hanh', () => {
       await page.screenshot({ animations: 'disabled', path: `preview/anh/huy-goi-${name}.png` })
       await expectAccessible(page)
       await page.goto('/platform')
-      await act(page, 'Tạm khóa', /^Việc với Bún bò/)
+      await act(page, 'Tạm khóa', /^Việc với Bách hóa/)
       await expect(page.getByRole('dialog')).toBeVisible()
       await page.screenshot({ animations: 'disabled', path: `preview/anh/hop-khoa-${name}.png` })
       await expectAccessible(page)
@@ -1165,49 +1092,6 @@ test.describe('khach', () => {
     })
   }
 
-  const GUEST = `/#${'A'.repeat(43)}`
-
-  for (const [size, [width, height]] of Object.entries(SIZES)) {
-    test(`gọi món, ${size}`, async ({ page }) => {
-      await page.setViewportSize({ width, height })
-      await standIn(page)
-      await page.goto(GUEST)
-      const shot = async (name: string) => {
-        await page.screenshot({
-          animations: 'disabled',
-          path: `preview/anh/khach-${name}-${size}.png`,
-        })
-        await expectNoSidewaysScroll(page)
-        await expectAccessible(page)
-      }
-      await page.getByRole('button', { name: /^Thêm Bún bò Huế/ }).click()
-      await shot('thuc-don')
-      if (width < 1024) {
-        await page.getByRole('button', { name: /Xem 1 món/ }).click()
-        await shot('gio')
-        await page.getByRole('button', { name: 'Đóng' }).click()
-      }
-      await page.getByRole('button', { name: /^Bún bò Huế/ }).click()
-      await shot('mot-mon')
-      await page.getByRole('button', { name: 'Đóng' }).click()
-      await page.getByRole('button', { name: /^Trà sữa/ }).click()
-      await shot('tuy-chon')
-      await page.getByRole('button', { name: 'Đóng' }).click()
-      await page.getByRole('button', { name: /^Đã gọi \(/ }).click()
-      await shot('da-goi')
-      await page.getByRole('link', { name: /^Gọi/ }).scrollIntoViewIfNeeded()
-      await shot('cuoi-trang')
-      await page.getByRole('button', { name: 'Bill này sai?' }).click()
-      await page.getByText('Bị đòi khác số ở đây').click()
-      await page.getByLabel('Bạn bị đòi bao nhiêu').fill('1180000')
-      await shot('bao-bill')
-      await page.getByText('Chuyện khác').click()
-      await page.getByRole('button', { name: 'Báo chủ quán' }).click()
-      await expect(page.getByText('Ghi giúp quán chuyện gì sai')).toBeVisible()
-      await shot('bao-bill-thieu')
-    })
-  }
-
   for (const [size, [width, height]] of Object.entries(SIZES)) {
     test(`đặt hàng, ${size}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
@@ -1221,10 +1105,10 @@ test.describe('khach', () => {
         await expectNoSidewaysScroll(page)
         await expectAccessible(page)
       }
-      await page.getByRole('button', { name: /^Thêm Bún bò Huế/ }).click()
+      await page.getByRole('button', { name: /^Thêm Dầu ăn chai 1 lít/ }).click()
       await shot('hang')
       if (width < 1024) {
-        await page.getByRole('button', { name: /Xem 1 món/ }).click()
+        await page.getByRole('button', { name: /Xem 1 hàng/ }).click()
         await shot('gio')
       }
       await page.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
@@ -1237,15 +1121,43 @@ test.describe('khach', () => {
       await page.getByRole('button', { name: 'Đóng' }).click()
       await page.getByRole('button', { name: /^Đơn của tôi/ }).click()
       await shot('don')
-      await page.getByRole('button', { name: 'Đặt bàn', exact: true }).click()
-      await shot('ban')
-      await page.getByRole('button', { name: 'Gửi yêu cầu' }).click()
-      await expect(page.getByText('Chọn giờ tới')).toBeVisible()
-      await shot('ban-thieu')
     })
   }
 
   for (const [size, [width, height]] of Object.entries(SIZES)) {
+    test(`đơn nhập tay từ tin nhắn, ${size}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await standIn(page, 'CASHIER')
+      await page.goto('http://localhost:5183/shops/q1/chat-order')
+      const shot = async (name: string) => {
+        await page.screenshot({
+          animations: 'disabled',
+          path: `preview/anh/chat-${name}-${size}.png`,
+        })
+        await expectNoSidewaysScroll(page)
+        await expectAccessible(page)
+      }
+      await page.getByRole('button', { name: /^Dầu ăn chai 1 lít 55/ }).click()
+      const save = page.getByRole('button', { name: /^Lưu đơn/ })
+      await save.click()
+      const box = page.getByRole('dialog', { name: 'Người nhận' })
+      await box.getByRole('radio', { name: 'Hẹn giờ' }).check()
+      await shot('nguoi-nhan')
+      await box.getByRole('button', { name: 'Xong' }).click()
+      await expect(box.getByText('Nhập địa chỉ giao')).toBeVisible()
+      await shot('nguoi-nhan-thieu')
+      await box.getByRole('radio', { name: 'Làm ngay' }).check()
+      await box.getByLabel('Tên khách').fill('Chị Nguyễn Thị Hoàng Bích Phượng, shop bên cạnh')
+      await box.getByLabel('Số điện thoại').fill('0912345678')
+      await box
+        .getByLabel('Địa chỉ')
+        .fill('Căn hộ 12.08, tháp B2, 1234/56/78 Nguyễn Thị Minh Khai, Quận 3')
+      await box.getByLabel('Phí giao').fill('25000')
+      await box.getByRole('button', { name: 'Xong' }).click()
+      await expect(box).toHaveCount(0)
+      await shot('gio')
+    })
+
     test(`phí theo km, ${size}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await standIn(page)
@@ -1276,8 +1188,8 @@ test.describe('khach', () => {
         route.fulfill({ json: fixtures.shopFrontByKm() }),
       )
       await page.goto(`/#shop=${'S'.repeat(43)}`)
-      await page.getByRole('button', { name: /^Thêm Bún bò Huế/ }).click()
-      if (width < 1024) await page.getByRole('button', { name: /Xem 1 món/ }).click()
+      await page.getByRole('button', { name: /^Thêm Dầu ăn chai 1 lít/ }).click()
+      if (width < 1024) await page.getByRole('button', { name: /Xem 1 hàng/ }).click()
       await page.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
       await shot('trong')
       await page.getByLabel('Địa chỉ giao').fill('hau giang')
@@ -1301,92 +1213,7 @@ test.describe('khach', () => {
     })
   }
 
-  test('bàn mới, quán chưa có ảnh', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await standIn(page)
-    await page.route('**/public/menu', (route) =>
-      route.fulfill({
-        json: {
-          ...guestMenu,
-          categories: guestMenu.categories.map((c) => ({
-            ...c,
-            items: c.items.map((i) => ({ ...i, photoId: null })),
-          })),
-        },
-      }),
-    )
-    let latestRound: unknown = null
-    await page.route('**/public/table', (route) =>
-      route.fulfill({
-        json: { ...guestTable, confirmed: false, calls: [], order: null, latestRound },
-      }),
-    )
-    await page.goto(GUEST)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await page.screenshot({ animations: 'disabled', path: 'preview/anh/khach-khong-anh.png' })
-    await page.getByRole('button', { name: 'Đã gọi', exact: true }).click()
-    await page.screenshot({ animations: 'disabled', path: 'preview/anh/khach-chua-goi.png' })
-    await expectAccessible(page)
-    latestRound = {
-      state: 'WAITING',
-      lines: [
-        {
-          name: 'Bún bò Huế',
-          options: ['Tô lớn'],
-          note: 'Không hành',
-          quantity: 2,
-          amount: 130_000,
-        },
-      ],
-    }
-    await page.reload()
-    await page.getByRole('button', { name: 'Đã gọi', exact: true }).click()
-    await expect(page.getByText(/^Đã gửi, chờ/)).toBeVisible()
-    await page.screenshot({ animations: 'disabled', path: 'preview/anh/khach-cho-xac-nhan.png' })
-    await expectAccessible(page)
-  })
-
-  test('bàn vừa đóng', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await standIn(page)
-    let reported = false
-    await page.route('**/public/table', (route) =>
-      route.fulfill({
-        json: {
-          ...guestTable,
-          open: false,
-          confirmed: false,
-          calls: [],
-          order: null,
-          bill: { total: 480_000, closedAt: '2026-12-24T12:05:00Z', reported },
-        },
-      }),
-    )
-    for (const name of ['khach-bill-dong', 'khach-da-bao']) {
-      await page.goto(GUEST)
-      await page.getByRole('button', { name: 'Đã gọi', exact: true }).click()
-      await expect(page.getByText('Quán ghi bill của bạn là')).toBeVisible()
-      await page.screenshot({ animations: 'disabled', path: `preview/anh/${name}.png` })
-      await expectAccessible(page)
-      reported = true
-      await page.reload()
-    }
-  })
-
-  test('quán tắt gọi món bằng điện thoại', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await standIn(page)
-    await page.route('**/public/table', (route) =>
-      route.fulfill({ json: { ...guestTable, ordering: false, direct: false } }),
-    )
-    await page.goto(GUEST)
-    await expect(page.getByText(/^Trang này để xem món/)).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Thêm / })).toHaveCount(0)
-    await page.screenshot({ animations: 'disabled', path: 'preview/anh/khach-chi-xem.png' })
-    await expectAccessible(page)
-  })
-
-  test('chưa quét mã', async ({ page }) => {
+  test('mở trang mà thiếu mã', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -1413,20 +1240,20 @@ for (const [name, width] of [
     await act(page, 'Làm mới', 'Việc với chỗ tập huấn')
     await expect(page.getByRole('dialog')).toBeVisible()
     await shoot('tap-huan-lam-moi')
-    await page.goto('/shops/th1/tables')
+    await page.goto('/shops/th1/orders')
     await expect(page.getByText(/^Đang tập huấn tới/)).toBeVisible()
-    await shoot('tap-huan-ban')
-    await page.goto('/shops/th1/tables/p1')
+    await shoot('tap-huan-don')
+    await page.goto('/shops/th1/orders/d1')
     await printSlip(page, 'In lại lần 2')
     await page.setViewportSize({ width: 302, height: 700 })
     await expect(page.getByText('TẬP HUẤN, KHÔNG PHẢI HÓA ĐƠN')).toBeVisible()
     await page.screenshot({ animations: 'disabled', path: 'preview/anh/phieu-tap-huan.png' })
     await page.emulateMedia({ media: 'screen' })
     await page.setViewportSize({ width, height: 844 })
-    await page.route('**/public/table', (route) =>
-      route.fulfill({ json: { ...guestTable, training: true } }),
+    await page.route('**/public/shop', (route) =>
+      route.fulfill({ json: { ...fixtures.shopFront, training: true } }),
     )
-    await page.goto(`http://localhost:5184/#${'A'.repeat(43)}`)
+    await page.goto(`http://localhost:5184/#shop=${'S'.repeat(43)}`)
     await expect(page.getByText(/^Đang tập huấn, đơn/)).toBeVisible()
     await shoot('khach-tap-huan')
   })
@@ -1469,7 +1296,7 @@ test('logo và phiếu tạm tính', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.screenshot({ animations: 'disabled', path: 'preview/anh/hop-logo.png' })
   await expectAccessible(page)
-  await page.goto('/shops/q1/tables/p1')
+  await page.goto('/shops/q1/orders/d1')
   await expect(page.getByRole('button', { name: 'In lại lần 2' })).toBeVisible()
   await holdPrint(page)
   await page.getByRole('button', { name: 'In lại lần 2' }).click()
@@ -1529,7 +1356,7 @@ for (const [name, width, height] of [
   ['may-tinh', 1440, 900],
   ['dien-thoai', 390, 844],
 ] as const) {
-  test(`nhiều quán, ${name}`, async ({ page }) => {
+  test(`nhiều cửa hàng, ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await standIn(page)
     await page.route(/\/me\/tenants$/, (route) =>
@@ -1537,11 +1364,11 @@ for (const [name, width, height] of [
         json: Array.from({ length: 900 }, (_, i) => ({
           id: `${(i * 7919).toString(16).padStart(8, '0')}`,
           kind: 'SHOP',
-          name: i % 3 ? 'Bún bò Huế Cô Ba Nguyễn Thị Minh Khai' : `Cà phê Sân Ga ${i}`,
+          name: i % 3 ? 'Bách hóa Cô Ba Nguyễn Thị Minh Khai' : `Điện máy Sân Ga ${i}`,
           role: 'MANAGER',
           roles: ['MANAGER'],
           denied: [],
-          trade: 'FOOD',
+          line: 'GROCERY',
           dayClosesAt: 4,
           suspended: i === 1,
         })),
@@ -1557,7 +1384,7 @@ for (const [name, width, height] of [
     await page.getByRole('button', { name: 'Trang sau' }).click()
     await expect(page.getByText('21–40 trong 900')).toBeVisible()
     await done('chon-quan')
-    await page.getByLabel('Tìm cửa hàng').fill('ca phe san ga 9')
+    await page.getByLabel('Tìm cửa hàng').fill('dien may san ga 9')
     await done('chon-quan-tim')
     await page.getByLabel('Tìm cửa hàng').press('Enter')
     // Trang chọn quán cũng có nút Tài khoản: đợi vào hẳn quán, nếu không sẽ bấm trúng nút sắp mất.
@@ -1568,7 +1395,7 @@ for (const [name, width, height] of [
     await expect(page.getByRole('menuitem', { name: 'Đăng xuất' })).toBeInViewport()
     await done('tai-khoan', true)
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /^Cà phê Sân Ga/ }).click()
+    await page.getByRole('button', { name: /^Điện máy Sân Ga/ }).click()
     await expect(page.getByRole('heading', { name: 'Mở gần đây' })).toBeVisible()
     await done('doi-quan', true)
   })
@@ -1579,19 +1406,19 @@ for (const [name, width, height] of [
   ['may-tinh-bang', 820, 1180],
   ['dien-thoai', 390, 844],
 ] as const) {
-  test(`chọn quán theo lĩnh vực, ${name}`, async ({ page }) => {
+  test(`chọn cửa hàng theo ngành, ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await standIn(page)
     const shops = [
-      ['Phở Bò Hai Lúa', 'FOOD', 'EATERY'],
-      ['Bún bò Huế Cô Ba Nguyễn Thị Minh Khai, chi nhánh sân bay Tân Sơn Nhất', 'FOOD', 'EATERY'],
-      ['Cà Phê Góc Phố', 'FOOD', 'CAFE'],
-      ['Tạp Hóa Cô Sáu', 'RETAIL', 'GROCERY'],
-      ['Điện Máy Minh Phát', 'RETAIL', 'ELECTRONICS'],
-      ['Salon Tóc Mây', 'RETAIL', 'SERVICES'],
-      ['Quán mở từ trước', 'FOOD', null],
-    ].map(([shop, trade, line], i) => ({
-      ...{ id: `q${i}`, kind: 'SHOP', name: shop, trade, line, role: 'OWNER', roles: ['OWNER'] },
+      ['Thời Trang Hai Lúa', 'FASHION'],
+      ['Bách hóa Cô Ba Nguyễn Thị Minh Khai, chi nhánh sân bay Tân Sơn Nhất', 'GROCERY'],
+      ['Bách Hóa Góc Phố', 'GROCERY'],
+      ['Tạp Hóa Cô Sáu', 'GROCERY'],
+      ['Điện Máy Minh Phát', 'ELECTRONICS'],
+      ['Mỹ Phẩm Tóc Mây', 'COSMETICS'],
+      ['Cửa hàng mở từ trước', null],
+    ].map(([shop, line], i) => ({
+      ...{ id: `q${i}`, kind: 'SHOP', name: shop, line, role: 'OWNER', roles: ['OWNER'] },
       ...{ denied: [], dayClosesAt: 4, suspended: i === 3, planState: 'NONE' },
     }))
     const agency = { ...shops[0], id: 'dl', kind: 'PARTNER', name: 'Đại lý An Phát', line: null }
@@ -1605,18 +1432,18 @@ for (const [name, width, height] of [
     await page.goto('/')
     const recent = page.getByRole('region', { name: 'Mở gần đây' })
     await expect(recent.getByRole('link')).toHaveCount(3)
-    await expect(recent.getByRole('link').first()).toContainText('Salon Tóc Mây')
+    await expect(recent.getByRole('link').first()).toContainText('Mỹ Phẩm Tóc Mây')
     await done('chon-quan-linh-vuc')
     if (width < 1024) {
       await page.getByRole('combobox', { name: 'Lĩnh vực' }).click()
       await done('chon-quan-mo-loc', true)
-      await page.getByRole('option', { name: /^Quán ăn, nhà hàng/ }).click()
+      await page.getByRole('option', { name: /^Tạp hóa/ }).click()
     } else {
-      await page.getByRole('button', { name: /^Quán ăn, nhà hàng/ }).click()
+      await page.getByRole('button', { name: /^Tạp hóa/ }).click()
     }
     await expect(recent).toHaveCount(0)
-    const results = page.getByRole('region', { name: /^Quán ăn, nhà hàng/ })
-    await expect(results.getByRole('link')).toHaveCount(2)
+    const results = page.getByRole('region', { name: /^Tạp hóa/ })
+    await expect(results.getByRole('link')).toHaveCount(3)
     await done('chon-quan-da-loc')
   })
 }
@@ -1676,7 +1503,7 @@ async function expectRoomForNumbers(page: Page) {
   expect(cramped, 'ô số không đủ chỗ').toEqual([])
 }
 
-test.describe('thực đơn dạng lưới ảnh', () => {
+test.describe('danh sách hàng dạng lưới ảnh', () => {
   for (const [size, [width, height]] of Object.entries(SIZES)) {
     test(size, async ({ page }) => {
       await page.setViewportSize({ width, height })
@@ -1704,7 +1531,7 @@ test.describe('mất kết nối', () => {
       await page.evaluate(() => dispatchEvent(new Event('offline')))
       await expect(page.getByText('Mất kết nối từ')).toBeVisible()
       // Số liệu đã tải vẫn ở lại.
-      await expect(page.getByText('Bún bò Huế').first()).toBeVisible()
+      await expect(page.getByText('Dầu ăn chai 1 lít').first()).toBeVisible()
       await page.screenshot({ animations: 'disabled', path: `preview/anh/mat-mang-${size}.png` })
       await expectNoSidewaysScroll(page)
       await expectAccessible(page)
@@ -1728,8 +1555,8 @@ test.describe('mất kết nối', () => {
   }
 })
 
-/** Tiệm bán lẻ không được thấy lời của quán ăn (docs/specs/TEN-8, AC4). */
-test.describe('bán lẻ', () => {
+/** Cửa hàng bán lẻ không được thấy lời của quán ăn (docs/specs/TEN-8, AC4). */
+test.describe('lời bán lẻ', () => {
   const RETAIL: Record<string, [string, MyTenantRole?, string?]> = {
     'trong-ngay': ['today'],
     quay: ['counter', 'CASHIER'],
@@ -1746,14 +1573,12 @@ test.describe('bán lẻ', () => {
     'mot-don': ['orders/q52'],
     'don-serial': ['orders/q60', 'CASHIER'],
     'don-dich-vu': ['orders/q61'],
-    'don-nguoi-lam': ['orders/q61', 'OWNER', 'Đổi người: Gói quà, thắt nơ theo yêu cầu'],
     'bao-gia': ['quotes', 'CASHIER'],
     'bao-gia-mot': ['quotes/b1'],
     'bao-gia-qua-han': ['quotes/b3'],
     'bao-gia-gia-han': ['quotes/b3', 'OWNER', 'Gia hạn'],
     'bao-gia-ket-thuc': ['quotes/b1', 'OWNER', 'Kết thúc báo giá'],
     'quay-bao-gia': ['counter?quote=b1', 'CASHIER'],
-    'quay-nguoi-lam': ['counter?add=m31&worker=w2', 'CASHIER'],
     'tra-hang': ['orders/q52?view=return', 'CASHIER'],
     'hoa-don': ['invoices'],
     'hoa-don-lay': ['orders/q52', 'CASHIER', 'Lấy hóa đơn'],
@@ -1778,32 +1603,29 @@ test.describe('bán lẻ', () => {
     'gia-nhom': ['offers?view=groups'],
     'phieu-in': ['prints'],
     'phieu-in-mau': ['prints?view=templates'],
-    'lich-hen': ['appointments', 'CASHIER'],
-    'ghi-lich': ['appointments', 'CASHIER', 'Ghi lịch'],
     'nhan-vien': ['staff'],
     'nhat-ky': ['audit'],
     'phan-quyen': ['staff?view=rights'],
     'moi-nguoi': ['staff', 'OWNER', 'Mời nhân viên'],
     'don-web': ['web-orders'],
+    'don-chat': ['chat-order', 'CASHIER'],
     'don-web-tai-xe': ['web-orders', 'DRIVER'],
     'trang-dat-hang': ['web-orders', 'OWNER', 'Trang đặt hàng'],
     'chi-nhanh': ['stores'],
     'doi-nganh': ['stores', 'OWNER', 'Đổi ngành hàng'],
     'bao-tin': ['tips', 'CASHIER'],
   }
-  // Tên món, nguyên liệu mẫu là dữ liệu của quán ăn: gỡ khỏi câu trước khi soát.
+  // Tên trong dữ liệu mẫu không phải lời của phần mềm: gỡ khỏi câu trước khi soát.
   const names = JSON.stringify(Object.values(fixtures).filter((v) => typeof v !== 'function'))
   const ours = [...names.matchAll(/"((?:[^"\\]|\\.){4,})"/g)]
     .map(([, text = '']) => (JSON.parse(`"${text}"`) as string).trim())
     .sort((a, b) => b.length - a.length)
-  // Tên một ngành khác trong danh sách để chọn, không phải lời nói với tiệm này.
-  ours.push('Quán ăn, nhà hàng')
   for (const size of ['may-tinh', 'dien-thoai'] as const) {
     for (const [name, [path, role, button]] of Object.entries(RETAIL)) {
       test(`${name}, ${size}`, async ({ page }) => {
         const [width, height] = SIZES[size]
         await page.setViewportSize({ width, height })
-        await standIn(page, role, false, 'RETAIL')
+        await standIn(page, role)
         await page.goto(`/shops/q1/${path}`)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         if (button) await act(page, button)
@@ -1827,7 +1649,7 @@ test.describe('bán lẻ', () => {
           (t) =>
             FOOD.test(t) && FOOD.test(ours.reduce((left, name) => left.replaceAll(name, ''), t)),
         )
-        expect([...new Set(strange)], 'lời của quán ăn ở tiệm bán lẻ').toEqual([])
+        expect([...new Set(strange)], 'lời của quán ăn').toEqual([])
         await expectNoSidewaysScroll(page)
         await expectHints(page)
         await expectAccessible(page)
@@ -1837,7 +1659,7 @@ test.describe('bán lẻ', () => {
 })
 
 for (const [size, [width, height]] of Object.entries(SIZES)) {
-  test.describe(`cấu hình quán, ${size}`, () => {
+  test.describe(`cấu hình cửa hàng, ${size}`, () => {
     test.use({ viewport: { width, height } })
     const shot = async (page: Page, name: string) => {
       await page.evaluate(() => document.fonts.ready)
@@ -1858,7 +1680,7 @@ for (const [size, [width, height]] of Object.entries(SIZES)) {
       await shot(page, 'thiet-lap-tim')
       await page.getByLabel('Tìm thiết lập').fill('')
       await page.keyboard.press('ControlOrMeta+k')
-      await page.getByLabel('Tìm mục, đơn, bàn, thiết lập').fill('in')
+      await page.getByLabel('Tìm mục, đơn, thiết lập').fill('in')
       await expect(page.getByText('Thiết lập', { exact: true }).last()).toBeVisible()
       await shot(page, 'tim-nhanh-thiet-lap')
     })
@@ -1868,7 +1690,6 @@ for (const [size, [width, height]] of Object.entries(SIZES)) {
       await page.goto('/shops/q1/settings')
       await page.getByRole('button', { name: 'Trợ lý' }).click()
       await page.getByRole('radio', { name: 'Có quản lý trực' }).check()
-      await page.getByRole('radio', { name: 'Mang đi' }).check()
       await page.getByRole('radio', { name: 'Trang web riêng' }).check()
       await page.getByRole('radio', { name: '02:00' }).check()
       await shot(page, 'tro-ly-hoi')
@@ -1890,14 +1711,14 @@ for (const [size, [width, height]] of Object.entries(SIZES)) {
       await open('Mức nghiệp vụ')
       await page.getByRole('button', { name: 'Trả về bản trước' }).click()
       await dialog(page).getByRole('checkbox').first().click()
-      await expect(page.getByRole('button', { name: 'Trả về 2 mức' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Trả về 1 mức' })).toBeVisible()
       await shot(page, 'lich-su-tra-ve')
     })
 
     test('chép cấu hình', async ({ page }) => {
       await standIn(page)
       await page.goto('/shops/q1/settings')
-      await act(page, 'Chép sang cửa hàng khác')
+      await act(page, 'Chép sang chi nhánh khác')
       await shot(page, 'chep-chon')
       await page.getByRole('button', { name: 'Xem trước' }).click()
       await expect(dialog(page).getByText(/^Đã giống/)).toBeVisible()
@@ -1927,23 +1748,23 @@ test('đổi thiết lập: thanh lưu, mức sai', async ({ page }) => {
 })
 
 for (const [size, [width, height]] of Object.entries(SIZES)) {
-  test(`còn món chưa gửi mà rời màn thì hỏi bằng hộp của Omnistock ${size}`, async ({ page }) => {
+  test(`còn hàng chưa gửi mà rời màn thì hỏi bằng hộp của Omnistock ${size}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     // Hộp của trình duyệt mà hiện ra là hỏng.
     page.on('dialog', (d) => {
       throw new Error(`Hộp của trình duyệt: ${d.message()}`)
     })
-    await standIn(page, SCREENS['goi-mon']?.[1])
-    await page.goto(`/shops/q1/${SCREENS['goi-mon']?.[0]}`)
-    const picked = page.getByRole('button', { name: /^Bún bò Huế 55/ })
+    await standIn(page, 'CASHIER')
+    await page.goto('/shops/q1/takeaway')
+    const picked = page.getByRole('button', { name: /^Dầu ăn chai 1 lít 55/ })
     await picked.click()
     const url = page.url()
     const away = page.getByRole('navigation', { name: 'Chính' }).getByRole('link', {
       name: 'Đơn hàng',
     })
-    const ask = page.getByRole('alertdialog', { name: 'Bỏ các món này?' })
+    const ask = page.getByRole('alertdialog', { name: 'Bỏ các mặt hàng này?' })
     await away.click()
-    await expect(ask).toContainText('Món đã chọn chưa gửi bếp.')
+    await expect(ask).toContainText('Hàng đã chọn chưa lưu thành đơn.')
     await expectAccessible(page)
     await page.screenshot({
       animations: 'disabled',
@@ -1953,7 +1774,7 @@ for (const [size, [width, height]] of Object.entries(SIZES)) {
     await expect(ask).toHaveCount(0)
     expect(page.url()).toBe(url)
     await away.click()
-    await ask.getByRole('button', { name: 'Bỏ món' }).click()
+    await ask.getByRole('button', { name: 'Bỏ hàng' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Đơn hàng' })).toBeVisible()
   })
 }
@@ -1978,7 +1799,6 @@ async function expectOnPaper(page: Page) {
 const SLIPS = {
   'Tạm tính': 'tam-tinh',
   'Thanh toán': 'thanh-toan',
-  'Phiếu bếp': 'bep',
   'Giao hàng': 'giao-hang',
   'Trả hàng': 'tra-hang',
   'Thu, chi': 'thu-chi',
@@ -2078,7 +1898,7 @@ for (const [name, file] of [
       await page.getByRole('option', { name }).click()
     }
     await page.getByRole('combobox', { name: 'Dữ liệu mẫu' }).click()
-    await page.getByRole('option', { name: 'Tên món dài' }).click()
+    await page.getByRole('option', { name: 'Tên hàng dài' }).click()
     for (const [paper, [suffix, mm]] of Object.entries(PAPERS)) {
       await page.getByRole('radio', { name: paper }).check()
       await holdPrint(page)
@@ -2100,144 +1920,3 @@ for (const [name, file] of [
     }
   })
 }
-
-for (const [size, [width, height]] of Object.entries(SIZES)) {
-  test.describe(`vé buffet, ${size}`, () => {
-    test.use({ viewport: { width, height } })
-    test.beforeEach(async ({ page }) => {
-      await standIn(page)
-      await page.route('**/stores/*/rules', (route) =>
-        route.fulfill({ json: { ...fixtures.storeRules, hidden: [] } }),
-      )
-      await page.route('**/stores/*/menu', (route) => route.fulfill({ json: fixtures.buffetMenu }))
-      await page.route('**/floor', (route) => route.fulfill({ json: fixtures.buffetFloor }))
-    })
-    const shot = async (page: Page, name: string) => {
-      await page.evaluate(() => document.fonts.ready)
-      await page.screenshot({ animations: 'disabled', path: `preview/anh/ve-${name}-${size}.png` })
-      await expectNoSidewaysScroll(page)
-      await expectAccessible(page)
-    }
-
-    test('khai loại vé', async ({ page }) => {
-      await page.goto('/shops/q1/menu?view=buffets')
-      await expect(page.getByRole('button', { name: 'Buffet lẩu nướng 299' })).toBeVisible()
-      await shot(page, 'loai')
-      await page.getByRole('button', { name: 'Buffet lẩu nướng 299' }).click()
-      await expect(page.getByLabel('Tên loại vé')).toHaveValue('Buffet lẩu nướng 299')
-      await shot(page, 'sua')
-    })
-
-    test('sơ đồ bàn', async ({ page }) => {
-      await page.goto('/shops/q1/tables')
-      await expect(page.getByText('Hết giờ', { exact: true }).first()).toBeVisible()
-      await shot(page, 'so-do')
-    })
-
-    test('bàn thiếu vé: bán thêm, đổi vé, thêm giờ, đóng', async ({ page }) => {
-      await page.goto('/shops/q1/tables/pvet')
-      const strip = page.getByRole('region', { name: 'Vé buffet' })
-      await expect(strip).toContainText('6 khách, 4 vé')
-      await expect(strip).toContainText('Thiếu 2 vé')
-      await shot(page, 'ban')
-      await strip.getByRole('button', { name: 'Bán thêm vé' }).click()
-      await page.getByRole('button', { name: /^Thêm Người lớn/ }).click()
-      await page.getByRole('button', { name: /^Thêm Người lớn/ }).click()
-      await shot(page, 'ban-them')
-      await page.keyboard.press('Escape')
-      await act(page, 'Đổi loại vé', 'Việc khác với vé')
-      await expect(page.getByRole('dialog')).toContainText('Mỗi khách')
-      await shot(page, 'doi')
-      await page.keyboard.press('Escape')
-      await act(page, 'Thêm giờ', 'Việc khác với vé')
-      await page.getByRole('radio', { name: 'Lý do khác' }).check()
-      await shot(page, 'them-gio')
-    })
-
-    test('gọi món theo vé', async ({ page }) => {
-      await page.goto('/shops/q1/tables/pvet?view=add-items')
-      const dish = page.getByRole('button', { name: /^Bún bò Huế Trong vé/ })
-      await dish.click()
-      await expect(page.getByRole('button', { name: /^Người lớn/ })).toHaveCount(0)
-      await shot(page, 'goi-mon')
-    })
-
-    test('bàn chưa có vé, hết giờ', async ({ page }) => {
-      const { session } = fixtures
-      let buffet: unknown = null
-      await page.route('**/sessions/p1', (route) => route.fulfill({ json: { ...session, buffet } }))
-      await page.goto('/shops/q1/tables/p1')
-      await page.getByRole('button', { name: 'Bán vé', exact: true }).click()
-      await page.getByRole('radio', { name: 'Buffet lẩu nướng 299' }).check()
-      await page.getByRole('button', { name: /^Thêm Người lớn/ }).click()
-      await expect(page.getByText(/^Món gọi trước khi mua vé vẫn tính tiền/)).toBeVisible()
-      await shot(page, 'ban-moi')
-      buffet = fixtures.buffetAt(0)
-      await page.reload()
-      await expect(page.getByRole('region', { name: 'Vé buffet' })).toContainText('Hết giờ')
-      await shot(page, 'het-gio')
-    })
-
-    test('khách quét QR', async ({ page }) => {
-      let table: object = { ...guestTable, order: null, bill: null, calls: [] }
-      await page.route('**/public/menu', (route) =>
-        route.fulfill({ json: fixtures.buffetGuestMenu }),
-      )
-      await page.route('**/public/table', (route) => route.fulfill({ json: table }))
-      await page.goto(`http://localhost:5184/#${'A'.repeat(43)}`)
-      await expect(page.getByText('Gọi nhân viên để mua vé.')).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Thêm Bún bò Huế' })).toHaveCount(0)
-      await shot(page, 'khach-chua-mua')
-      table = { ...table, buffet: fixtures.buffetAt(75) }
-      await page.reload()
-      await expect(page.getByText(/còn 75 phút/)).toBeVisible()
-      await page.getByRole('button', { name: 'Thêm Bún bò Huế' }).click()
-      await shot(page, 'khach')
-      table = { ...table, buffet: fixtures.buffetAt(10) }
-      await page.reload()
-      await expect(page.getByText(/^Hết giờ gọi món theo vé/)).toBeVisible()
-      await shot(page, 'khach-het-gio')
-    })
-
-    test('báo cáo có vé', async ({ page }) => {
-      await page.route('**/sales-report?*', (route) => {
-        const at = new URL(route.request().url()).searchParams
-        const report = fixtures.salesReport(at.get('from') ?? '', at.get('to') ?? '')
-        return route.fulfill({
-          json: {
-            ...report,
-            buffets: [
-              {
-                planId: 'v1',
-                name: 'Buffet lẩu nướng 299',
-                tickets: 214,
-                amount: 58_420_000,
-                dishes: 1_930,
-              },
-              {
-                planId: 'v2',
-                name: 'Buffet hải sản cao cấp cuối tuần, gồm tôm hùm và hàu sữa',
-                tickets: 36,
-                amount: 21_564_000,
-                dishes: 402,
-              },
-            ],
-          },
-        })
-      })
-      await page.goto('/shops/q1/reports?from=2026-12-17&to=2026-12-23')
-      await page.getByRole('region', { name: 'Vé buffet' }).scrollIntoViewIfNeeded()
-      await shot(page, 'bao-cao')
-    })
-  })
-}
-
-test('phiếu in của bàn buffet', async ({ page }) => {
-  await standIn(page)
-  await page.goto('/shops/q1/tables/pvet')
-  await printSlip(page, 'In tạm tính')
-  await page.setViewportSize({ width: 302, height: 700 })
-  await expect(page.getByText('Món theo vé: 5 phần')).toBeVisible()
-  await expect(page.getByText(/^1× Gỏi cuốn tôm thịt/).filter({ visible: true })).toHaveCount(1)
-  await page.screenshot({ animations: 'disabled', path: 'preview/anh/ve-phieu.png' })
-})

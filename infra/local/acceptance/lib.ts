@@ -6,7 +6,7 @@ import { localOtp } from '../otp.ts'
 
 export { closedBack, sql } from '../sql.ts'
 
-const KEYCLOAK = 'http://localhost:8081'
+const KEYCLOAK = 'http://localhost:8181'
 const API = `${process.env.API_URL ?? 'http://localhost:8080'}/api/v1`
 export const id = randomUUID
 export const newTaxCode = () => String(randomInt(1e9, 1e10))
@@ -40,7 +40,7 @@ export async function signIn(username: string, name = username): Promise<Person>
   }
 }
 
-/** Tài khoản mới, chỉ có mật khẩu, chưa thuộc quán nào. */
+/** Tài khoản mới, chỉ có mật khẩu, chưa thuộc cửa hàng nào. */
 export async function newPerson(
   name: string,
   email = `${name}-${id().slice(0, 8)}@omnistock.localhost`,
@@ -116,11 +116,11 @@ export function finish() {
   process.exitCode = failed ? 1 : 0
 }
 
-/** Quán mới có chủ, một cửa hàng và đủ vai trò. */
+/** Cửa hàng mới có chủ, một cửa hàng và đủ vai trò. */
 export async function openShop(name: string) {
   const [operator, owner] = await Promise.all([
     signIn('van.hanh', 'vận hành'),
-    signIn('chu.quan', 'chủ quán'),
+    signIn('chu.quan', 'chủ cửa hàng'),
   ])
   const tenant = id()
   const { code } = await must(
@@ -144,51 +144,39 @@ export async function openShop(name: string) {
   return { tenant, store: store as string, at: `/stores/${store}`, operator, owner, hire }
 }
 
-/** Thực đơn, bàn và ngăn tiền dùng chung cho các phần bán hàng. */
+/** Hàng bán và ngăn tiền dùng chung cho các phần bán hàng. */
 export async function readyToSell(name: string) {
   const shop = await openShop(name)
   const { tenant, owner, at } = shop
   const as = (who: Person) => (method: string, path: string, body?: unknown) =>
     call(who, tenant, method, at + path, body)
   const put = (path: string, body: unknown) => must(call(owner, tenant, 'PUT', path, body))
-  const ids = {
-    food: id(),
-    size: id(),
-    medium: id(),
-    large: id(),
-    pho: id(),
-    tea: id(),
-    beer: id(),
-  }
-  await put(`/menu/categories/${ids.food}`, { name: 'Món', position: 1, active: true })
-  await put(`/menu/option-groups/${ids.size}`, {
-    name: 'Cỡ',
-    minSelect: 1,
-    maxSelect: 1,
-    options: [
-      { id: ids.medium, name: 'Vừa', price: 0 },
-      { id: ids.large, name: 'Lớn', price: 10_000 },
-    ],
-  })
-  const item = (label: string, price: number, groups: string[] = []) => ({
-    categoryId: ids.food,
+  const ids = { group: id(), soap: id(), bag: id(), oil: id() }
+  await put(`/menu/categories/${ids.group}`, { name: 'Gia dụng', position: 1, active: true })
+  const item = (label: string, price: number, unit = 'cái') => ({
+    categoryId: ids.group,
     name: label,
     price,
     position: 1,
     active: true,
-    optionGroupIds: groups,
+    optionGroupIds: [],
+    goods: { unit, barcodes: [] },
   })
-  await put(`/menu/items/${ids.pho}`, item('Phở bò', 60_000))
-  await put(`/menu/items/${ids.beer}`, item('Bia', 30_000))
-  await put(`/menu/items/${ids.tea}`, item('Trà sữa', 35_000, [ids.size]))
-  const tables = [id(), id(), id()] as [string, string, string]
-  for (const [i, table] of tables.entries()) {
-    const body = { area: 'Trệt', name: `Bàn ${i + 1}`, position: i, active: true }
-    await must(as(owner)('PUT', `/tables/${table}`, body))
-  }
+  await put(`/menu/items/${ids.soap}`, item('Nước rửa chén', 60_000, 'chai'))
+  await put(`/menu/items/${ids.oil}`, item('Dầu ăn', 30_000, 'chai'))
+  await put(`/menu/items/${ids.bag}`, item('Túi vải', 35_000))
   const drawer = id()
   await must(as(owner)('PUT', `/drawers/${drawer}`, { name: 'Quầy', active: true }))
-  return { ...shop, as, ids, item, tables, drawer }
+  return { ...shop, as, ids, item, drawer }
+}
+
+type Caller = ReturnType<Awaited<ReturnType<typeof readyToSell>>['as']>
+
+/** Đơn mang đi mới với các dòng này. */
+export async function newOrder(who: Caller, lines: unknown[]) {
+  const order = id()
+  await must(who('PUT', `/takeaways/${order}`, { lines }))
+  return { orderId: order }
 }
 
 export const line = (itemId: string, quantity: number, optionIds: string[] = []) => ({
@@ -196,3 +184,19 @@ export const line = (itemId: string, quantity: number, optionIds: string[] = [])
   quantity,
   optionIds,
 })
+
+/** Cấu hình trang đặt hàng mở cả ngày, để thử phần khách nhìn thấy. */
+export const OPEN_WEB = {
+  accepting: true,
+  opensAt: 0,
+  closesAt: 1440,
+  pickup: true,
+  delivery: false,
+  leadMinutes: 30,
+  minTotal: 0,
+  checkStock: false,
+  zones: [],
+  feeBy: 'ZONE',
+  distanceFees: [],
+  version: null,
+}

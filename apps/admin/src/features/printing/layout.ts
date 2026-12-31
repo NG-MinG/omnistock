@@ -4,7 +4,6 @@ import type {
   PrintTemplateView,
   PrintTemplateViewStandardItem,
 } from '@/api/generated/api'
-import { say } from '@/lib/wording'
 
 export type { LayoutBlock }
 export type BlockType = LayoutBlockType
@@ -12,19 +11,13 @@ export type BlockType = LayoutBlockType
 /** Bố cục phiếu (docs/specs/PRN-3). Khối nào bắt buộc, biến nào dùng được thì máy chủ quyết. */
 export const BLOCK_NAMES: Record<BlockType, string> = {
   LOGO: 'Logo',
-  get SHOP() {
-    return say('Tên quán')
-  },
-  get ADDRESS() {
-    return say('Địa chỉ cửa hàng')
-  },
+  SHOP: 'Tên cửa hàng',
+  ADDRESS: 'Địa chỉ chi nhánh',
   PHONE: 'Điện thoại',
   TITLE: 'Tên phiếu, số đơn, giờ',
   RECIPIENT: 'Người nhận hàng',
   CUSTOMER: 'Tên khách',
-  get GOODS() {
-    return say('Món')
-  },
+  GOODS: 'Hàng',
   SUMS: 'Giảm giá, tổng tiền',
   PAID: 'Đã thu, còn phải trả',
   VALID_UNTIL: 'Hạn giữ giá',
@@ -59,31 +52,19 @@ const VARIABLES: Record<string, Variable> = {
   'quote.total': { group: 'Báo giá', label: 'Tổng tiền' },
   'quote.validUntil': { group: 'Báo giá', label: 'Giữ giá đến ngày' },
   'shop.name': {
-    get group() {
-      return say('Quán')
-    },
-    get label() {
-      return say('Tên quán')
-    },
+    group: 'Cửa hàng',
+    label: 'Tên cửa hàng',
   },
   'store.name': {
-    get group() {
-      return say('Quán')
-    },
-    get label() {
-      return say('Tên cửa hàng')
-    },
+    group: 'Cửa hàng',
+    label: 'Tên chi nhánh',
   },
   'store.address': {
-    get group() {
-      return say('Quán')
-    },
+    group: 'Cửa hàng',
     label: 'Địa chỉ',
   },
   'store.phone': {
-    get group() {
-      return say('Quán')
-    },
+    group: 'Cửa hàng',
     label: 'Điện thoại',
   },
   'print.by': { group: 'Lúc in', label: 'Người in' },
@@ -122,7 +103,7 @@ export function fill(text: string, values: Values): string | null {
 }
 
 const MONEY: BlockType[] = ['GOODS', 'SUMS', 'PAID']
-/** Món, cộng tiền, đã thu luôn theo thứ tự đó. */
+/** Mặt hàng, cộng tiền, đã thu luôn theo thứ tự đó. */
 export function moneyInOrder(blocks: { type: BlockType }[]) {
   const at = blocks.map((b) => MONEY.indexOf(b.type)).filter((i) => i >= 0)
   return at.every((n, i) => i === 0 || n > (at[i - 1] ?? -1))

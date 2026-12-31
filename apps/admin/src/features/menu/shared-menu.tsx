@@ -1,6 +1,5 @@
 import {
   Barcode,
-  ChefHat,
   CirclePause,
   Clock,
   FileSpreadsheet,
@@ -14,18 +13,16 @@ import {
   Scissors,
   Shirt,
   SlidersHorizontal,
-  Soup,
+  Tags,
 } from 'lucide-react'
 import { useState } from 'react'
 import {
-  type BuffetPlanView,
   type CategoryView,
   type ItemView,
   type Menu,
   type OptionGroupView,
   type ProductView,
   useGetMenu,
-  useListBuffetPlans,
 } from '@/api/generated/api'
 import { ApiError } from '@/api/http'
 import { type Column, DataTable, ROW_LINK } from '@/components/data-table'
@@ -44,13 +41,9 @@ import { Button } from '@/components/ui/button'
 import { ViewSwitch } from '@/components/view-switch'
 import { formatVnd, partsLabel, searchKey } from '@/lib/format'
 import { hoursLabel } from '@/lib/hours'
-import { itemIcon } from '@/lib/item-icon'
 import { perUnit } from '@/lib/measure'
 import { useStored } from '@/lib/use-stored'
-import { say } from '@/lib/wording'
 import { useTenant } from '@/session/tenant'
-import { BuffetPlanEditor } from './buffet-plan-editor'
-import { BuffetPlans } from './buffet-plans'
 import { CategoryEditor } from './category-editor'
 import { type Entry, entriesOf } from './goods'
 import { ImportSheet } from './import-sheet'
@@ -68,7 +61,6 @@ export type Editing =
       id: string
       original: ItemView | null
       categoryId?: string
-      asGoods?: boolean
       asService?: boolean
       asCombo?: boolean
     }
@@ -77,21 +69,18 @@ export type Editing =
   | { kind: 'import'; id: string; original: null }
   | { kind: 'category'; id: string; original: CategoryView | null }
   | { kind: 'group'; id: string; original: OptionGroupView | null }
-  | { kind: 'plan'; id: string; original: BuffetPlanView | null }
 
 export function SharedMenu(view: MenuView) {
   const menu = useGetMenu()
   const [editing, setEditing] = useState<Editing | null>(null)
   const [look, setLook] = useStored('thuc-don', 'list', isLook)
   const optionsShown = view.search.view === 'options'
-  const plansShown = view.search.view === 'buffets'
-  const plans = useListBuffetPlans({ query: { enabled: plansShown } })
   const { find, filter, onFilter, clear, inputKey } = useFind(view)
   // Sinh mã một lần khi mở phiếu, để gửi lại không tạo bản trùng.
   const create = (
     kind: Editing['kind'],
     categoryId?: string,
-    as: { asGoods?: boolean; asService?: boolean; asCombo?: boolean } = {},
+    as: { asService?: boolean; asCombo?: boolean } = {},
   ) =>
     setEditing({
       kind,
@@ -106,10 +95,8 @@ export function SharedMenu(view: MenuView) {
   if (menu.isError && !menu.data) {
     return menu.error instanceof ApiError && menu.error.status === 403 ? (
       <Message
-        title={say('Thực đơn chung do người phụ trách mọi cửa hàng sửa')}
-        detail={say(
-          'Bạn vẫn đặt được giá riêng và báo hết món: chọn cửa hàng của bạn ở ô cạnh tên quán.',
-        )}
+        title="Hàng hóa chung do người phụ trách mọi chi nhánh sửa"
+        detail="Bạn vẫn đặt được giá riêng và báo hết hàng: chọn chi nhánh của bạn ở ô cạnh tên cửa hàng."
       />
     ) : (
       <LoadError error={menu.error} retry={() => void menu.refetch()} />
@@ -120,11 +107,10 @@ export function SharedMenu(view: MenuView) {
   const entries = entriesOf(menu.data)
   const here = categories.find((c) => c.id === filter)?.id
   // Nút chính mở đúng thứ ngành này thêm nhiều nhất; hai thứ còn lại nằm trong "…".
-  const main =
-    tenant.line === 'SERVICES' ? 'service' : tenant.line === 'FASHION' ? 'product' : 'item'
+  const main = tenant.line === 'FASHION' ? 'product' : 'item'
   const adding = {
     item: {
-      label: tenant.trade === 'RETAIL' && main !== 'item' ? 'Thêm hàng một loại' : say('Thêm món'),
+      label: main !== 'item' ? 'Thêm hàng một loại' : 'Thêm hàng',
       icon: Package,
       onClick: () => create('item', here),
     },
@@ -143,17 +129,10 @@ export function SharedMenu(view: MenuView) {
   return (
     <>
       <PageHeader
-        title={say('Thực đơn')}
-        hint={say('Giá và món ở đây dùng cho mọi cửa hàng, trừ nơi có giá riêng.')}
+        title="Hàng hóa"
+        hint="Giá và hàng ở đây dùng cho mọi chi nhánh, trừ nơi có giá riêng."
         action={
-          plansShown ? (
-            categories.length > 0 && (
-              <Button onClick={() => create('plan')}>
-                <Plus aria-hidden />
-                Thêm loại vé
-              </Button>
-            )
-          ) : optionsShown ? (
+          optionsShown ? (
             <Button onClick={() => create('group')}>
               <Plus aria-hidden />
               Thêm nhóm tùy chọn
@@ -161,7 +140,7 @@ export function SharedMenu(view: MenuView) {
           ) : categories.length === 0 ? (
             <Button onClick={() => create('category')}>
               <FolderPlus aria-hidden />
-              {say('Thêm nhóm món')}
+              Thêm nhóm hàng
             </Button>
           ) : (
             <>
@@ -175,25 +154,16 @@ export function SharedMenu(view: MenuView) {
                     ? [
                         {
                           label: 'Thêm combo',
-                          icon: Soup,
+                          icon: Package,
                           onClick: () => create('item', here, { asCombo: true }),
                         },
                       ]
                     : []),
-                  ...(tenant.trade === 'RETAIL'
-                    ? []
-                    : [
-                        {
-                          label: 'Thêm hàng hóa',
-                          icon: Package,
-                          onClick: () => create('item', here, { asGoods: true }),
-                        },
-                      ]),
                   ...(main !== 'item' ? [adding.item] : []),
                   ...(main !== 'product' ? [adding.product] : []),
-                  ...(main !== 'service' && tenant.trade !== 'FOOD' ? [adding.service] : []),
+                  adding.service,
                   {
-                    label: say('Thêm nhóm món'),
+                    label: 'Thêm nhóm hàng',
                     icon: FolderPlus,
                     onClick: () => create('category'),
                   },
@@ -220,14 +190,7 @@ export function SharedMenu(view: MenuView) {
       <MenuToolbar
         key={inputKey}
         {...view}
-        shared
-        total={
-          plansShown
-            ? (plans.data?.length ?? 0)
-            : optionsShown
-              ? optionGroups.length
-              : entries.length
-        }
+        total={optionsShown ? optionGroups.length : entries.length}
         filter={filter}
         onFilter={onFilter}
         {...(!view.search.view && {
@@ -248,21 +211,7 @@ export function SharedMenu(view: MenuView) {
           ],
         })}
       />
-      {plansShown ? (
-        plans.data ? (
-          <BuffetPlans
-            plans={plans.data.filter((p) => searchKey(p.name).includes(find))}
-            searching={!!find}
-            categories={categories}
-            onClear={clear}
-            onEdit={(p) => setEditing({ kind: 'plan', id: p.id, original: p })}
-          />
-        ) : plans.isError ? (
-          <LoadError error={plans.error} retry={() => void plans.refetch()} />
-        ) : (
-          <LoadingPage shape="rows" />
-        )
-      ) : optionsShown ? (
+      {optionsShown ? (
         <OptionGroups
           groups={optionGroups.filter((g) => searchKey(g.name).includes(find))}
           searching={!!find}
@@ -291,7 +240,6 @@ export function SharedMenu(view: MenuView) {
           {...(!editing.original && {
             onAgain: (group: string) =>
               create('item', group, {
-                asGoods: !!editing.asGoods,
                 asService: !!editing.asService,
                 asCombo: !!editing.asCombo,
               }),
@@ -315,9 +263,6 @@ export function SharedMenu(view: MenuView) {
       )}
       {editing?.kind === 'category' && (
         <CategoryEditor {...editing} menu={menu.data} onClose={() => setEditing(null)} />
-      )}
-      {editing?.kind === 'plan' && (
-        <BuffetPlanEditor {...editing} categories={categories} onClose={() => setEditing(null)} />
       )}
       {editing?.kind === 'group' && (
         <OptionGroupEditor {...editing} onClose={() => setEditing(null)} />
@@ -350,9 +295,9 @@ function Items(props: {
   if (menu.categories.length === 0) {
     return (
       <EmptyState
-        icon={itemIcon()}
-        title={say('Thực đơn còn trống.')}
-        detail={say('Thêm nhóm món trước, ví dụ “Cà phê” hay “Món chính”, rồi thêm món vào nhóm.')}
+        icon={Tags}
+        title="Chưa có mặt hàng nào."
+        detail="Thêm nhóm hàng trước, ví dụ “Đồ uống” hay “Gia dụng”, rồi thêm hàng vào nhóm."
         action={
           <Button variant="secondary" onClick={props.onImport}>
             <FileSpreadsheet aria-hidden />
@@ -398,7 +343,7 @@ function Items(props: {
     return (
       <PagedGroups
         groups={sections.map(({ category, items }) => ({ category, rows: items }))}
-        label={say('món')}
+        label="hàng"
         filter={`${filter}|${find}`}
       >
         {(groups) =>
@@ -467,14 +412,14 @@ function Items(props: {
   return (
     <DataTable
       filter={`${filter}|${find}`}
-      label={say('Món trong thực đơn')}
+      label="Hàng hóa"
       named
       columns={columns}
       groups={sections.map(({ category, items }) => ({
         key: category.id,
         title: category.name,
         rows: items,
-        empty: say('Chưa có món.'),
+        empty: 'Chưa có hàng.',
         badge: (
           <>
             {category.hours && (
@@ -484,14 +429,6 @@ function Items(props: {
                 </Meta>
               </span>
             )}
-            {category.station && (
-              <span className="font-normal text-muted-foreground">
-                <Meta icon={ChefHat} label="Nơi làm">
-                  {category.station}
-                </Meta>
-              </span>
-            )}
-            {category.ticketOnly && <Badge variant="secondary">Chỉ bán kèm vé</Badge>}
             {!category.active && <Badge variant="secondary">Đang ẩn</Badge>}
           </>
         ),
@@ -579,7 +516,7 @@ function OptionGroups(props: {
       <EmptyState
         icon={SlidersHorizontal}
         title="Chưa có nhóm tùy chọn."
-        detail={say('Ví dụ “Cỡ ly” hay “Topping”: tạo một lần, dùng cho nhiều món.')}
+        detail="Ví dụ “Cỡ ly” hay “Topping”: tạo một lần, dùng cho nhiều mặt hàng."
       />
     )
   }
@@ -601,7 +538,7 @@ function OptionGroups(props: {
                       <span className="display break-words text-sm">{group.name}</span>
                       <span className="text-muted-foreground">
                         {selectionRule(group)} · {used}
-                        {say(' món dùng')}
+                        {' hàng dùng'}
                       </span>
                     </span>
                     <span className="mt-2 flex flex-wrap gap-1.5">

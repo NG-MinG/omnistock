@@ -13,11 +13,11 @@ import vn.omnistock.tenancy.CurrentUser;
  */
 public interface OrderBenefits {
   /**
-   * @param dishes tiền món sau khi trừ món tặng, trước mọi khoản giảm toàn đơn
-   * @param net tiền món sau mọi khoản giảm đang có hiệu lực
-   * @param dishesByItem {@code dishes} chia theo món
-   * @param paid {@code net} chia theo món
-   * @param memberPriced có món tính theo giá nhóm của khách
+   * @param dishes tiền mặt hàng sau khi trừ mặt hàng tặng, trước mọi khoản giảm toàn đơn
+   * @param net tiền mặt hàng sau mọi khoản giảm đang có hiệu lực
+   * @param dishesByItem {@code dishes} chia theo mặt hàng
+   * @param paid {@code net} chia theo mặt hàng
+   * @param memberPriced có mặt hàng tính theo giá nhóm của khách
    */
   record Bill(
       boolean open,
@@ -35,7 +35,7 @@ public interface OrderBenefits {
 
   /**
    * @param amount số tiền giảm, hoặc nhiều nhất bấy nhiêu nếu giảm theo {@code percent}
-   * @param itemIds chỉ giảm trên các món này; rỗng là mọi món
+   * @param itemIds chỉ giảm trên các mặt hàng này; rỗng là mọi mặt hàng
    */
   record VoucherTerms(
       String code, @Nullable Integer percent, long amount, long minSubtotal, List<UUID> itemIds) {
@@ -59,8 +59,8 @@ public interface OrderBenefits {
   /**
    * Như {@link #useVoucher}; 1 điểm giảm 1 đồng.
    *
-   * @param billPercent điểm trả nhiều nhất bấy nhiêu phần trăm tiền món, kể cả khi bill bớt món sau
-   *     đó
+   * @param billPercent điểm trả nhiều nhất bấy nhiêu phần trăm tiền mặt hàng, kể cả khi bill bớt
+   *     mặt hàng sau đó
    */
   boolean usePoints(
       CurrentUser user, UUID storeId, UUID orderId, UUID id, long points, int billPercent);

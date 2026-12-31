@@ -25,7 +25,6 @@ abstract class ConfigIT extends ShopIT {
     edits.put(ConfigKey.LEVELS, new Edit(SETTINGS, level(store, "EXPIRY_SOON", 14)));
     edits.put(ConfigKey.DAY_CLOSE, new Edit("/api/v1/day-close", "{\"hour\": 6}"));
     edits.put(ConfigKey.REASONS, new Edit("/api/v1/reasons/CANCEL", reasons("Khách về sớm")));
-    edits.put(ConfigKey.SERVICE_CHARGE, new Edit(at + "/service-charge", "{\"percent\": 5}"));
     edits.put(ConfigKey.DISCOUNT_LIMITS, new Edit(at + "/discount-policy", limits(10, 30)));
     edits.put(ConfigKey.CASH_ROUNDING, new Edit(at + "/cash-rounding", "{\"unit\": 500}"));
     for (var key : ConfigKey.values()) {
@@ -59,7 +58,7 @@ abstract class ConfigIT extends ShopIT {
     return """
     {"accepting": %b, "opensAt": 420, "closesAt": 1320, "pickup": true, "delivery": true,
      "leadMinutes": %d, "minTotal": 50000, "freeShipFrom": 300000, "checkStock": false,
-     "booking": false, "feeBy": "ZONE", "place": null, "distanceFees": [],
+     "feeBy": "ZONE", "place": null, "distanceFees": [],
      "zones": [{"id": "%s", "name": "Quận 1", "fee": 15000}],
      "freeShipWithinKm": null, "version": %d}\
     """
@@ -72,17 +71,6 @@ abstract class ConfigIT extends ShopIT {
 
   String at(UUID store, String path) throws Exception {
     return read("/api/v1/stores/" + store + path, shop.owner());
-  }
-
-  void addTable(UUID store, String name) throws Exception {
-    ok(
-        put("/api/v1/stores/" + store + "/tables/" + UUID.randomUUID()),
-        shop.owner(),
-        """
-        {"area": "Tầng 1", "name": "%s", "position": 0, "active": true, "surcharge": 20000,
-         "hourlyRate": 60000, "minuteStep": 15}\
-        """
-            .formatted(name));
   }
 
   /** Trang tính phí theo km từ trước, trên máy chủ nay không nối bản đồ. */

@@ -98,7 +98,6 @@ test('đơn web giao qua đơn vị ngoài: bấm đã giao là đơn xong, ti�
     minTotal: 0,
     freeShipFrom: null,
     checkStock: false,
-    booking: false,
     zones: [{ id: zone, name: 'Dưới 3 km', fee: 15_000 }],
     feeBy: 'ZONE',
     distanceFees: [],
@@ -122,7 +121,7 @@ test('đơn web giao qua đơn vị ngoài: bấm đã giao là đơn xong, ti�
   })
   expect(sent.ok).toBe(true)
   await shop.api('PUT', `${shop.at}/web-orders/${order}/accepted`)
-  // Hàng hóa không qua bếp nên nhận xong là giao được ngay.
+  // Hàng hóa nên nhận xong là giao được ngay.
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/web-orders`)
   const row = rowOf(page, 'Cô Bảy')

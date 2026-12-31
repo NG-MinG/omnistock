@@ -24,7 +24,6 @@ test('nói tăng hay giảm, áp cho đâu', () => {
   expect(changeText({ percent: null, amount: -10_000 })).toBe('Giảm 10.000\u00a0₫')
   expect(changeText({ amount: 5_000 })).toBe('Tăng 5.000\u00a0₫')
   expect(changeText({ fixedPrice: 29_000 })).toBe('Đồng giá 29.000\u00a0₫')
-  expect(changeText({ fixedPrice: 90_000, tableTime: true })).toBe('Giá 90.000\u00a0₫')
   const schedule = {
     id: 'l1',
     name: 'Giờ vàng',
@@ -35,10 +34,7 @@ test('nói tăng hay giảm, áp cho đâu', () => {
     online: false,
     active: true,
   }
-  const names = [new Map([['c1', 'Cà phê']]), new Map([['s1', 'Chi nhánh 1']])] as const
-  expect(scopeText(schedule, ...names)).toBe('Cà phê, Chi nhánh 1')
-  expect(scopeText({ ...schedule, categoryIds: [], storeId: null }, ...names)).toBe('Mọi món')
-  expect(
-    scopeText({ ...schedule, categoryIds: [], storeId: null, tableTime: true }, ...names),
-  ).toBe('Tiền giờ của bàn')
+  const names = [new Map([['c1', 'Đồ uống']]), new Map([['s1', 'Chi nhánh 1']])] as const
+  expect(scopeText(schedule, ...names)).toBe('Đồ uống, Chi nhánh 1')
+  expect(scopeText({ ...schedule, categoryIds: [], storeId: null }, ...names)).toBe('Mọi mặt hàng')
 })

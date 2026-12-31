@@ -13,6 +13,8 @@ Trong lúc chờ khóa đối tác, quán ghi tay đơn của sàn và đối so
 | Zalo | Trong Mini App của mình | Trong Mini App của mình | OA và ZBS Template Message | Ủy quyền OA; Mini App cần duyệt |
 | Facebook | Danh mục (tùy chọn) | **Không có đơn sẵn**: nhân viên tạo đơn từ hội thoại | Messenger, bình luận | Ủy quyền Page; app cần Meta duyệt quyền |
 
+Trong lúc chưa nối API, cửa hàng bán bằng đường dẫn và nhập đơn tay: [CHN-9](specs/CHN-9-ban-qua-chat.md).
+
 Điểm dễ hiểu nhầm: Zalo và Facebook là kênh **hội thoại**, không phải sàn. Luồng đúng là chat → nhân viên tạo đơn → gửi link xác nhận và thanh toán trên trang của cửa hàng.
 
 ## 2. Thông số đã biết

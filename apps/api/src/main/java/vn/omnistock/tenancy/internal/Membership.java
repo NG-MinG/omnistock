@@ -22,8 +22,8 @@ import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.VersionedEntity;
 
 /**
- * Một người ở một quán. Khóa trong database là (tenant_id, user_id); một phiên Hibernate chỉ thấy
- * một quán nên {@code userId} đủ để phân biệt.
+ * Một người ở một cửa hàng. Khóa trong database là (tenant_id, user_id); một phiên Hibernate chỉ
+ * thấy một cửa hàng nên {@code userId} đủ để phân biệt.
  */
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -108,7 +108,7 @@ class Membership extends VersionedEntity {
     profile = next;
   }
 
-  /** Người đã nghỉ thì quán không còn lý do giữ ảnh, số điện thoại của họ. */
+  /** Người đã nghỉ thì cửa hàng không còn lý do giữ ảnh, số điện thoại của họ. */
   void disable() {
     status = Status.DISABLED;
     photoId = null;

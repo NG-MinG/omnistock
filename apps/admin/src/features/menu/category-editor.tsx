@@ -7,22 +7,16 @@ import { DayPicker } from '@/components/day-picker'
 import { EditorSheet } from '@/components/editor-sheet'
 import { FormSection } from '@/components/form-section'
 import { LabeledField } from '@/components/labeled-field'
-import { SuggestInput } from '@/components/suggest-input'
 import { Input } from '@/components/ui/input'
 import { UnitInput } from '@/components/unit-input'
 import { DAYS } from '@/lib/hours'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say, servesFood } from '@/lib/wording'
-import { useSellsBuffet } from '@/session/buffet-shown'
-import { useTenant } from '@/session/tenant'
 import { useMenuCache } from './menu-cache'
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Nhập tên nhóm').max(100, 'Tối đa 100 ký tự'),
   position: z.number({ error: 'Nhập một số' }).int('Nhập số nguyên').min(0).max(1_000_000),
   active: z.boolean(),
-  ticketOnly: z.boolean(),
-  station: z.string().trim().max(30, 'Tối đa 30 ký tự'),
   /** Trống là bán cả ngày. */
   hours: z
     .object({
@@ -37,20 +31,17 @@ type Values = z.infer<typeof schema>
 
 const NEW_HOURS: Values['hours'] = { from: '06:00', to: '10:00', days: DAYS }
 
-const toForm = ({ name, position, active, hours, station, ticketOnly }: CategoryView): Values => ({
+const toForm = ({ name, position, active, hours }: CategoryView): Values => ({
   name,
   position,
   active,
-  ticketOnly: ticketOnly ?? false,
   hours: hours ?? null,
-  station: station ?? '',
 })
 
 type Props = { id: string; original: CategoryView | null; menu: Menu; onClose: () => void }
 
 export function CategoryEditor({ id, original, menu, onClose }: Props) {
   const cache = useMenuCache()
-  const { trade } = useTenant()
   const form = useForm<Values>({
     mode: 'onTouched',
     resolver: zodResolver(schema),
@@ -60,9 +51,7 @@ export function CategoryEditor({ id, original, menu, onClose }: Props) {
           name: '',
           position: 1 + Math.max(-1, ...menu.categories.map((c) => c.position)),
           active: true,
-          ticketOnly: false,
           hours: null,
-          station: '',
         },
   })
   const { errors, isDirty, isSubmitting } = form.formState
@@ -80,11 +69,9 @@ export function CategoryEditor({ id, original, menu, onClose }: Props) {
     },
   })
   const hours = form.watch('hours')
-  const buffet = useSellsBuffet()
-  const stations = [...new Set(menu.categories.flatMap((c) => c.station ?? []))].sort()
   return (
     <EditorSheet
-      title={original ? say('Sửa nhóm món') : say('Thêm nhóm món')}
+      title={original ? 'Sửa nhóm hàng' : 'Thêm nhóm hàng'}
       submitLabel="Lưu nhóm"
       dirty={isDirty}
       saving={isSubmitting}
@@ -95,38 +82,9 @@ export function CategoryEditor({ id, original, menu, onClose }: Props) {
       <FormSection>
         <LabeledField label="Tên nhóm" required error={errors.name?.message}>
           {(c) => (
-            <Input
-              placeholder={say('Món chính')}
-              {...c}
-              autoComplete="off"
-              {...form.register('name')}
-            />
+            <Input placeholder="Đồ gia dụng" {...c} autoComplete="off" {...form.register('name')} />
           )}
         </LabeledField>
-        {servesFood(trade) && (
-          <Controller
-            control={form.control}
-            name="station"
-            render={({ field }) => (
-              <LabeledField
-                label="Nơi làm"
-                hint="Ví dụ: Bếp, Bar. Để trống thì khu nào cũng thấy."
-                error={errors.station?.message}
-              >
-                {(c) => (
-                  <SuggestInput
-                    placeholder="Bếp nóng, Quầy nước…"
-                    {...c}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    suggestions={stations}
-                  />
-                )}
-              </LabeledField>
-            )}
-          />
-        )}
         <LabeledField
           label="Thứ tự hiện"
           hint="Số nhỏ hiện trước."
@@ -146,7 +104,7 @@ export function CategoryEditor({ id, original, menu, onClose }: Props) {
       <FormSection>
         <ActiveField
           label="Chỉ bán theo giờ"
-          hint="Ngoài giờ khách quét QR không gọi được, nhân viên vẫn bán được."
+          hint="Ngoài giờ khách không đặt được trên trang đặt hàng, nhân viên vẫn bán được."
           checked={!!hours}
           onChange={(on) => form.setValue('hours', on ? NEW_HOURS : null, { shouldDirty: true })}
         />
@@ -179,17 +137,9 @@ export function CategoryEditor({ id, original, menu, onClose }: Props) {
         )}
       </FormSection>
       <FormSection>
-        {(buffet || original?.ticketOnly) && (
-          <ActiveField
-            label="Chỉ bán kèm vé"
-            hint="Bàn không có vé buffet thì không thấy nhóm này."
-            checked={form.watch('ticketOnly')}
-            onChange={(on) => form.setValue('ticketOnly', on, { shouldDirty: true })}
-          />
-        )}
         <ActiveField
           label="Đang hiện"
-          hint={say('Tắt thì mọi món trong nhóm cũng không bán.')}
+          hint="Tắt thì mọi mặt hàng trong nhóm cũng không bán."
           checked={form.watch('active')}
           onChange={(on) => form.setValue('active', on, { shouldDirty: true })}
         />

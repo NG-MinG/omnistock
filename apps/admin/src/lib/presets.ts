@@ -5,9 +5,6 @@ type Preset = { label: string; hint: string; levels: Partial<Record<SettingViewN
 
 /** Mức nào mẫu nào cũng phải nói, để đổi qua lại không sót lại mức của mẫu trước. */
 export const PRESET_KEYS = [
-  'SHOW_KITCHEN',
-  'COOK_START',
-  'SERVE_FIRST',
   'CLOSE_WHEN_PAID',
   'LATE_CANCEL',
   'PETTY_CASH',
@@ -17,11 +14,8 @@ export const PRESET_KEYS = [
 export const PRESETS: Record<PresetKey, Preset> = {
   lean: {
     label: 'Gọn, 1–3 người',
-    hint: 'Không dùng màn hình bếp. Hủy món khỏi chờ duyệt, chi vặt tới 200.000 ₫.',
+    hint: 'Thu đủ thì đơn tự đóng. Hủy hàng khỏi chờ duyệt, chi vặt tới 200.000 ₫.',
     levels: {
-      SHOW_KITCHEN: 0,
-      COOK_START: 0,
-      SERVE_FIRST: 0,
       CLOSE_WHEN_PAID: 1,
       LATE_CANCEL: 1,
       PETTY_CASH: 200_000,
@@ -29,16 +23,13 @@ export const PRESETS: Record<PresetKey, Preset> = {
   },
   standard: {
     label: 'Chuẩn',
-    hint: 'Có màn hình bếp. Thu đủ thì bàn tự đóng.',
+    hint: 'Thu đủ thì đơn tự đóng. Hủy hàng, chi tiền chờ duyệt.',
     levels: {},
   },
   strict: {
     label: 'Chặt, có quản lý trực',
-    hint: 'Phải ghi đã mang ra, đóng bàn bằng tay, việc nào cũng chờ duyệt.',
+    hint: 'Đóng đơn bằng tay, việc nào cũng chờ duyệt.',
     levels: {
-      SHOW_KITCHEN: 1,
-      COOK_START: 1,
-      SERVE_FIRST: 1,
       CLOSE_WHEN_PAID: 0,
       LATE_CANCEL: 0,
       PETTY_CASH: 0,

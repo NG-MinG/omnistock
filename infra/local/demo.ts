@@ -1,8 +1,7 @@
-// Mỗi lĩnh vực một quán mẫu, có hàng, khách, kho và bảy ngày bán, để mở ra là thử được ngay.
-// Chạy: make demo (cần `make up` và `make run`). Quán đã có thì bỏ qua, nên chạy lại không sinh trùng.
-// Chủ mọi quán là chu.quan, thu ngân là thu.ngan; mật khẩu ở docs/10-devops.md.
+// Mỗi ngành hàng một cửa hàng mẫu, có hàng, khách, kho và bảy ngày bán, để mở ra là thử được ngay.
+// Chạy: make demo (cần `make up` và `make run`). Cửa hàng đã có thì bỏ qua, nên chạy lại không sinh trùng.
+// Chủ mọi cửa hàng là chu.quan, thu ngân là thu.ngan; mật khẩu ở docs/10-devops.md.
 import { call, id, must, newTaxCode, type Person, signIn, sql } from './acceptance/lib.ts'
-import { seatedBack } from './sql.ts'
 
 type Goods = {
   unit: string
@@ -10,98 +9,26 @@ type Goods = {
   service?: boolean
   warrantyMonths?: number
 }
-type Item = [group: string, name: string, price: number, goods?: Goods]
-type Way = 'table' | 'takeaway' | 'counter'
+type Item = [group: string, name: string, price: number, goods: Goods]
+type Way = 'takeaway' | 'counter'
 type Shop = {
   name: string
-  trade: 'FOOD' | 'RETAIL' | 'BOTH'
   line: string
   address: string
   ways: Way[]
   /** Giờ khách tới trong ngày; mỗi giờ một đơn. */
   hours: number[]
   items: Item[]
-  tables?: [area: string, name: string, hourlyRate?: number][]
   customers?: [name: string, phone: string, credit: number][]
-  workers?: string[]
   channel?: string
-  /** Quán do đại lý mở, để thử cổng đại lý. */
+  /** Cửa hàng do đại lý mở, để thử cổng đại lý. */
   byPartner?: boolean
 }
 const each = (unit: string, code?: string): Goods => ({ unit, ...(code && { barcodes: [code] }) })
-const service: Goods = { unit: 'lần', service: true }
 
 const SHOPS: Shop[] = [
   {
-    name: 'Phở Bò Hai Lúa',
-    trade: 'FOOD',
-    line: 'EATERY',
-    address: '12 Nguyễn Trãi, Quận 1, TP.HCM',
-    ways: ['table', 'table', 'takeaway'],
-    hours: [6, 7, 7, 8, 11, 12, 12, 13, 18, 19],
-    items: [
-      ['Món chính', 'Phở bò tái', 55_000],
-      ['Món chính', 'Phở bò đặc biệt', 75_000],
-      ['Món chính', 'Bún chả', 60_000],
-      ['Món chính', 'Cơm tấm sườn bì', 50_000],
-      ['Khai vị', 'Gỏi cuốn tôm thịt', 35_000],
-      ['Đồ uống', 'Trà đá', 5_000],
-      ['Đồ uống', 'Nước cam', 30_000],
-      ['Đồ uống', 'Bia Hà Nội', 20_000],
-    ],
-    tables: [
-      ...[1, 2, 3, 4, 5, 6].map((n) => ['Tầng trệt', `Bàn ${n}`] as [string, string]),
-      ...[7, 8, 9].map((n) => ['Tầng 2', `Bàn ${n}`] as [string, string]),
-    ],
-    customers: [['Chị Mai', '0901000001', 0]],
-    channel: 'GRABFOOD',
-  },
-  {
-    name: 'Cà Phê Góc Phố',
-    trade: 'FOOD',
-    line: 'CAFE',
-    address: '45 Lê Lợi, Hải Châu, Đà Nẵng',
-    ways: ['takeaway', 'table'],
-    hours: [7, 7, 8, 9, 10, 14, 15, 16, 19, 20],
-    items: [
-      ['Cà phê', 'Cà phê sữa đá', 29_000],
-      ['Cà phê', 'Cà phê đen nóng', 25_000],
-      ['Trà', 'Trà sữa trân châu', 45_000],
-      ['Trà', 'Trà đào cam sả', 45_000],
-      ['Sinh tố', 'Sinh tố bơ', 50_000],
-      ['Bánh', 'Bánh ngọt kem dâu', 38_000],
-      ['Bánh', 'Bánh mì thịt', 30_000],
-    ],
-    tables: [
-      ...[1, 2, 3, 4].map((n) => ['Trong nhà', `Bàn ${n}`] as [string, string]),
-      ...[5, 6].map((n) => ['Sân vườn', `Bàn ${n}`] as [string, string]),
-    ],
-    channel: 'SHOPEEFOOD',
-  },
-  {
-    name: 'Karaoke Sao Đêm',
-    trade: 'FOOD',
-    line: 'KARAOKE',
-    address: '88 Trần Phú, Nha Trang',
-    ways: ['table'],
-    hours: [18, 19, 20, 21, 22],
-    items: [
-      ['Đồ uống', 'Bia lon', 25_000],
-      ['Đồ uống', 'Nước suối', 15_000],
-      ['Đồ ăn', 'Trái cây thập cẩm', 150_000],
-      ['Đồ ăn', 'Khoai tây chiên', 60_000],
-      ['Đồ ăn', 'Mực nướng', 180_000],
-    ],
-    tables: [
-      ['Phòng thường', 'Phòng 1', 120_000],
-      ['Phòng thường', 'Phòng 2', 120_000],
-      ['Phòng thường', 'Phòng 3', 120_000],
-      ['Phòng VIP', 'VIP 1', 250_000],
-    ],
-  },
-  {
     name: 'Tạp Hóa Cô Sáu',
-    trade: 'RETAIL',
     line: 'GROCERY',
     address: '7 Phan Đình Phùng, Cần Thơ',
     ways: ['counter'],
@@ -119,7 +46,6 @@ const SHOPS: Shop[] = [
   },
   {
     name: 'Thời Trang An Nhiên',
-    trade: 'RETAIL',
     line: 'FASHION',
     address: '210 Cầu Giấy, Hà Nội',
     ways: ['counter'],
@@ -135,7 +61,6 @@ const SHOPS: Shop[] = [
   },
   {
     name: 'Mỹ Phẩm Hương Lan',
-    trade: 'RETAIL',
     line: 'COSMETICS',
     address: '33 Hai Bà Trưng, Huế',
     ways: ['counter'],
@@ -152,7 +77,6 @@ const SHOPS: Shop[] = [
   },
   {
     name: 'Điện Máy Minh Phát',
-    trade: 'RETAIL',
     line: 'ELECTRONICS',
     address: '156 Lý Thường Kiệt, Biên Hòa',
     ways: ['counter'],
@@ -188,7 +112,6 @@ const SHOPS: Shop[] = [
   },
   {
     name: 'Vật Liệu Tám Hưng',
-    trade: 'RETAIL',
     line: 'MATERIALS',
     address: 'Quốc lộ 1A, Tân An, Long An',
     ways: ['counter'],
@@ -206,37 +129,19 @@ const SHOPS: Shop[] = [
     ],
   },
   {
-    name: 'Salon Tóc Mây',
-    trade: 'RETAIL',
-    line: 'SERVICES',
-    address: '19 Võ Văn Tần, Quận 3, TP.HCM',
-    ways: ['counter'],
-    hours: [9, 10, 11, 14, 15, 16, 18],
-    items: [
-      ['Tóc', 'Cắt tóc nữ', 120_000, service],
-      ['Tóc', 'Cắt tóc nam', 80_000, service],
-      ['Tóc', 'Nhuộm phủ bạc', 450_000, service],
-      ['Chăm sóc', 'Gội đầu dưỡng sinh', 150_000, service],
-      ['Sản phẩm', 'Dầu gội thảo dược', 190_000, each('chai', '8930000400017')],
-    ],
-    customers: [['Chị Lan', '0901000008', 0]],
-    workers: ['Hoa', 'Minh', 'Yến'],
-  },
-  {
-    name: 'Nhà Gạo Cà Phê & Đặc Sản',
-    trade: 'BOTH',
-    line: 'MIXED',
+    name: 'Đặc Sản Nhà Gạo',
+    line: 'OTHER',
     address: '5 Trần Hưng Đạo, Đà Lạt',
-    ways: ['counter', 'table', 'takeaway'],
+    ways: ['counter', 'takeaway'],
     hours: [8, 9, 10, 12, 15, 16, 19],
     items: [
-      ['Đồ uống', 'Cà phê sữa đá', 32_000],
-      ['Đồ uống', 'Trà gừng nóng', 35_000],
-      ['Món ăn', 'Bánh mì thịt', 35_000],
       ['Đặc sản', 'Cà phê rang xay 500 g', 160_000, each('gói', '8930000500014')],
       ['Đặc sản', 'Gạo lứt 2 kg', 95_000, each('túi', '8930000500021')],
+      ['Đặc sản', 'Trà gừng hộp 20 gói', 65_000, each('hộp', '8930000500038')],
+      ['Quà tặng', 'Mứt dâu hũ 300 g', 85_000, each('hũ', '8930000500045')],
+      ['Quà tặng', 'Hộp quà Đà Lạt', 350_000, each('hộp', '8930000500052')],
     ],
-    tables: [1, 2, 3, 4].map((n) => ['Trong nhà', `Bàn ${n}`] as [string, string]),
+    channel: 'LAZADA',
     byPartner: true,
   },
 ]
@@ -301,7 +206,7 @@ async function open(shop: Shop, partner: string) {
     receiptNote: 'Cảm ơn, hẹn gặp lại!',
     version: store.version,
   })
-  await api('PUT', '/trade', { trade: shop.trade, line: shop.line })
+  await api('PUT', '/trade', { line: shop.line })
   const invited = await api('POST', '/invitations', {
     email: cashier.email,
     role: 'CASHIER',
@@ -320,7 +225,7 @@ async function stockUp(shop: Shop, { at, api }: Opened) {
     const body = { name: group, position: groups.size, active: true }
     await api('PUT', `/menu/categories/${groups.get(group)}`, body)
   }
-  const items: { id: string; name: string; price: number; service: boolean; goods: boolean }[] = []
+  const items: { id: string; name: string; price: number; service: boolean }[] = []
   for (const [i, [group, name, price, goods]] of shop.items.entries()) {
     const item = id()
     await api('PUT', `/menu/items/${item}`, {
@@ -330,9 +235,9 @@ async function stockUp(shop: Shop, { at, api }: Opened) {
       position: i + 1,
       active: true,
       optionGroupIds: [],
-      ...(goods && { goods: { barcodes: [], ...goods } }),
+      goods: { barcodes: [], ...goods },
     })
-    items.push({ id: item, name, price, service: goods?.service ?? false, goods: Boolean(goods) })
+    items.push({ id: item, name, price, service: goods.service ?? false })
   }
   const stock: { id: string; name: string }[] = await api('GET', `${at}/stock`)
   if (stock.length > 0) {
@@ -371,7 +276,7 @@ function moveBack(tenant: string, days: number, orders: { id: string; hour: numb
     const own = `${mine} and order_id = '${order}'`
     return [
       `update sales_order set opened_at = ${at(hour, minute)}, closed_at = ${at(hour, minute + 9)}, business_date = current_day - ${days} where ${mine} and id = '${order}';`,
-      `update order_line set sent_at = ${at(hour, minute)}, updated_at = ${at(hour, minute + 5)}, ready_at = case when ready_at is not null then ${at(hour, minute + 5)} end where ${own};`,
+      `update order_line set sent_at = ${at(hour, minute)}, updated_at = ${at(hour, minute + 5)} where ${own};`,
       `update order_round set created_at = ${at(hour, minute)} where ${own};`,
       `update payment set created_at = ${at(hour, minute + 8)} where ${own};`,
     ]
@@ -382,7 +287,6 @@ function moveBack(tenant: string, days: number, orders: { id: string; hour: numb
 begin
 ${steps.join('\n')}
 update cash_shift set business_date = current_day - ${days}, opened_at = ${at(first - 1, 45)}, closed_at = ${at(last + 1, 10)} where ${mine} and business_date = current_day;
-update table_session set opened_at = opened_at - interval '${days} days', closed_at = closed_at - interval '${days} days' where ${mine} and closed_at is not null and opened_at > current_day;
 update stock_entry set at = at - interval '${days} days', business_date = current_day - ${days} where ${mine} and business_date = current_day and kind = 'SOLD';
 update order_number set business_date = current_day - ${days} where ${mine} and business_date = current_day;
 end $$`)
@@ -395,13 +299,6 @@ async function trade(shop: Shop, opened: Opened, items: Awaited<ReturnType<typeo
   const roll = dice(shop.name.length * 7919)
   const drawer = id()
   await api('PUT', `${at}/drawers/${drawer}`, { name: 'Quầy chính', active: true })
-  const tables: string[] = []
-  for (const [i, [area, name, hourlyRate]] of (shop.tables ?? []).entries()) {
-    const table = id()
-    const body = { area, name, position: i + 1, active: true, ...(hourlyRate && { hourlyRate }) }
-    await api('PUT', `${at}/tables/${table}`, body)
-    tables.push(table)
-  }
   const customers: { id: string; credit: number }[] = []
   for (const [name, phone, credit] of shop.customers ?? []) {
     const customer = id()
@@ -414,28 +311,18 @@ async function trade(shop: Shop, opened: Opened, items: Awaited<ReturnType<typeo
     })
     customers.push({ id: customer, credit })
   }
-  const workers: string[] = []
-  for (const name of shop.workers ?? []) {
-    const worker = id()
-    await api('PUT', `${at}/workers/${worker}`, { name, active: true })
-    workers.push(worker)
-  }
 
-  const kitchen = items.filter((i) => !i.goods)
-  const shelf = items.filter((i) => i.goods)
-  /** Món phải qua bếp không bán được ở quầy, nên mỗi lối bán bốc trong đúng phần của nó. */
-  const basket = (from = kitchen.length > 0 ? kitchen : shelf) => {
+  const basket = () => {
     const picked = new Set<number>()
-    const wanted = Math.min(from.length, 1 + roll(3))
-    while (picked.size < wanted) picked.add(roll(from.length))
+    const wanted = Math.min(items.length, 1 + roll(3))
+    while (picked.size < wanted) picked.add(roll(items.length))
     return [...picked].map((i) => {
-      const item = from[i]
-      if (!item) throw new Error('Bốc nhầm món')
+      const item = items[i]
+      if (!item) throw new Error('Bốc nhầm hàng')
       return {
         itemId: item.id,
         optionIds: [],
         quantity: item.price < 2_000 ? 500 : item.service ? 1 : 1 + roll(2),
-        ...(item.service && workers.length > 0 && { workerId: workers[roll(workers.length)] }),
       }
     })
   }
@@ -447,27 +334,9 @@ async function trade(shop: Shop, opened: Opened, items: Awaited<ReturnType<typeo
       received += due
     }
   }
-  /** Một đơn từ lúc gọi tới lúc xong. */
+  /** Một đơn từ lúc bán tới lúc giao. */
   const sell = async (way: Way) => {
-    const lines = basket(way === 'counter' ? shelf : undefined)
-    if (way === 'table') {
-      const session = id()
-      const { orderId } = await till('PUT', `/sessions/${session}`, {
-        tableId: tables[roll(tables.length)],
-      })
-      await till('PUT', `/orders/${orderId}/rounds/${id()}`, { lines })
-      const { lines: sent } = await till('GET', `/orders/${orderId}`)
-      for (const line of sent) await serve(line.id)
-      if (shop.line === 'KARAOKE') {
-        seatedBack(session, 60 + roll(90))
-        const { clocks } = await till('GET', `/sessions/${session}`)
-        for (const c of clocks) await till('PUT', `/sessions/${session}/clocks/${c.id}/stopped`)
-      }
-      await settle(orderId)
-      const after = await till('GET', `/orders/${orderId}`)
-      if (after.status === 'OPEN') await till('PUT', `/sessions/${session}/closed`)
-      return orderId as string
-    }
+    const lines = basket()
     const order = id()
     const path = way === 'counter' ? 'counter-sales' : 'takeaways'
     await till('PUT', `/${path}/${order}`, { lines })
@@ -476,15 +345,10 @@ async function trade(shop: Shop, opened: Opened, items: Awaited<ReturnType<typeo
     if (after.status === 'OPEN') await till('PUT', `/${path}/${order}/handed-over`)
     return order
   }
-  const serve = async (line: string) => {
-    for (const status of ['COOKING', 'READY', 'SERVED']) {
-      await call(owner, tenant, 'PUT', `${at}/order-lines/${line}/status`, { status })
-    }
-  }
   const viaChannel = async () => {
     if (!shop.channel) return undefined
     const order = id()
-    const path = kitchen.length > 0 ? 'takeaways' : 'counter-sales'
+    const path = 'counter-sales'
     const { due } = await till('PUT', `/${path}/${order}`, {
       channel: shop.channel,
       channelCode: `${shop.channel.slice(0, 2)}${10_000 + roll(80_000)}`,
@@ -521,41 +385,7 @@ async function trade(shop: Shop, opened: Opened, items: Awaited<ReturnType<typeo
   await till('PUT', `/shifts/${id()}`, { drawerId: drawer, openingCash: OPENING })
   for (let i = 0; i < 4; i++) await sell(shop.ways[i % shop.ways.length] ?? 'counter')
   await viaChannel()
-  for (const [i, table] of tables.slice(0, 3).entries()) {
-    const session = id()
-    const { orderId } = await till('PUT', `/sessions/${session}`, { tableId: table })
-    await till('PUT', `/orders/${orderId}/rounds/${id()}`, { lines: basket() })
-    seatedBack(session, 15 + i * 25)
-  }
   const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
-  if (shop.line === 'EATERY' || shop.line === 'KARAOKE') {
-    for (const [guestName, hours, guests] of [
-      ['Anh Tuấn', 20, 6],
-      ['Chị Hạnh', 26, 10],
-    ] as const) {
-      await till('PUT', `/bookings/${id()}`, {
-        guestName,
-        phone: '0901234567',
-        guests,
-        startsAt: later(hours),
-        minutes: 120,
-        tableId: null,
-      })
-    }
-  }
-  const cuts = items.filter((i) => i.service)
-  if (workers.length > 0) {
-    for (const [i, guestName] of ['Chị Lan', 'Cô Sáu', 'Anh Tuấn'].entries()) {
-      await till('PUT', `/appointments/${id()}`, {
-        guestName,
-        phone: '0901234567',
-        startsAt: later(i + 1),
-        minutes: 60,
-        workerId: workers[i],
-        serviceIds: [cuts[i]?.id],
-      })
-    }
-  }
   const debtor = customers.find((c) => c.credit > 1_000_000)
   if (debtor) {
     const sale = id()

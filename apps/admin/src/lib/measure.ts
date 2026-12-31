@@ -14,7 +14,7 @@ export const MEASURES: Record<Measure, { unit: string; ask: string }> = {
 const PER_UNIT = 1000
 const MOST = 1_000_000
 
-/** "/kg" đứng sau giá; món thường thì không có gì. */
+/** "/kg" đứng sau giá; mặt hàng thường thì không có gì. */
 export const perUnit = (measure: ItemMeasure | undefined) =>
   measure ? `/${MEASURES[measure].unit}` : ''
 
@@ -24,7 +24,7 @@ export function measuredText(measured: number, measure: ItemMeasure | undefined)
   return formatQuantity(measured / PER_UNIT, MEASURES[measure].unit)
 }
 
-/** Tổng đã bán ở báo cáo: "12,5 kg", hoặc số phần với món thường. */
+/** Tổng đã bán ở báo cáo: "12,5 kg", hoặc số phần với mặt hàng thường. */
 export const soldText = (count: number, measured: number, measure: ItemMeasure | undefined) =>
   measure ? measuredText(measured, measure) : formatDigits(count)
 

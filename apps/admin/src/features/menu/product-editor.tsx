@@ -21,7 +21,6 @@ import { toast } from '@/components/ui/toast'
 import { codesProblem, splitCodes } from '@/lib/barcode'
 import { formatDigits, formatVnd } from '@/lib/format'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { useTenant } from '@/session/tenant'
 import { ChannelsField, useItemChannels } from './channels-field'
 import { AXES, codesIn, UNITS } from './goods'
 import { price } from './item-editor'
@@ -87,7 +86,6 @@ type Props = {
 
 /** Hàng nhiều cỡ, nhiều màu: ghi giá trị một lần, mọi tổ hợp tự ra và lưu chung. */
 export function ProductEditor({ id, original, categoryId, menu, onClose, onAgain }: Props) {
-  const { trade } = useTenant()
   const cache = useMenuCache()
   const photo = usePickedPhoto()
   const channels = useItemChannels(original?.variants.map((v) => v.id) ?? [])
@@ -324,7 +322,6 @@ export function ProductEditor({ id, original, categoryId, menu, onClose, onAgain
       />
       <WarrantyField
         months={form.watch('warrantyMonths')}
-        trade={trade}
         onChange={(months) => form.setValue('warrantyMonths', months, { shouldDirty: true })}
       />
     </EditorSheet>

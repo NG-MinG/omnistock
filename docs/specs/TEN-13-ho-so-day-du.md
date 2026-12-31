@@ -16,7 +16,7 @@ Khách, nhà cung cấp, nhân viên, quán mới có tên và một số điệ
 
 Mọi mục đều không bắt buộc. Quầy thêm khách nhanh vẫn chỉ hỏi tên và số điện thoại.
 
-Không làm: xuất hóa đơn điện tử; tự nhắn mừng sinh nhật; số khách mỗi bàn (sau đó đã làm cùng báo cáo ở [DIN-7](DIN-7-so-khach-moi-ban.md)); số giấy tờ tùy thân, lương, tài khoản ngân hàng của nhân viên (không cần cho việc đang làm).
+Không làm: xuất hóa đơn điện tử; tự nhắn mừng sinh nhật; số khách mỗi bàn (sau đó đã làm cùng báo cáo ở DIN-7); số giấy tờ tùy thân, lương, tài khoản ngân hàng của nhân viên (không cần cho việc đang làm).
 
 ## Luồng chính
 1. Mở phiếu khách, điền các mục cần, lưu. Mở lại khách, mục "Hồ sơ" có đủ; bấm "Chép thông tin hóa đơn" để dán sang phần mềm hóa đơn.

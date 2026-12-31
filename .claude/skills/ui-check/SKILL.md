@@ -20,7 +20,7 @@ Trang này **không đặt luật hình thức**; chuẩn nằm ở `omnistock-d
 
 ## Lượt 2: đi thử luồng
 
-Chọn một người, một việc ("phục vụ ghi phở không hành cho bàn 5"). Đếm số chạm.
+Chọn một người, một việc ("thu ngân bán hai áo cỡ M, thu tiền mặt"). Đếm số chạm.
 
 | Hỏi | Đạt khi |
 |---|---|
@@ -41,12 +41,11 @@ Chọn một người, một việc ("phục vụ ghi phở không hành cho bà
 | Trường | Giá trị |
 |---|---|
 | Tên quán | Hộ kinh doanh Bún bò Huế Cô Ba Nguyễn Thị Minh Khai chi nhánh 2 |
-| Tên món | Lẩu thái hải sản chua cay cỡ đại (5–6 người) kèm bún, rau, đậu hũ · `Cơm` |
+| Tên hàng | Áo khoác dù hai lớp chống nước có mũ tháo rời cho nam và nữ · `Tất` |
 | Ghi chú | Lớn, ít đường, nhiều đá, thêm trân châu trắng, không ống hút, dị ứng đậu phộng |
-| Tên bàn | Phòng lạnh VIP 2 – cạnh cửa sổ · `1` |
 | Tiền | 0 ₫ · 12.500.000 ₫ |
 | Email | nguyenthiphuonganh.quanlychinhanh2@congtytnhhthuongmai.com.vn |
-| Số lượng | 0, 1, 99; 60 bàn; 200 món; 40 phiếu bếp |
+| Số lượng | 0, 1, 99; 200 mặt hàng; 60 đơn đang mở |
 | Trạng thái | Đang tải, rỗng, rỗng do lọc, lỗi, mất mạng, hết quyền |
 
 Đạt khi: ô trong lưới cao bằng nhau, cột số thẳng, nút không rớt hàng so le, không kéo ngang ở 360 px, không gì bị che bởi thanh dính, phóng to 200% vẫn dùng được.

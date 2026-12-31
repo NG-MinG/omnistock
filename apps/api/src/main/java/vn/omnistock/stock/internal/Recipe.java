@@ -21,7 +21,10 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.tenancy.VersionedEntity;
 
-/** Định lượng cho một phần của món hoặc một lần chọn tùy chọn; ID là của chính món, tùy chọn đó. */
+/**
+ * Định lượng cho một phần của mặt hàng hoặc một lần chọn tùy chọn; ID là của chính mặt hàng, tùy
+ * chọn đó.
+ */
 @Entity
 @DynamicUpdate
 @Table(name = "stock_recipe")
@@ -35,7 +38,7 @@ class Recipe extends VersionedEntity {
   @Embeddable
   record Ingredient(UUID stockItemId, long quantity) {}
 
-  /** {@code otherCost}: chi phí nhỏ mỗi phần do quán tự ước lượng, như rau thơm, ga, hộp. */
+  /** {@code otherCost}: chi phí nhỏ mỗi phần do cửa hàng tự ước lượng, như rau thơm, ga, hộp. */
   record RecipeView(
       UUID id, Target target, List<Ingredient> lines, long otherCost, @Nullable Integer version) {}
 

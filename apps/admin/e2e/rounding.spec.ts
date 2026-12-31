@@ -9,11 +9,10 @@ test('bớt phần lẻ khi thu tiền mặt, hoàn thì đưa đúng số đã 
     drawerId: shop.drawer,
     openingCash: 0,
   })
-  await shop.api('PUT', `${shop.at}/service-charge`, { percent: 5 })
-  const { session, orderId: order } = await shop.seat(1)
-  // 50.000 giảm 11% còn 44.500, phí 5% là 2.225.
-  await shop.api('PUT', `${shop.at}/orders/${order}/discounts/${crypto.randomUUID()}`, {
-    percent: 11,
+  const { orderId } = await shop.order(1)
+  // 50.000 giảm 3.275 còn 46.725.
+  await shop.api('PUT', `${shop.at}/orders/${orderId}/discounts/${crypto.randomUUID()}`, {
+    amount: 3_275,
     reason: 'REGULAR_CUSTOMER',
   })
 
@@ -25,7 +24,7 @@ test('bớt phần lẻ khi thu tiền mặt, hoàn thì đưa đúng số đã 
   await page.getByRole('button', { name: 'Lưu mức làm tròn' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await page.goto(`/shops/${shop.id}/tables/${session}`)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}`)
   await page.getByRole('button', { name: 'Thu 46.725' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/Bớt lẻ 725.*khách trả 46\.000/)).toBeVisible()
@@ -41,7 +40,7 @@ test('bớt phần lẻ khi thu tiền mặt, hoàn thì đưa đúng số đã 
   await dialog.getByRole('button', { name: /Đã nhận 46\.000/ }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText(/Bớt lẻ 725/)).toBeVisible()
-  const [paid] = await shop.api<Paid[]>('GET', `${shop.at}/orders/${order}/payments`)
+  const [paid] = await shop.api<Paid[]>('GET', `${shop.at}/orders/${orderId}/payments`)
   expect(paid).toMatchObject({ amount: 46_725, roundedOff: 725, tendered: 50_000 })
 
   await page.getByRole('button', { name: 'Đóng thông báo' }).click()

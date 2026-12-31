@@ -27,7 +27,7 @@ class MemberService implements StaffPhotos {
   private final SupportAccess support;
   private final AuditLog audit;
 
-  /** Các quán một người đang làm. Không mở transaction ở đây: phạm vi phải đặt trước. */
+  /** Các cửa hàng một người đang làm. Không mở transaction ở đây: phạm vi phải đặt trước. */
   List<MyTenant> tenantsOf(Identity identity) {
     var mine =
         TenantContext.<List<MyTenant>, RuntimeException>callAsUser(
@@ -58,7 +58,7 @@ class MemberService implements StaffPhotos {
     var membership = manageable(user, userId);
     var member = membership.view();
     if (!user.role().canManage(role) || !user.canAccessAllStores(storeIds)) {
-      throw new AccessDeniedException("Không được giao vai trò hoặc cửa hàng này");
+      throw new AccessDeniedException("Không được giao vai trò hoặc chi nhánh này");
     }
     StaffRules.checkStores(role, storeIds);
     if (role != Role.OWNER) {
@@ -187,7 +187,7 @@ class MemberService implements StaffPhotos {
 
   private static void keepOneOwner(List<Membership> owners, UUID leaving) {
     if (owners.size() == 1 && owners.getFirst().userId().equals(leaving)) {
-      throw BusinessException.conflict("LAST_OWNER", "Quán phải còn ít nhất một chủ quán");
+      throw BusinessException.conflict("LAST_OWNER", "Cửa hàng phải còn ít nhất một chủ cửa hàng");
     }
   }
 }

@@ -14,10 +14,9 @@ test('tiền cọc', async ({ page }) => {
       phone: '0901234567',
       amount,
       note,
-      bookingId: null,
     })
-  await take('Anh Tuấn', 1_000_000, 'Tiệc 30 người')
-  await take('Cô Sáu', 100_000, 'Bánh sinh nhật')
+  await take('Anh Tuấn', 1_000_000, 'Đặt 10 thùng bia')
+  await take('Cô Sáu', 100_000, 'Giỏ quà Tết')
 
   await signIn(page, 'chu.quan', `/shops/${shop.id}/shifts?view=deposits`)
   await page.getByRole('button', { name: 'Nhận cọc' }).click()
@@ -25,7 +24,7 @@ test('tiền cọc', async ({ page }) => {
   await dialog.getByLabel(/^Tên khách/).fill('Chị Lan')
   await dialog.getByLabel('Số điện thoại').fill('0912 345 678')
   await dialog.getByLabel(/^Tiền cọc/).fill('300000')
-  await dialog.getByLabel('Cọc cho việc gì').fill('Tiệc 12 người, tối mai')
+  await dialog.getByLabel('Cọc cho việc gì').fill('4 giỏ quà, lấy tối mai')
   const save = dialog.getByRole('button', { name: /^Đã nhận 300\.000/ })
   await shot(page, '20-1-nhan-coc', [
     dialog.getByLabel(/^Tên khách/),
@@ -43,8 +42,8 @@ test('tiền cọc', async ({ page }) => {
     page.getByRole('button', { name: 'Việc khác của Chị Lan' }),
   ])
 
-  const { session } = await shop.seat(4)
-  await page.goto(`/shops/${shop.id}/tables/${session}`)
+  const { orderId } = await shop.order(4)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}`)
   await page
     .getByRole('button', { name: /^Thu \d/ })
     .first()

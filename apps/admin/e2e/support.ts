@@ -3,7 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { localOtp } from '../../../infra/local/otp'
 
-const KEYCLOAK = 'http://localhost:8081'
+const KEYCLOAK = 'http://localhost:8181'
 const TOKEN = 'protocol/openid-connect/token'
 export const API = `${process.env.API_URL ?? 'http://localhost:8080'}/api/v1`
 export type User = 'van.hanh' | 'chu.quan' | 'thu.ngan'
@@ -94,7 +94,7 @@ export async function newPerson(email = `moi-${randomUUID()}@omnistock.localhost
   return email
 }
 
-/** Quán riêng cho từng test, để các test chạy song song không đụng nhau. */
+/** Cửa hàng riêng cho từng test, để các test chạy song song không đụng nhau. */
 export async function openShop(name: string, emptyMenu = false) {
   const id = randomUUID()
   const { code } = await call<{ code: string }>('van.hanh', 'PUT', `/platform/tenants/${id}`, id, {
@@ -111,7 +111,11 @@ export async function openShop(name: string, emptyMenu = false) {
 
   const category = randomUUID()
   if (!emptyMenu) {
-    await api('PUT', `/menu/categories/${category}`, { name: 'Trà', position: 0, active: true })
+    await api('PUT', `/menu/categories/${category}`, {
+      name: 'Gia dụng',
+      position: 0,
+      active: true,
+    })
   }
   const addItem = async (itemName: string, price: number) => {
     const item = randomUUID()
@@ -122,6 +126,7 @@ export async function openShop(name: string, emptyMenu = false) {
       position: 0,
       active: true,
       optionGroupIds: [],
+      goods: { unit: 'cái', barcodes: [] },
     }
     await api('PUT', `/menu/items/${item}`, body)
     return { id: item, body }
@@ -135,9 +140,9 @@ export type Shop = Awaited<ReturnType<typeof openShop>>
 
 export const hireCashier = (shop: Shop) => hire(shop, 'CASHIER')
 
-type Hired = 'MANAGER' | 'CASHIER' | 'WAITER' | 'KITCHEN' | 'WAREHOUSE' | 'DRIVER'
+type Hired = 'MANAGER' | 'CASHIER' | 'SELLER' | 'WAREHOUSE' | 'DRIVER'
 
-/** Cho thu.ngan vào quán với một vai trò, trả về cách gọi API bằng người đó. */
+/** Cho thu.ngan vào cửa hàng với một vai trò, trả về cách gọi API bằng người đó. */
 export async function hire(shop: Shop, role: Hired) {
   const { code } = await shop.api<{ code: string }>('POST', '/invitations', {
     email: 'thu.ngan@omnistock.localhost',
@@ -155,36 +160,59 @@ export async function changeRole(shop: Shop, role: Hired) {
   await shop.api('PUT', `/members/${id}/access`, { role, storeIds: [shop.store] })
 }
 
-/** Quán có một bàn, một ngăn tiền, sẵn sàng bán. */
+/** Cửa hàng có một mặt hàng 50.000, một ngăn tiền, sẵn sàng bán. */
 export async function openForSale(name: string) {
   const shop = await openShop(name)
   const at = `/stores/${shop.store}`
-  const [table, drawer] = [randomUUID(), randomUUID()]
-  const phoAdded = shop.addItem('Phở bò', 50_000)
-  await Promise.all([
-    phoAdded,
-    shop.api('PUT', `${at}/tables/${table}`, {
-      area: 'Tầng trệt',
-      name: 'Bàn 1',
-      position: 1,
-      active: true,
-    }),
+  const drawer = randomUUID()
+  const [soap] = await Promise.all([
+    shop.addItem('Nước rửa chén', 50_000),
     shop.api('PUT', `${at}/drawers/${drawer}`, { name: 'Quầy chính', active: true }),
   ])
-  const pho = (await phoAdded).id
-  /** Khách ngồi vào bàn và gọi phở, làm qua API cho nhanh. */
-  const seat = async (quantity: number) => {
-    const session = randomUUID()
-    const { orderId } = await shop.api<{ orderId: string }>('PUT', `${at}/sessions/${session}`, {
-      tableId: table,
+  /** Lập một đơn mang đi, làm qua API cho nhanh. */
+  const order = async (quantity: number) => {
+    const orderId = randomUUID()
+    await shop.api('PUT', `${at}/takeaways/${orderId}`, {
+      lines: [{ itemId: soap.id, optionIds: [], quantity }],
     })
-    await shop.api('PUT', `${at}/orders/${orderId}/rounds/${randomUUID()}`, {
-      lines: [{ itemId: pho, optionIds: [], quantity }],
-    })
-    return { session, orderId }
+    return { orderId }
   }
-  return { ...shop, at, table, drawer, seat }
+  return { ...shop, at, drawer, soap: soap.id, order }
 }
+
+/** Lưu đơn xong thì hộp thu tiền tự mở: đóng lại để xem đơn. */
+export async function skipPaying(page: Page) {
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button', { name: 'Bỏ qua' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
+/** Từ một trang bất kỳ, bắt đầu đơn mang đi. Điện thoại không có nút Tạo đơn nên vào thẳng địa chỉ. */
+export async function startTakeaway(page: Page, shop: { id: string; store: string }) {
+  await page.goto(`/shops/${shop.id}/takeaway?store=${shop.store}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bán mang đi')
+}
+
+/** Mở trang đặt hàng: nhận đơn cả ngày, giao 15.000, đủ 200.000 thì miễn phí. Trả mã trên đường dẫn. */
+export const openWebShop = (shop: { at: string; api: Shop['api'] }) =>
+  shop.api<{ code: string }>('PUT', `${shop.at}/web-shop`, {
+    accepting: true,
+    opensAt: 0,
+    closesAt: 1440,
+    pickup: true,
+    delivery: true,
+    leadMinutes: 30,
+    minTotal: 0,
+    freeShipFrom: 200_000,
+    checkStock: false,
+    zones: [
+      { id: randomUUID(), name: 'Dưới 3 km', fee: 15_000 },
+      { id: randomUUID(), name: 'Từ 3 tới 6 km', fee: 25_000 },
+    ],
+    feeBy: 'ZONE',
+    distanceFees: [],
+    version: null,
+  })
 
 export async function signIn(page: Page, user: User, path = '/') {
   await page.goto(path)
@@ -263,10 +291,10 @@ export async function expectNoSidewaysScroll(page: Page) {
   expect(clipped, 'bảng bị khuất cột').toEqual([])
 }
 
-/** Trên điện thoại giỏ món thu gọn thành một thanh; máy tính luôn mở sẵn. */
+/** Trên điện thoại giỏ hàng thu gọn thành một thanh; máy tính luôn mở sẵn. */
 export async function openCart(page: Page) {
-  const bar = page.getByRole('button', { name: /^Món đã chọn/ })
-  await expect(page.getByRole('button', { name: /^Gửi bếp/ })).toBeVisible()
+  const bar = page.getByRole('button', { name: /^Hàng đã chọn/ })
+  await expect(page.getByRole('button', { name: /^(Lưu đơn|Thêm) \d/ })).toBeVisible()
   if ((await bar.isVisible()) && (await bar.getAttribute('aria-expanded')) === 'false') {
     await bar.click()
   }

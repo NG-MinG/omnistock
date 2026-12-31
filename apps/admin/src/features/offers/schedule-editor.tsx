@@ -25,8 +25,6 @@ import { UnitInput } from '@/components/unit-input'
 import { businessDay, shiftDay } from '@/lib/format'
 import { DAYS } from '@/lib/hours'
 import { useVersionedSave } from '@/lib/versioned-save'
-import { say, servesFood } from '@/lib/wording'
-import { useTenant } from '@/session/tenant'
 import { changeText, whenText } from './schedule-text'
 
 const MOST = { down: 90, up: 100 }
@@ -48,7 +46,7 @@ const schema = z
     days: z.array(z.number()).min(1, 'Chọn ít nhất một ngày'),
     /** Trống là không giới hạn ngày. */
     dates: z.object({ startsOn: z.string(), endsOn: z.string() }).nullable(),
-    some: z.enum(['all', 'some', 'time']),
+    some: z.enum(['all', 'some']),
     categoryIds: z.array(z.string()),
     storeId: z.string(),
     online: z.boolean(),
@@ -81,7 +79,7 @@ const toForm = (s: PriceScheduleView): Values => ({
     s.startsOn || s.endsOn
       ? { startsOn: s.startsOn ?? s.endsOn ?? '', endsOn: s.endsOn ?? s.startsOn ?? '' }
       : null,
-  some: s.tableTime ? 'time' : s.categoryIds.length > 0 ? 'some' : 'all',
+  some: s.categoryIds.length > 0 ? 'some' : 'all',
   categoryIds: s.categoryIds,
   storeId: s.storeId ?? '',
   online: s.online,
@@ -148,8 +146,7 @@ export function ScheduleEditor({ id, original, categories, stores, onClose }: Pr
         ...v.dates,
         ...v.clock,
         days: v.days,
-        online: v.some !== 'time' && v.online,
-        tableTime: v.some === 'time',
+        online: v.online,
         active: v.active,
       }),
     reload: async () =>
@@ -170,16 +167,7 @@ export function ScheduleEditor({ id, original, categories, stores, onClose }: Pr
       shouldValidate: form.formState.isSubmitted,
     })
   const today = businessDay()
-  const { trade } = useTenant()
-  const timed = servesFood(trade) || some === 'time'
-  const moneyLabel =
-    way === 'fixed'
-      ? some === 'time'
-        ? 'Giá một giờ'
-        : 'Giá bán'
-      : way === 'down'
-        ? 'Số tiền giảm'
-        : 'Số tiền tăng'
+  const moneyLabel = way === 'fixed' ? 'Giá bán' : way === 'down' ? 'Số tiền giảm' : 'Số tiền tăng'
   return (
     <EditorSheet
       title={original ? 'Sửa lịch giá' : 'Thêm lịch giá'}
@@ -201,11 +189,10 @@ export function ScheduleEditor({ id, original, categories, stores, onClose }: Pr
           </FormSection>
           <FormSection title="Áp cho">
             <ChoiceGrid
-              legend={timed ? 'Giá của' : say('Món')}
+              legend="Hàng"
               options={[
-                { value: 'all', label: say('Mọi món') },
+                { value: 'all', label: 'Mọi mặt hàng' },
                 { value: 'some', label: 'Chọn nhóm' },
-                ...(timed ? [{ value: 'time' as const, label: 'Tiền giờ của bàn' }] : []),
               ]}
               value={some}
               onChange={(next) => set('some', next)}
@@ -216,7 +203,7 @@ export function ScheduleEditor({ id, original, categories, stores, onClose }: Pr
                 name="categoryIds"
                 render={({ field }) => (
                   <CheckGrid
-                    legend={say('Nhóm món')}
+                    legend="Nhóm hàng"
                     options={categories.map((c) => ({ value: c.id, label: c.name }))}
                     values={field.value}
                     onChange={field.onChange}
@@ -226,28 +213,26 @@ export function ScheduleEditor({ id, original, categories, stores, onClose }: Pr
               />
             )}
             {stores.length > 1 && (
-              <LabeledField label={say('Cửa hàng')}>
+              <LabeledField label="Chi nhánh">
                 {(c) => (
                   <PickOne
                     {...c}
                     value={form.watch('storeId')}
                     onChange={(storeId) => set('storeId', storeId)}
                     options={[
-                      { value: '', label: say('Mọi cửa hàng') },
+                      { value: '', label: 'Mọi chi nhánh' },
                       ...stores.map((s) => ({ value: s.id, label: s.name })),
                     ]}
                   />
                 )}
               </LabeledField>
             )}
-            {some !== 'time' && (
-              <ActiveField
-                label="Cả đơn web, kênh khác"
-                hint="Giá riêng của kênh thì giữ nguyên."
-                checked={online}
-                onChange={(on) => set('online', on)}
-              />
-            )}
+            <ActiveField
+              label="Cả đơn web, kênh khác"
+              hint="Giá riêng của kênh thì giữ nguyên."
+              checked={online}
+              onChange={(on) => set('online', on)}
+            />
           </FormSection>
         </>
       }
@@ -258,7 +243,7 @@ export function ScheduleEditor({ id, original, categories, stores, onClose }: Pr
           options={[
             { value: 'down', label: 'Giảm giá', icon: TrendingDown },
             { value: 'up', label: 'Tăng giá', icon: TrendingUp },
-            { value: 'fixed', label: some === 'time' ? 'Đặt giá' : 'Đồng giá', icon: Equal },
+            { value: 'fixed', label: 'Đồng giá', icon: Equal },
           ]}
           columns={3}
           value={way}
@@ -281,7 +266,7 @@ export function ScheduleEditor({ id, original, categories, stores, onClose }: Pr
               label={moneyLabel}
               required
               error={errors.money?.message}
-              hint={some === 'time' ? undefined : KEEPS[way]}
+              hint={KEEPS[way]}
             >
               {(c) => (
                 <MoneyInput

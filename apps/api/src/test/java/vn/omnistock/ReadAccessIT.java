@@ -20,39 +20,30 @@ import vn.omnistock.ordering.BusinessDay;
 
 /**
  * Ai đọc được gì, trên mọi đường đọc của API. Thêm đường mới cho nhân viên thì phải khai ở đây;
- * đường không có tên là chỉ chủ quán, quản lý, nên quên kiểm quyền thì test này đỏ. Bảng quyền cho
- * người dùng: docs/08-nghiep-vu-chuan.md, mục 9.
+ * đường không có tên là chỉ chủ cửa hàng, quản lý, nên quên kiểm quyền thì test này đỏ. Bảng quyền
+ * cho người dùng: docs/08-nghiep-vu-chuan.md, mục 9.
  */
 @TestPropertySource(properties = "springdoc.api-docs.enabled=true")
 class ReadAccessIT extends ShopIT {
-  private static final List<String> STAFF =
-      List.of("CASHIER", "WAITER", "KITCHEN", "WAREHOUSE", "DRIVER");
+  private static final List<String> STAFF = List.of("CASHIER", "SELLER", "WAREHOUSE", "DRIVER");
 
   private static final String OPEN_TO_STAFF =
       """
-      /api/v1/couriers CASHIER WAITER
+      /api/v1/couriers CASHIER SELLER
       /api/v1/me/tenants EVERYONE
       /api/v1/price-groups CASHIER
       /api/v1/reasons EVERYONE
       /api/v1/stores EVERYONE
       /api/v1/stores/{id} EVERYONE
-      /api/v1/stores/{storeId}/appointments CASHIER
-      /api/v1/stores/{storeId}/bookings CASHIER WAITER
-      /api/v1/stores/{storeId}/bookings/requested CASHIER WAITER
-      /api/v1/stores/{storeId}/cancel-requests KITCHEN
       /api/v1/stores/{storeId}/cash-rounding CASHIER
       /api/v1/stores/{storeId}/deposits CASHIER
-      /api/v1/stores/{storeId}/deposits/bookings CASHIER WAITER
       /api/v1/stores/{storeId}/discount-policy CASHIER
       /api/v1/stores/{storeId}/drawers CASHIER
-      /api/v1/stores/{storeId}/floor CASHIER WAITER
-      /api/v1/stores/{storeId}/guest-requests CASHIER WAITER
-      /api/v1/stores/{storeId}/kitchen KITCHEN
       /api/v1/stores/{storeId}/menu EVERYONE
       /api/v1/stores/{storeId}/orders CASHIER
-      /api/v1/stores/{storeId}/orders/open CASHIER WAITER
+      /api/v1/stores/{storeId}/orders/open CASHIER SELLER
       /api/v1/stores/{storeId}/orders/search CASHIER
-      /api/v1/stores/{storeId}/orders/{id} CASHIER WAITER
+      /api/v1/stores/{storeId}/orders/{id} CASHIER SELLER
       /api/v1/stores/{storeId}/orders/{orderId}/invoice CASHIER
       /api/v1/stores/{storeId}/orders/{orderId}/member CASHIER
       /api/v1/stores/{storeId}/orders/{orderId}/payments CASHIER
@@ -63,18 +54,15 @@ class ReadAccessIT extends ShopIT {
       /api/v1/stores/{storeId}/quotes CASHIER
       /api/v1/stores/{storeId}/quotes/{id} CASHIER
       /api/v1/stores/{storeId}/rules EVERYONE
-      /api/v1/stores/{storeId}/service-charge CASHIER WAITER
-      /api/v1/stores/{storeId}/sessions/{id} CASHIER WAITER
       /api/v1/stores/{storeId}/shifts/mine CASHIER
-      /api/v1/stores/{storeId}/stock KITCHEN WAREHOUSE
-      /api/v1/stores/{storeId}/stock-barcodes KITCHEN WAREHOUSE
-      /api/v1/stores/{storeId}/stock-batches KITCHEN WAREHOUSE
-      /api/v1/stores/{storeId}/stock-documents KITCHEN WAREHOUSE
+      /api/v1/stores/{storeId}/stock WAREHOUSE
+      /api/v1/stores/{storeId}/stock-barcodes WAREHOUSE
+      /api/v1/stores/{storeId}/stock-batches WAREHOUSE
+      /api/v1/stores/{storeId}/stock-documents WAREHOUSE
       /api/v1/stores/{storeId}/stock-transfers WAREHOUSE
       /api/v1/stores/{storeId}/suppliers CASHIER WAREHOUSE
-      /api/v1/stores/{storeId}/web-orders CASHIER WAITER DRIVER
-      /api/v1/stores/{storeId}/web-orders/deliverers CASHIER WAITER
-      /api/v1/stores/{storeId}/workers CASHIER
+      /api/v1/stores/{storeId}/web-orders CASHIER SELLER DRIVER
+      /api/v1/stores/{storeId}/web-orders/deliverers CASHIER SELLER
       """;
 
   @Test

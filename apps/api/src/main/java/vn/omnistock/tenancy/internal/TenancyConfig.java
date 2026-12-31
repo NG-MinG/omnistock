@@ -47,7 +47,8 @@ class TenancyConfig {
     }
 
     /**
-     * Chưa chọn quán thì Hibernate không lọc; RLS vẫn chỉ cho thấy đúng những gì policy cho phép.
+     * Chưa chọn cửa hàng thì Hibernate không lọc; RLS vẫn chỉ cho thấy đúng những gì policy cho
+     * phép.
      */
     @Override
     public boolean isRoot(UUID tenantId) {

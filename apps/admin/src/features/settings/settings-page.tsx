@@ -17,7 +17,6 @@ import {
   type StoreView,
   useGetCashRounding,
   useGetDiscountPolicy,
-  useGetServiceCharge,
   useListSettings,
   useListStores,
 } from '@/api/generated/api'
@@ -32,13 +31,12 @@ import { SelectMenu } from '@/components/select-menu'
 import { Button } from '@/components/ui/button'
 import { formatHour, formatVnd, searchKey } from '@/lib/format'
 import { useAction } from '@/lib/use-action'
-import { say, servesFood } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { usePlaces } from '@/session/setting-map'
 import { InShell } from '@/session/shell-slot'
 import { useTenant } from '@/session/tenant'
 import { AssistantSheet } from './assistant-sheet'
-import { DiscountLimits, Rounding, ServiceCharge } from './bill-rules'
+import { DiscountLimits, Rounding } from './bill-rules'
 import { CopySheet } from './copy-sheet'
 import { DayCloseDialog } from './day-close'
 import { changed, type Draft, isWrong, levelOf, type Scope } from './draft'
@@ -99,7 +97,7 @@ export function SettingsPage(props: Props) {
           onSearch(({ store: _, ...rest }) => ({ ...rest, ...(store && { store }) }))
         }
         options={[
-          { value: '', label: say('Mọi cửa hàng'), icon: Store },
+          { value: '', label: 'Mọi chi nhánh', icon: Store },
           ...stores.data.map((s) => ({ value: s.id, label: s.name, icon: Store })),
         ]}
       />
@@ -147,7 +145,7 @@ function Settings(props: {
   onHistory: () => void
 }) {
   const { scope, store } = props
-  const { role, trade, supportUntil } = useTenant()
+  const { role, supportUntil } = useTenant()
   const mayEdit = role === 'OWNER' && !supportUntil
   const { run, busy } = useAction()
   const [draft, setDraft] = useState<Draft>({})
@@ -162,8 +160,7 @@ function Settings(props: {
     setOnlyEdited(false)
   }
   const places = usePlaces(scope || undefined)
-  const food = servesFood(trade)
-  const usable = usableIn(props.all, food, scope)
+  const usable = usableIn(props.all, scope)
   const parts = PARTS.filter(
     (p) => p === 'money' || (p === 'reasons' && !scope) || usable.some((s) => partOf(s) === p),
   )
@@ -201,7 +198,6 @@ function Settings(props: {
   })
   const elsewhere = finding ? places.filter((p) => p.text.includes(key)) : []
   const wrong = usable.filter((s) => s.name in draft && isWrong(s, levelOf(s, scope, draft)))
-  const label = (p: PartKey) => partLabel(p, food)
 
   const show = (p: PartKey) => {
     setFind('')
@@ -229,7 +225,7 @@ function Settings(props: {
 
   const reasonsFound = !scope && reasonLabels().some((r) => searchKey(`Lý do ${r}`).includes(key))
   const fits = (text: string) => !finding || searchKey(text).includes(key)
-  const moneyFound = moneyLabels(!scope, true, food).some(fits)
+  const moneyFound = moneyLabels(!scope, true).some(fits)
   const shown =
     finding || onlyEdited
       ? parts.filter(
@@ -244,7 +240,7 @@ function Settings(props: {
       <PageHeader
         title="Thiết lập"
         hint="Người xin không tự duyệt, đếm két trước khi thấy số máy, và nhật ký thì luôn bật, không tắt được."
-        detail={mayEdit ? scope && `Chỉ áp cho ${store?.name}` : say('Chỉ chủ quán đổi được.')}
+        detail={mayEdit ? scope && `Chỉ áp cho ${store?.name}` : 'Chỉ chủ cửa hàng đổi được.'}
         action={
           mayEdit && (
             <>
@@ -258,7 +254,7 @@ function Settings(props: {
                   ...(props.stores.length > 1
                     ? [
                         {
-                          label: say('Chép sang cửa hàng khác'),
+                          label: 'Chép sang chi nhánh khác',
                           icon: CopyPlus,
                           onClick: () => setOpened('copy'),
                         },
@@ -278,7 +274,7 @@ function Settings(props: {
             label="Phần"
             className="min-w-0 flex-1 md:hidden"
             value={part}
-            options={parts.map((p) => ({ key: p, label: label(p), icon: PART[p].icon }))}
+            options={parts.map((p) => ({ key: p, label: partLabel(p), icon: PART[p].icon }))}
             onChange={show}
           />
         )}
@@ -308,7 +304,7 @@ function Settings(props: {
                     className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left font-normal text-secondary-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-tint aria-pressed:text-tint-ink"
                   >
                     <Icon aria-hidden className="size-4.5 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate">{label(p)}</span>
+                    <span className="min-w-0 flex-1 truncate">{partLabel(p)}</span>
                     {typed && (
                       <span className="size-2 rounded-full bg-primary">
                         <span className="sr-only">, có thay đổi chưa lưu</span>
@@ -344,12 +340,12 @@ function Settings(props: {
             />
           )}
           {shown.map((p) => (
-            <section key={p} aria-label={label(p)} className="pt-4">
-              <h2 className="display text-sm">{label(p)}</h2>
+            <section key={p} aria-label={partLabel(p)} className="pt-4">
+              <h2 className="display text-sm">{partLabel(p)}</h2>
               {PART[p].detail && <p className="text-muted-foreground text-sm">{PART[p].detail}</p>}
               <ul className="divide-y">
                 {p === 'money' && !onlyEdited && (
-                  <Money store={store} shop={!scope} mayEdit={mayEdit} food={food} fits={fits} />
+                  <Money store={store} shop={!scope} mayEdit={mayEdit} fits={fits} />
                 )}
                 {p === 'reasons' && <Reasons mayEdit={mayEdit} />}
                 {visible
@@ -414,9 +410,9 @@ function Settings(props: {
   )
 }
 
-const moneyLabels = (shop: boolean, store: boolean, food: boolean) => [
+const moneyLabels = (shop: boolean, store: boolean) => [
   ...(shop ? [MONEY.close] : []),
-  ...(store ? [MONEY.discount, MONEY.rounding, ...(food ? [MONEY.service] : [])] : []),
+  ...(store ? [MONEY.discount, MONEY.rounding] : []),
 ]
 
 /** Các mức về tiền đứng riêng: mỗi cái một hộp vì có hậu quả phải đọc trước khi lưu. */
@@ -424,7 +420,6 @@ function Money(props: {
   store: StoreView | undefined
   shop: boolean
   mayEdit: boolean
-  food: boolean
   fits: (label: string) => boolean
 }) {
   const { store, mayEdit, fits } = props
@@ -441,16 +436,12 @@ function Money(props: {
         />
       )}
       {store ? (
-        <StoreMoney store={store} mayEdit={mayEdit} food={props.food} fits={fits} />
+        <StoreMoney store={store} mayEdit={mayEdit} fits={fits} />
       ) : (
-        moneyLabels(false, true, props.food).some(fits) && (
+        moneyLabels(false, true).some(fits) && (
           <li className="flex items-center gap-3 py-3 text-muted-foreground">
             <BadgePercent aria-hidden className="size-5 shrink-0" />
-            {say(
-              props.food
-                ? 'Mức giảm giá, phí dịch vụ, làm tròn: chọn một cửa hàng ở đầu trang.'
-                : 'Mức giảm giá, làm tròn: chọn một cửa hàng ở đầu trang.',
-            )}
+            Mức giảm giá, làm tròn: chọn một chi nhánh ở đầu trang.
           </li>
         )
       )}
@@ -462,19 +453,16 @@ function Money(props: {
 function StoreMoney({
   store,
   mayEdit,
-  food,
   fits,
 }: {
   store: StoreView
   mayEdit: boolean
-  food: boolean
   fits: (label: string) => boolean
 }) {
   const gives = can(useTenant(), 'DISCOUNT')
   const discount = useGetDiscountPolicy(store.id, { query: { enabled: gives } }).data
-  const service = useGetServiceCharge(store.id).data
   const rounding = useGetCashRounding(store.id).data
-  const [open, setOpen] = useState<'discount' | 'service' | 'rounding'>()
+  const [open, setOpen] = useState<'discount' | 'rounding'>()
   const close = () => setOpen(undefined)
   const opener = (what: typeof open) => (mayEdit ? () => setOpen(what) : undefined)
   return (
@@ -489,13 +477,6 @@ function StoreMoney({
           onOpen={opener('discount')}
         />
       )}
-      {food && fits(MONEY.service) && (
-        <Opener
-          label={MONEY.service}
-          value={service && (service.percent ? `${service.percent}%` : 'Không thu')}
-          onOpen={opener('service')}
-        />
-      )}
       {fits(MONEY.rounding) && (
         <Opener
           label={MONEY.rounding}
@@ -504,7 +485,6 @@ function StoreMoney({
         />
       )}
       {open === 'discount' && <DiscountLimits store={store} onClose={close} />}
-      {open === 'service' && <ServiceCharge store={store} onClose={close} />}
       {open === 'rounding' && <Rounding store={store} onClose={close} />}
     </>
   )

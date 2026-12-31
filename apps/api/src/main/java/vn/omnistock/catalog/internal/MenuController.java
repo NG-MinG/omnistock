@@ -36,7 +36,6 @@ class MenuController {
   private final ProductService products;
   private final ChannelService channels;
   private final PriceGroupService priceGroups;
-  private final BuffetPlanService buffets;
   private final ChannelItemService channelItems;
 
   /** {@code price} null = bỏ giá riêng, quay về giá đứng sau nó. */
@@ -204,17 +203,6 @@ class MenuController {
   ResponseEntity<PriceScheduleView> putPriceSchedule(
       CurrentUser user, @PathVariable UUID id, @Valid @RequestBody PriceScheduleView body) {
     return response(service.savePriceSchedule(user, id, body));
-  }
-
-  @GetMapping("/buffet-plans")
-  List<BuffetPlanView> listBuffetPlans(CurrentUser user) {
-    return buffets.all(user);
-  }
-
-  @PutMapping("/buffet-plans/{id}")
-  ResponseEntity<BuffetPlanView> putBuffetPlan(
-      CurrentUser user, @PathVariable UUID id, @Valid @RequestBody BuffetPlanView body) {
-    return response(buffets.save(user, id, body));
   }
 
   @GetMapping("/menu/price-groups")

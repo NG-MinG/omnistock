@@ -110,7 +110,7 @@ class SalesQuoteIT extends ShopIT {
     assertThat(inTenant(shop.id(), () -> count("sales_order"))).isEqualTo(2);
   }
 
-  /** Gạch bán hàng nghìn viên một chuyến; món gọi tại bàn thì không. */
+  /** Gạch bán hàng nghìn viên một chuyến; mặt hàng gọi tại bàn thì không. */
   @Test
   void onlyTheCounterSellsByTheThousand() throws Exception {
     var quote = quoted(cashier, line(cement, 20_000, null));
@@ -249,7 +249,7 @@ class SalesQuoteIT extends ShopIT {
   @Test
   void othersNeitherSeeNorUseIt() throws Exception {
     var quote = quoted(cashier, line(cement, 50, null));
-    for (var role : List.of("KITCHEN", "WAITER")) {
+    for (var role : List.of("WAREHOUSE", "SELLER")) {
       var person = member(role, shop.store1());
       assertThat(status(get(inStore("/quotes")), person, null)).as(role).isEqualTo(403);
       assertThat(status(put(quote()), person, body(line(cement, 1, null)))).isEqualTo(403);

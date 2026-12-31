@@ -24,7 +24,6 @@ class PurchasingIT extends ShopIT {
 
   UUID manager;
   UUID keeper;
-  UUID kitchen;
   UUID cashier;
   UUID waiter;
   UUID beef;
@@ -36,12 +35,11 @@ class PurchasingIT extends ShopIT {
   void phoNeedsBeef() throws Exception {
     manager = member("MANAGER", shop.store1());
     keeper = member("WAREHOUSE", shop.store1());
-    kitchen = member("KITCHEN", shop.store1());
     cashier = member("CASHIER", shop.store1());
-    waiter = member("WAITER", shop.store1());
+    waiter = member("SELLER", shop.store1());
     beef = stockItem("Thịt bò");
     pho = addItem("Phở", 50_000);
-    recipe(pho, beef, 100, 3_000L, null);
+    recipe(pho, beef, 100, 3_000L, 0);
     butcher = supplier("Lò mổ Tư");
     var drawer = UUID.randomUUID();
     shift = UUID.randomUUID();
@@ -246,10 +244,9 @@ class PurchasingIT extends ShopIT {
     for (var path : List.of("/stock", "/stock-documents", "/purchase-orders")) {
       assertThat(read(inStore(path), keeper)).as(path).doesNotContain("250000");
     }
-    assertThat(read(inStore("/stock"), kitchen)).doesNotContain("250000");
     var today = BusinessDay.of(Instant.now());
     var margin = "/margin-report?from=" + today + "&to=" + today;
-    for (var person : List.of(keeper, kitchen, cashier, waiter)) {
+    for (var person : List.of(keeper, cashier, waiter)) {
       assertThat(status(get(inStore(margin)), person, null)).isEqualTo(403);
       assertThat(status(get(inStore("/suppliers/" + butcher + "/entries")), person, null))
           .isEqualTo(403);
@@ -263,10 +260,8 @@ class PurchasingIT extends ShopIT {
                   "{\"method\": \"CASH\", \"amount\": 1}"))
           .isEqualTo(403);
     }
-    for (var person : List.of(kitchen, waiter)) {
-      assertThat(status(get(inStore("/suppliers")), person, null)).isEqualTo(403);
-      assertThat(status(get(inStore("/purchase-orders")), person, null)).isEqualTo(403);
-    }
+    assertThat(status(get(inStore("/suppliers")), waiter, null)).isEqualTo(403);
+    assertThat(status(get(inStore("/purchase-orders")), waiter, null)).isEqualTo(403);
   }
 
   @Test
@@ -280,7 +275,7 @@ class PurchasingIT extends ShopIT {
         """;
     assertThat(status(put(document(back)), keeper, body.formatted(null, beef))).isEqualTo(400);
     var full = body.formatted("\"" + butcher + "\"", beef);
-    assertThat(status(put(document(back)), kitchen, full)).isEqualTo(403);
+    assertThat(status(put(document(back)), waiter, full)).isEqualTo(403);
     ok(put(document(back)), keeper, full);
     assertThat(
             refusal(
@@ -328,7 +323,7 @@ class PurchasingIT extends ShopIT {
     assertThat(number(report, "$.profit")).isZero();
     bill(receive(10_000), butcher, 2_500_000, null);
     assertThat(row(margin(), pho, "cost")).isNull();
-    recipe(tea, null, 0, 500L, null);
+    recipe(tea, null, 0, 500L, 0);
     var known = margin();
     assertThat(row(known, tea, "cost")).isEqualTo(2_000);
     assertThat(number(known, "$.profit")).isEqualTo(18_000);
@@ -685,12 +680,18 @@ class PurchasingIT extends ShopIT {
   }
 
   private Long unitCost() throws Exception {
-    var cost = JsonPath.<Number>read(read(inStore("/stock"), manager), "$[0].unitCost");
+    var cost = beefNow("unitCost");
     return cost == null ? null : cost.longValue();
   }
 
   private long onHand() throws Exception {
-    return number(read(inStore("/stock"), manager), "$[0].onHand");
+    return beefNow("onHand").longValue();
+  }
+
+  private Number beefNow(String field) throws Exception {
+    return JsonPath.<List<Number>>read(
+            read(inStore("/stock"), manager), "$[?(@.id=='" + beef + "')]." + field)
+        .getFirst();
   }
 
   private List<Long> soldCosts() {

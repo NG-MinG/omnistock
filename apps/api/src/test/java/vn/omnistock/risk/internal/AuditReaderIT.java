@@ -40,7 +40,7 @@ class AuditReaderIT extends ShopIT {
         shop.owner(),
         """
         {"categoryId": "%s", "name": "Phở bò", "price": 50000, "position": 0, "active": true,
-         "optionGroupIds": [], "version": 0}\
+         "optionGroupIds": [], "goods": {"unit": "phần", "barcodes": []}, "version": 0}\
         """
             .formatted(category));
     var top = entries("").getFirst();
@@ -52,7 +52,7 @@ class AuditReaderIT extends ShopIT {
   /** AC2, AC4, AC12. */
   @Test
   void onlyTheOwnerOfThisShopReadsAndNobodyWrites() throws Exception {
-    for (var role : List.of("MANAGER", "CASHIER", "WAITER", "KITCHEN", "WAREHOUSE", "DRIVER")) {
+    for (var role : List.of("MANAGER", "CASHIER", "SELLER", "WAREHOUSE", "DRIVER")) {
       assertThat(status(get(today()), member(role, shop.store1()), null)).as(role).isEqualTo(403);
     }
     var stranger = openShop().owner();
@@ -161,28 +161,23 @@ class AuditReaderIT extends ShopIT {
             .formatted(shop.store1()));
     write(
         shop.owner(),
-        "BILL_LINES_MOVED",
-        "{\"from\": \"Bàn 1\", \"to\": \"Bàn 2\", \"lines\": [{\"name\": \"Bia\", \"quantity\": 2}]}");
-    write(
-        shop.owner(),
-        "WORKER_PAID",
+        "INVOICES_EXPORTED",
         "{\"from\": \"2026-12-20\", \"to\": \"2026-12-20\", \"amount\": 5}");
     assertThat(changes(entries("").getFirst()))
         .containsExactly("PERIOD 2026-12-20→2026-12-20", "AMOUNT null→5");
-    var all = entries("").subList(1, 6);
-    assertThat(changes(all.get(0))).containsExactly("VALUE Bàn 1→Bàn 2", "LINES null→Bia × 2");
-    assertThat(changes(all.get(1))).containsExactly("LAYOUT STK 1→STK 2");
-    assertThat(all.get(1)).containsEntry("storeName", "CH");
-    assertThat(changes(all.get(2)))
+    var all = entries("").subList(1, 5);
+    assertThat(changes(all.get(0))).containsExactly("LAYOUT STK 1→STK 2");
+    assertThat(all.get(0)).containsEntry("storeName", "CH");
+    assertThat(changes(all.get(1)))
         .containsExactly("DISCOUNT 0→10", "REASON null→VIP", "REQUESTED_BY null→" + cashier);
-    assertThat(all.get(2)).containsEntry("order", null).containsEntry("subject", null);
-    assertThat(changes(all.get(3)))
+    assertThat(all.get(1)).containsEntry("order", null).containsEntry("subject", null);
+    assertThat(changes(all.get(2)))
         .containsExactly(
             "CASHIER null→" + cashier,
             "COUNTED null→90",
             "DIFFERENCE null→-10",
             "EXPECTED null→100");
-    assertThat(changes(all.get(4))).containsExactly("PRICE[Đỏ, L] 100→90");
+    assertThat(changes(all.get(3))).containsExactly("PRICE[Đỏ, L] 100→90");
   }
 
   /** Mở được đơn từ nhật ký, kể cả khi dòng đó không ghi cửa hàng. */
@@ -207,7 +202,7 @@ class AuditReaderIT extends ShopIT {
   /** RSK-2 quy tắc 8: nhật ký không được chỉ ra ai đã báo tin giấu tên. */
   @Test
   void anonymousTipsLeaveNoTrace() throws Exception {
-    var waiter = member("WAITER", shop.store1());
+    var waiter = member("SELLER", shop.store1());
     ok(
         put(inStore("/tips/" + UUID.randomUUID())),
         waiter,

@@ -11,7 +11,6 @@ import { PageHeader } from '@/components/page-header'
 import { LoadError, LoadingPage } from '@/components/page-states'
 import { TabsBar } from '@/components/tabs-bar'
 import { Button } from '@/components/ui/button'
-import { say } from '@/lib/wording'
 import { can } from '@/session/rights'
 import { editsMenu, useTenant } from '@/session/tenant'
 import { PriceGroups } from './price-groups'
@@ -34,7 +33,7 @@ type Props = {
   onPartClosed: () => void
 }
 
-/** Voucher và luật tích điểm của cả quán. Chỉ chủ quán đổi được; quản lý xem và dừng voucher. */
+/** Voucher và luật tích điểm của cả cửa hàng. Chỉ chủ cửa hàng đổi được; quản lý xem và dừng voucher. */
 export function OffersPage({ store, view: asked, onView, part: linked, onPartClosed }: Props) {
   const tenant = useTenant()
   const guests = can(tenant, 'CUSTOMERS')
@@ -45,7 +44,7 @@ export function OffersPage({ store, view: asked, onView, part: linked, onPartClo
   const vouchers = useListVouchers({ query: { enabled: guests } })
   const program = useGetLoyaltyProgram()
   const stores = useListStores()
-  // Phiếu tạo voucher và phần thử công thức cần thực đơn.
+  // Phiếu tạo voucher và phần thử công thức cần danh sách hàng.
   const readsMenu = owner || can(tenant, 'MENU')
   const menu = useGetMenu({ query: { enabled: readsMenu } })
   const [making, setMaking] = useState(false)
@@ -104,9 +103,7 @@ export function OffersPage({ store, view: asked, onView, part: linked, onPartClo
     <>
       <PageHeader
         title="Ưu đãi"
-        hint={say(
-          'Voucher giảm giá theo mã. Tích điểm giữ khách quen: 1 điểm dùng được như 1 đồng ở lần mua sau, ở mọi cửa hàng của quán.',
-        )}
+        hint="Voucher giảm giá theo mã. Tích điểm giữ khách quen: 1 điểm dùng được như 1 đồng ở lần mua sau, ở mọi chi nhánh của cửa hàng."
         action={
           view !== 'points'
             ? vouchers.data.length > 0 && add

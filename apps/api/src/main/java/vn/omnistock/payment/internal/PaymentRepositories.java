@@ -99,7 +99,7 @@ interface CashMovementRepository extends JpaRepository<CashMovement, UUID> {
       """)
   List<DepositEntryRepository.Held> waitingReturns(Collection<UUID> depositIds);
 
-  /** Người giữ ca tự chi trong mức chủ quán cho, không ai duyệt. */
+  /** Người giữ ca tự chi trong mức chủ cửa hàng cho, không ai duyệt. */
   @Query(
       """
       select coalesce(sum(m.amount), 0) from CashMovement m
@@ -323,14 +323,6 @@ interface DepositRepository extends JpaRepository<Deposit, UUID> {
       order by d.createdAt desc, d.id\
       """)
   List<Deposit> findCurrent(UUID storeId, Instant since, Limit limit);
-
-  @Query(
-      """
-      select distinct d.bookingId from Deposit d
-      where d.storeId = :storeId and d.bookingId is not null
-        and (select sum(e.amount) from DepositEntry e where e.depositId = d.id) > 0\
-      """)
-  List<UUID> findBookingsHeld(UUID storeId);
 
   @Query(
       """

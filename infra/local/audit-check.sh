@@ -12,8 +12,8 @@ if [ ! -d "$out" ] || [ "$jar" -nt "$out" ]; then
   rm -rf "$out"
   "$java" -Djarmode=tools -jar "$jar" extract --destination "$out" >/dev/null
 fi
-export DB_URL="${DB_URL:-jdbc:postgresql://localhost:5433/omnistock}"
+export DB_URL="${DB_URL:-jdbc:postgresql://localhost:5443/omnistock}"
 export DB_OWNER_USER=omnistock_owner DB_OWNER_PASSWORD=local-only
-export AUDIT_S3_ENDPOINT=http://localhost:7071 AUDIT_S3_REGION=us-east-1 AUDIT_S3_BUCKET=omnistock-audit
+export AUDIT_S3_ENDPOINT=http://localhost:7171 AUDIT_S3_REGION=us-east-1 AUDIT_S3_BUCKET=omnistock-audit
 export AUDIT_S3_ACCESS_KEY=vault-local-only AUDIT_S3_SECRET_KEY=vault-local-only
 exec "$java" -cp "$out/$(basename "$jar")" vn.omnistock.audit.internal.AuditCheck "$@"

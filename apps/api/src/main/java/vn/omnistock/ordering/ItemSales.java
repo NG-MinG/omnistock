@@ -5,12 +5,12 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.omnistock.catalog.Measure;
 
-/** Món đã bán trong kỳ, chỉ tính đơn hoàn tất. Nơi gọi đã kiểm quyền và cửa hàng. */
+/** Mặt hàng đã bán trong kỳ, chỉ tính đơn hoàn tất. Nơi gọi đã kiểm quyền và cửa hàng. */
 public interface ItemSales {
   /**
    * @param name tên lúc bán gần nhất
-   * @param amount theo giá lúc bán, trước khi giảm giá cả đơn; không gồm món tặng
-   * @param measured tổng số cân, gồm cả phần tặng; 0 với món thường
+   * @param amount theo giá lúc bán, trước khi giảm giá cả đơn; không gồm mặt hàng tặng
+   * @param measured tổng số cân, gồm cả phần tặng; 0 với mặt hàng thường
    */
   record Sold(
       UUID itemId,
@@ -21,14 +21,10 @@ public interface ItemSales {
       long measured,
       @Nullable Measure measure) {}
 
-  /** Món theo vé buffet, không có trong {@code items}. {@code extras}: tiền tùy chọn trả thêm. */
-  record TicketDish(UUID itemId, long quantity, long measured, long extras) {}
-
-  /** {@code sales}: tiền món sau giảm giá, không gồm phí dịch vụ, chưa trừ hoàn tiền. */
-  record Summary(long sales, long refunded, List<Sold> items, List<TicketDish> inTicket) {
+  /** {@code sales}: tiền mặt hàng sau giảm giá, không gồm phí giao, chưa trừ hoàn tiền. */
+  record Summary(long sales, long refunded, List<Sold> items) {
     public Summary {
       items = List.copyOf(items);
-      inTicket = List.copyOf(inTicket);
     }
   }
 

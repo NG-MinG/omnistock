@@ -7,23 +7,21 @@ import { Figures, TableRows, TableSource, WrongRows } from '@/components/table-i
 import { toast } from '@/components/ui/toast'
 import { errorText } from '@/lib/form'
 import { formatVnd } from '@/lib/format'
-import { type NewItem, type Plan, planOf, RETAIL_SAMPLE, SAMPLE } from '@/lib/menu-table'
+import { type NewItem, type Plan, planOf, SAMPLE } from '@/lib/menu-table'
 import { sameKey } from '@/lib/table'
-import { say } from '@/lib/wording'
-import { useTenant } from '@/session/tenant'
 import { useMenuCache } from './menu-cache'
 
-/** Dán bảng, xem trước, rồi thêm từng món qua đúng API thêm món. */
+/** Dán bảng, xem trước, rồi thêm từng mặt hàng qua đúng API. */
 export function ImportSheet({ menu, onClose }: { menu: Menu; onClose: () => void }) {
   const cache = useMenuCache()
-  // Giữ thực đơn lúc mở phiếu: đang thêm dở mà tải lại thì kế hoạch và mã món không được đổi.
+  // Giữ danh sách lúc mở phiếu: đang thêm dở mà tải lại thì kế hoạch và mã hàng không được đổi.
   const [before] = useState(menu)
   const [text, setText] = useState('')
   const [plan, setPlan] = useState<Plan | null>(null)
   const [problem, setProblem] = useState<string>()
   const [done, setDone] = useState(0)
   const [saving, setSaving] = useState(false)
-  // Mã sinh một lần cho mỗi món, nên bấm lại sau khi đứt mạng không thêm hai lần.
+  // Mã sinh một lần cho mỗi mặt hàng, nên bấm lại sau khi đứt mạng không thêm hai lần.
   const ids = useRef(new Map<string, string>())
   const idOf = (key: string) => {
     const id = ids.current.get(key) ?? crypto.randomUUID()
@@ -33,12 +31,11 @@ export function ImportSheet({ menu, onClose }: { menu: Menu; onClose: () => void
 
   function read(source: string) {
     setText(source)
-    const result = planOf(source, before, retail)
+    const result = planOf(source, before)
     setPlan(typeof result === 'string' ? null : result)
     setProblem(typeof result === 'string' ? result : undefined)
   }
 
-  const retail = useTenant().trade === 'RETAIL'
   async function add({ items, newGroups }: Plan) {
     const groupIds = new Map(before.categories.map((c) => [sameKey(c.name), c.id]))
     const after = (list: { position: number }[]) => 1 + Math.max(-1, ...list.map((x) => x.position))
@@ -51,7 +48,7 @@ export function ImportSheet({ menu, onClose }: { menu: Menu; onClose: () => void
     }
     for (const [i, item] of items.entries()) {
       if (i < done) continue
-      const id = idOf(`món ${sameKey(item.name)}`)
+      const id = idOf(`hàng ${sameKey(item.name)}`)
       await putItem(id, {
         id,
         categoryId: groupIds.get(sameKey(item.group)) ?? '',
@@ -62,7 +59,7 @@ export function ImportSheet({ menu, onClose }: { menu: Menu; onClose: () => void
         active: true,
         optionGroupIds: [],
         parts: [],
-        ...(item.goods && { goods: item.goods }),
+        goods: item.goods,
         ...(item.measure && { measure: item.measure }),
       })
       setDone(i + 1)
@@ -78,7 +75,7 @@ export function ImportSheet({ menu, onClose }: { menu: Menu; onClose: () => void
     setProblem(undefined)
     try {
       await add(plan)
-      toast.add({ type: 'success', title: say(`Đã thêm ${plan.items.length} món`) })
+      toast.add({ type: 'success', title: `Đã thêm ${plan.items.length} mặt hàng` })
       onClose()
     } catch (error) {
       setProblem(`${errorText(error)} Bấm lại để thêm tiếp, không bị trùng.`)
@@ -91,14 +88,14 @@ export function ImportSheet({ menu, onClose }: { menu: Menu; onClose: () => void
   const count = plan?.items.length ?? 0
   return (
     <EditorSheet
-      title={say('Nhập thực đơn từ Excel')}
+      title="Nhập hàng hóa từ Excel"
       submitLabel={
         !plan
           ? 'Xem trước'
           : saving
-            ? say(`Đã thêm ${done}/${count} món`)
+            ? `Đã thêm ${done}/${count} mặt hàng`
             : count > 0
-              ? say(`Thêm ${done > 0 ? 'tiếp ' : ''}${count - done} món`)
+              ? `Thêm ${done > 0 ? 'tiếp ' : ''}${count - done} mặt hàng`
               : 'Đóng'
       }
       dirty={!!text && (!plan || count > 0)}
@@ -112,8 +109,8 @@ export function ImportSheet({ menu, onClose }: { menu: Menu; onClose: () => void
       ) : (
         <TableSource
           hint="Cần có cột Nhóm, Tên, Giá. Cột khác xem ở tệp mẫu."
-          placeholder={say('Món chính\tPhở bò\t50.000\nMón chính\tBún chả\t45.000')}
-          sample={{ name: 'thuc-don-mau.csv', rows: retail ? RETAIL_SAMPLE : SAMPLE }}
+          placeholder={'Áo\tÁo thun trắng cỡ M\t159.000\nPhụ kiện\tTất cổ ngắn\t25.000'}
+          sample={{ name: 'hang-hoa-mau.csv', rows: SAMPLE }}
           text={text}
           onText={setText}
           onRead={read}
@@ -131,7 +128,7 @@ function Preview({ plan, locked, onBack }: { plan: Plan; locked: boolean; onBack
     <>
       <Figures
         of={[
-          [say('Món mới'), items.length],
+          ['Hàng mới', items.length],
           ['Nhóm mới', newGroups.length],
           ['Trùng', skipped.length],
           ['Lỗi', wrong.length],
@@ -141,7 +138,7 @@ function Preview({ plan, locked, onBack }: { plan: Plan; locked: boolean; onBack
       {cheap > 0 && (
         <Problem tone="attention">
           {cheap}
-          {say(' món giá dưới ')}
+          {' hàng giá dưới '}
           {formatVnd(1000)}. Xem lại có thiếu ba số 0 không.
         </Problem>
       )}
@@ -154,9 +151,7 @@ function Preview({ plan, locked, onBack }: { plan: Plan; locked: boolean; onBack
                 <li key={i.line} className="flex justify-between gap-4 py-2">
                   <span className="min-w-0 break-words">
                     {i.name}
-                    {i.goods && (
-                      <span className="block text-muted-foreground text-xs">{detailOf(i)}</span>
-                    )}
+                    <span className="block text-muted-foreground text-xs">{detailOf(i)}</span>
                   </span>
                   <span className="shrink-0 font-normal tabular-nums">{formatVnd(i.price)}</span>
                 </li>
@@ -175,7 +170,6 @@ function Preview({ plan, locked, onBack }: { plan: Plan; locked: boolean; onBack
 }
 
 const detailOf = ({ goods, measure }: NewItem) =>
-  goods &&
   [
     `${measure ? 'cân ' : ''}theo ${goods.unit}`,
     goods.service && 'dịch vụ',

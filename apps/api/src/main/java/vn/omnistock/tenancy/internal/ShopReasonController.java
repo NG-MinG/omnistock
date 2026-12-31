@@ -40,7 +40,7 @@ class ShopReasonController {
     }
   }
 
-  /** Lý do quán tự thêm; chọn thì gửi {@code OTHER} kèm chữ này ở {@code note}. */
+  /** Lý do cửa hàng tự thêm; chọn thì gửi {@code OTHER} kèm chữ này ở {@code note}. */
   @GetMapping("/api/v1/reasons")
   List<ShopReasons> listReasons(CurrentUser user) {
     return reasons.list();

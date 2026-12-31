@@ -2,6 +2,8 @@
 
 **Ngày:** 25/12/2026 · **Trạng thái:** Chấp nhận (AI quyết theo ủy quyền, chờ người review) · **Sửa:** 28/12/2026, thêm cảnh 3D chạy trong trình duyệt theo yêu cầu người dùng
 
+> **31/12/2026:** phần quán ăn đã bỏ khỏi phần mềm ([ADR-0015](0015-chi-ban-le-da-kenh.md)). Kịch bản quay sáu phim quán buffet (`apps/admin/film/`) đã xóa, nên không quay lại được các phim đó; phim đã dựng vẫn còn ở trang giới thiệu tới khi trang được sửa.
+
 ## Bối cảnh
 Trang giới thiệu cần ảnh sản phẩm nhiều nghề và chuyển động, trông như ảnh chụp thật. Chưa có quán thật để chụp, và không được trình bày ảnh giả như thật. Bản đầu dựng đồ chơi 3D bằng three.js đã bị người dùng bỏ vì không tự nhiên. Sau đó người dùng yêu cầu 3D động thật thay ảnh tĩnh, nhưng vẫn phải giống thật.
 

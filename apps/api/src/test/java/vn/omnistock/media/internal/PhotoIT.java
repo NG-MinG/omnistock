@@ -48,7 +48,7 @@ class PhotoIT extends ShopIT {
         JsonPath.<String>read(read("/api/v1/menu", shop.owner()), "$.items[0].categoryId");
     return """
     {"categoryId": "%s", "name": "Phở", "price": 50000, "position": 0, "active": true,
-     "optionGroupIds": [], "photoId": %s, "version": %d}\
+     "optionGroupIds": [], "goods": {"unit": "phần", "barcodes": []}, "photoId": %s, "version": %d}\
     """
         .formatted(category, photo == null ? null : "\"" + photo + "\"", version);
   }
@@ -83,7 +83,7 @@ class PhotoIT extends ShopIT {
         .isNull();
   }
 
-  /** docs/specs/TEN-5-tap-huan: quán tập huấn chép dòng ảnh, tệp vẫn nằm ở quán thật. */
+  /** docs/specs/TEN-5-tap-huan: cửa hàng tập huấn chép dòng ảnh, tệp vẫn nằm ở cửa hàng thật. */
   @Test
   void aTrainingShopShowsTheRealShopsDishPhotos() throws Exception {
     var item = addItem("Phở", 50_000);
@@ -159,7 +159,7 @@ class PhotoIT extends ShopIT {
   @Test
   void onlyThoseWhoEditTheMenuCanUpload() throws Exception {
     var file = PhotoCodecTest.jpeg(50, 50, Color.GRAY);
-    for (var role : List.of("CASHIER", "WAITER", "KITCHEN", "WAREHOUSE", "MANAGER")) {
+    for (var role : List.of("CASHIER", "SELLER", "WAREHOUSE", "MANAGER")) {
       assertThat(upload(member(role, shop.store1()), file).getStatus()).as(role).isEqualTo(403);
     }
     assertThat(upload(member("MANAGER", shop.store1(), shop.store2()), file).getStatus())
@@ -222,7 +222,7 @@ class PhotoIT extends ShopIT {
   @Test
   void rowsCannotBeChangedAndStayInsideTheShop() throws Exception {
     uploaded(PhotoCodecTest.jpeg(50, 50, Color.YELLOW));
-    assertThat(count("photo")).isZero(); // không có ngữ cảnh quán
+    assertThat(count("photo")).isZero(); // không có ngữ cảnh cửa hàng
     for (var sql : List.of("delete from photo", "update photo set created_at = now()")) {
       assertThatThrownBy(() -> inTenant(shop.id(), () -> jdbc.sql(sql).update()))
           .isInstanceOf(DataAccessException.class);

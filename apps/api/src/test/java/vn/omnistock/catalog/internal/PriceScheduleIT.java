@@ -140,8 +140,6 @@ class PriceScheduleIT extends ShopIT {
             "\"percent\": null, \"amount\": -5000, \"fixedPrice\": 29000",
             "\"name\": \" \"",
             "\"days\": []",
-            "\"tableTime\": true, \"online\": true",
-            "\"tableTime\": true, \"categoryIds\": [\"" + UUID.randomUUID() + "\"]",
             "\"days\": [8]",
             "\"from\": \"14:00\"",
             "\"from\": \"14:00\", \"to\": \"14:00\"",
@@ -217,7 +215,7 @@ class PriceScheduleIT extends ShopIT {
         shop.owner(),
         """
         {"categoryId": "%s", "name": "%s", "price": %d, "position": 0, "active": true,
-         "optionGroupIds": []}\
+         "optionGroupIds": [], "goods": {"unit": "phần", "barcodes": []}}\
         """
             .formatted(group, name, price));
     return id;

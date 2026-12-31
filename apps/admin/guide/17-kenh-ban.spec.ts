@@ -112,7 +112,7 @@ test('bán qua sàn, đối soát, chọn hàng bán theo kênh', async ({ page 
   await shop.api('PUT', `/stores/${randomUUID()}`, { name: 'Chi nhánh 2' })
   await page.reload()
   await choose(page.getByRole('combobox', { name: 'Kênh' }), 'Shopee')
-  await choose(page.getByRole('combobox', { name: 'Áp cho' }), 'Cửa hàng này')
+  await choose(page.getByRole('combobox', { name: 'Áp cho' }), 'Chi nhánh này')
   await page.getByRole('button', { name: 'Cà phê rang', exact: false }).first().click()
   const price = page.getByRole('dialog').getByLabel('Giá trên Shopee')
   await price.fill('185000')

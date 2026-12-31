@@ -28,17 +28,6 @@ export function whenOf(at: string, now = new Date()) {
   return date === DATE.format(now) ? clockAt(at) : `${clockAt(at)}, ${day}/${month}`
 }
 
-type Booking = Pick<Hours, 'opensAt' | 'closesAt'> & {
-  bookingNoticeMinutes: number
-  bookingDaysAhead: number
-}
-/** Giờ khách đặt bàn được, theo mức cửa hàng đặt. */
-export const bookingDays = (shop: Booking, now = new Date()) =>
-  openDays(
-    { ...shop, leadMinutes: shop.bookingNoticeMinutes, daysAhead: shop.bookingDaysAhead },
-    now,
-  )
-
 /** Giờ hẹn còn chọn được, mỗi nửa giờ. Ngày hết giờ thì bỏ; máy chủ vẫn kiểm lại khi gửi. */
 export function openDays(
   { opensAt, closesAt, leadMinutes, daysAhead }: Hours,

@@ -20,11 +20,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.omnistock.catalog.GuestMenu;
 import vn.omnistock.customer.PhoneNumber;
-import vn.omnistock.dining.GuestBookings.GuestBooking;
-import vn.omnistock.dining.GuestBookings.Wish;
 import vn.omnistock.ordering.Orders.RoundLine;
 import vn.omnistock.tenancy.Guest;
 import vn.omnistock.webshop.internal.GuestShopService.Wanted;
@@ -68,6 +67,7 @@ class GuestShopController {
       @Size(max = 100) @Nullable String addressDetail,
       @Size(max = 200) @Nullable String note,
       @Nullable Instant dueAt,
+      @Nullable ShopChannel channel,
       @NotNull @Min(0) @Max(1_000_000_000_000L) Long total,
       @NotNull @Size(min = 1, max = 50) List<@NotNull @Valid WebOrderItem> lines) {
     @AssertTrue(message = "giao tận nơi phải có địa chỉ và khu vực")
@@ -81,21 +81,15 @@ class GuestShopController {
     }
   }
 
-  record GuestBookingRequest(
-      @NotBlank @Size(max = 60) String name,
-      @NotBlank @Size(max = 20) String phone,
-      @NotNull @Min(1) @Max(30) Integer guests,
-      @NotNull Instant startsAt,
-      @Size(max = 200) @Nullable String note) {}
-
   @GetMapping
   ShopFront getShopFront(Guest guest) {
     return service.front(guest);
   }
 
   @GetMapping("/menu")
-  GuestMenu getShopMenu(Guest guest) {
-    return service.menu(guest);
+  GuestMenu getShopMenu(
+      Guest guest, @RequestParam(required = false) @Nullable ShopChannel channel) {
+    return service.menu(guest, orWeb(channel));
   }
 
   @PostMapping("/places")
@@ -121,6 +115,7 @@ class GuestShopController {
         guest,
         id,
         new Wanted(
+            orWeb(body.channel()),
             new Contact(
                 body.name().strip(),
                 Objects.requireNonNull(PhoneNumber.of(body.phone())),
@@ -139,28 +134,8 @@ class GuestShopController {
     return service.withdraw(guest, id);
   }
 
-  @GetMapping("/bookings")
-  List<GuestBooking> listMyBookings(Guest guest) {
-    return service.myBookings(guest);
-  }
-
-  @PutMapping("/bookings/{id}")
-  GuestBooking putMyBooking(
-      Guest guest, @PathVariable UUID id, @Valid @RequestBody GuestBookingRequest body) {
-    return service.book(
-        guest,
-        id,
-        new Wish(
-            body.name().strip(),
-            Objects.requireNonNull(PhoneNumber.of(body.phone())),
-            body.guests(),
-            body.startsAt().truncatedTo(ChronoUnit.MINUTES),
-            clean(body.note())));
-  }
-
-  @PutMapping("/bookings/{id}/cancelled")
-  GuestBooking putMyBookingCancelled(Guest guest, @PathVariable UUID id) {
-    return service.withdrawBooking(guest, id);
+  private static ShopChannel orWeb(@Nullable ShopChannel channel) {
+    return channel == null ? ShopChannel.WEB : channel;
   }
 
   private static @Nullable String clean(@Nullable String text) {

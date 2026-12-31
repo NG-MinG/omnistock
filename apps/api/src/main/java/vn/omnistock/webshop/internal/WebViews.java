@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import vn.omnistock.catalog.Measure;
 import vn.omnistock.customer.PhoneNumber;
-import vn.omnistock.ordering.Orders;
 import vn.omnistock.tenancy.Role;
 import vn.omnistock.tenancy.Setting;
 import vn.omnistock.tenancy.Settings.InForce;
@@ -34,7 +34,7 @@ record GuestPlaces(List<Suggestion> places, @Nullable DeliveryQuote unmeasured) 
 /**
  * Phí giao tới một địa chỉ. {@code metres}, {@code fee} trống là chưa đo được: phí theo khu vực.
  *
- * @param freeShipFrom tiền món từ mức này thì miễn phí giao tới đây
+ * @param freeShipFrom tiền mặt hàng từ mức này thì miễn phí giao tới đây
  * @param quote phiếu gửi kèm đơn, dùng được tới {@code expiresAt}
  */
 record DeliveryQuote(
@@ -50,7 +50,7 @@ record DistanceCheck(String address, int metres) {}
 /**
  * Trang đặt hàng dưới mắt khách.
  *
- * @param openNow đang trong giờ nhận đơn và quán không tạm nghỉ
+ * @param openNow đang trong giờ nhận đơn và cửa hàng không tạm nghỉ
  * @param mapProvider nơi nhận địa chỉ khách gõ, khi phí tính theo km
  * @param daysAhead hẹn giờ nhận xa nhất
  * @param guestDetailsKeptDays giữ tên, số điện thoại sau khi đơn xong bao lâu
@@ -70,10 +70,7 @@ record ShopFront(
     int leadMinutes,
     long minTotal,
     @Nullable Long freeShipFrom,
-    boolean booking,
     int daysAhead,
-    int bookingNoticeMinutes,
-    int bookingDaysAhead,
     int guestDetailsKeptDays,
     List<Zone> zones,
     FeeBy feeBy,
@@ -97,10 +94,7 @@ record ShopFront(
         shop.leadMinutes(),
         shop.minTotal(),
         shop.freeShipFrom(),
-        shop.booking(),
         rules.count(Setting.WEB_ORDER_AHEAD),
-        rules.count(Setting.GUEST_BOOKING_NOTICE),
-        rules.count(Setting.GUEST_BOOKING_AHEAD),
         rules.count(Setting.GUEST_DETAILS_KEPT),
         shop.zones(),
         shop.feeBy(),
@@ -128,11 +122,26 @@ enum WebOrderState {
   }
 }
 
+/** {@code measured}: số cân, trống với mặt hàng thường. */
 record WebOrderLine(
-    String name, List<String> options, int quantity, long amount, @Nullable String note) {
+    String name,
+    List<String> options,
+    int quantity,
+    @Nullable Integer measured,
+    @Nullable Measure measure,
+    long amount,
+    @Nullable String note) {
   static List<WebOrderLine> of(WebOrder order) {
     return order.lines().stream()
-        .map(l -> new WebOrderLine(l.name(), l.options(), l.quantity(), l.amount(), l.note()))
+        .map(l ->
+            new WebOrderLine(
+                l.name(),
+                l.options(),
+                l.quantity(),
+                l.measured(),
+                l.measure(),
+                l.amount(),
+                l.note()))
         .toList();
   }
 }
@@ -167,15 +176,18 @@ record GuestWebOrder(
 /**
  * Đơn dưới mắt nhân viên.
  *
+ * @param channel đường khách vào trang, hoặc nơi khách nhắn tin
+ * @param typed nhân viên nhập, không phải khách tự đặt
  * @param phone đủ số khi đơn chưa xong, sau đó chỉ còn 3 số cuối
  * @param due số còn phải thu theo đơn bán; trống khi chưa làm hoặc đã xong
- * @param courier đơn vị giao hàng ngoài đang mang đơn, thay cho người giao của quán
+ * @param courier đơn vị giao hàng ngoài đang mang đơn, thay cho người giao của cửa hàng
  * @param addressDetail phần khách tự gõ thêm, không ai kiểm
  * @param metres quãng đường đã đo; trống mà cửa hàng tính theo km là chưa đo được
- * @param cooking số phần bếp chưa làm xong
  */
 record WebOrderView(
     UUID id,
+    ShopChannel channel,
+    boolean typed,
     WebOrderState state,
     boolean delivery,
     @Nullable String guestName,
@@ -189,7 +201,6 @@ record WebOrderView(
     long deliveryFee,
     long total,
     @Nullable Long due,
-    @Nullable Long cooking,
     @Nullable Instant dueAt,
     Instant placedAt,
     Instant expiresAt,
@@ -203,13 +214,12 @@ record WebOrderView(
     @Nullable Instant deliveredAt,
     @Nullable Instant endedAt) {
   static WebOrderView of(
-      WebOrder o,
-      Orders.@Nullable Summary account,
-      @Nullable String driverName,
-      @Nullable String courier) {
+      WebOrder o, @Nullable Long due, @Nullable String driverName, @Nullable String courier) {
     var masked = o.phone().startsWith("•") ? o.phone() : PhoneNumber.masked(o.phone());
     return new WebOrderView(
         o.id(),
+        o.channel(),
+        o.createdBy() != null,
         WebOrderState.of(o),
         o.delivery(),
         o.guestName(),
@@ -222,8 +232,7 @@ record WebOrderView(
         WebOrderLine.of(o),
         o.deliveryFee(),
         o.total(),
-        account == null ? null : account.due(),
-        account == null ? null : account.waiting(),
+        due,
         o.dueAt(),
         o.placedAt(),
         o.expiresAt(),

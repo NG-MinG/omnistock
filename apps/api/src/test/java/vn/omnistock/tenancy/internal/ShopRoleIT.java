@@ -43,19 +43,11 @@ class ShopRoleIT extends ShopIT {
   }
 
   @Test
-  void holdingTwoJobsNeverMeansApprovingYourself() throws Exception {
-    var both = holder(role("Phục vụ kiêm bếp", "WAITER,KITCHEN", ""));
-    var lines = twoLines(both);
-    var own = askCancel(both, lines.getFirst());
-    assertThat(refusal(put(decision(own)), both, APPROVE)).isEqualTo("409 OWN_REQUEST");
-    ok(put(decision(own)), member("KITCHEN", shop.store1()), APPROVE);
-
-    var others = askCancel(member("WAITER", shop.store1()), lines.getLast());
-    ok(
-        put(inStore("/order-lines/" + lines.getLast() + "/status")),
-        both,
-        "{\"status\": \"PREPARING\"}");
-    assertThat(refusal(put(decision(others)), both, APPROVE)).isEqualTo("409 NEEDS_MANAGER");
+  void aManagerRoleNeverMeansApprovingYourself() throws Exception {
+    var lead = holder(role("Quản lý ca", "MANAGER", "REPORTS"));
+    var own = askCancel(lead, twoLines(lead).getFirst());
+    assertThat(refusal(put(decision(own)), lead, APPROVE)).isEqualTo("409 OWN_REQUEST");
+    ok(put(decision(own)), member("MANAGER", shop.store1()), APPROVE);
   }
 
   /** Cùng một lời gọi: vai trò còn quyền thì không bị 403, bớt đúng quyền đó thì 403. */
@@ -95,12 +87,13 @@ class ShopRoleIT extends ShopIT {
 
   @Test
   void changingTheRoleChangesEveryHolderAtOnce() throws Exception {
-    var id = role("Linh động", "KITCHEN", "");
+    var id = role("Linh động", "WAREHOUSE", "");
     var person = holder(id);
     assertThat(status(get(inStore("/web-orders/deliverers")), person, null)).isEqualTo(403);
-    var body = json("Linh động", "KITCHEN,CASHIER", "CREDIT,MENU", true, 0);
+    var body = json("Linh động", "WAREHOUSE,CASHIER", "CREDIT,MENU", true, 0);
     var saved = ok(put(path(id)), shop.owner(), body);
-    assertThat(JsonPath.<List<String>>read(saved, "$.roles")).containsExactly("CASHIER", "KITCHEN");
+    assertThat(JsonPath.<List<String>>read(saved, "$.roles"))
+        .containsExactly("CASHIER", "WAREHOUSE");
     assertThat(JsonPath.<List<String>>read(saved, "$.denied"))
         .as("quyền mà việc gốc không có thì bỏ")
         .containsExactly("CREDIT");
@@ -112,16 +105,16 @@ class ShopRoleIT extends ShopIT {
     ok(put(path(id)), shop.owner(), body); // gửi lại
     assertThat(stored("select action from audit_log where action = 'SHOP_ROLE_CHANGED'"))
         .hasSize(1);
-    var stale = json("Tên khác", "KITCHEN", "", true, 0);
+    var stale = json("Tên khác", "WAREHOUSE", "", true, 0);
     assertThat(refusal(put(path(id)), shop.owner(), stale)).isEqualTo("409 EDIT_CONFLICT");
   }
 
   @Test
   void onlyTheOwnerDefinesRolesAndManagersHandOutTheLesserOnes() throws Exception {
-    var staff = role("Phụ quầy", "CASHIER,WAITER", "DISCOUNT");
+    var staff = role("Phụ quầy", "CASHIER,SELLER", "DISCOUNT");
     var lead = role("Quản lý ca", "MANAGER", "REPORTS");
     var manager = member("MANAGER", shop.store1());
-    var target = member("KITCHEN", shop.store1());
+    var target = member("WAREHOUSE", shop.store1());
     assertThat(JsonPath.<List<String>>read(read("/api/v1/shop-roles", manager), "$[*].name"))
         .containsExactly("Phụ quầy", "Quản lý ca");
     var mine = json("Của tôi", "CASHIER", "", true, null);
@@ -166,7 +159,7 @@ class ShopRoleIT extends ShopIT {
     var blank = json("  ", "CASHIER", "", true, null);
     assertThat(status(put(path(UUID.randomUUID())), shop.owner(), blank)).isEqualTo(400);
     role("Phụ quầy", "CASHIER", "");
-    var same = json("PHỤ  QUẦY", "WAITER", "", true, null);
+    var same = json("PHỤ  QUẦY", "SELLER", "", true, null);
     assertThat(refusal(put(path(UUID.randomUUID())), shop.owner(), same))
         .isEqualTo("409 ROLE_NAME_TAKEN");
   }
@@ -185,23 +178,23 @@ class ShopRoleIT extends ShopIT {
 
     var free = role("Bỏ", "CASHIER", "");
     ok(put(path(free)), shop.owner(), json("Bỏ", "CASHIER", "", false, 0));
-    assertThat(give(shop.owner(), member("WAITER", shop.store1()), free)).isEqualTo(404);
-    role("Bỏ", "WAITER", ""); // tên của vai trò đã ngừng dùng lại được
+    assertThat(give(shop.owner(), member("SELLER", shop.store1()), free)).isEqualTo(404);
+    role("Bỏ", "SELLER", ""); // tên của vai trò đã ngừng dùng lại được
   }
 
   @Test
   void anInvitationGivesTheRoleAsItIsWhenAccepted() throws Exception {
-    var id = role("Phụ quầy", "WAITER", "");
+    var id = role("Phụ quầy", "SELLER", "");
     var person = UUID.randomUUID();
     var sent = ok(post("/api/v1/invitations"), shop.owner(), invite(person + "@x.vn", id));
-    ok(put(path(id)), shop.owner(), json("Phụ quầy", "CASHIER,WAITER", "CREDIT", true, 0));
+    ok(put(path(id)), shop.owner(), json("Phụ quầy", "CASHIER,SELLER", "CREDIT", true, 0));
     var code = JsonPath.<String>read(sent, "$.code");
     ok(post("/api/v1/invitations/accept"), person, "{\"code\": \"" + code + "\"}");
 
     var mine = read("/api/v1/me/tenants", person);
     assertThat(JsonPath.<String>read(mine, "$[0].role")).isEqualTo("CASHIER");
     assertThat(JsonPath.<String>read(mine, "$[0].roleName")).isEqualTo("Phụ quầy");
-    assertThat(JsonPath.<List<String>>read(mine, "$[0].roles")).containsOnly("CASHIER", "WAITER");
+    assertThat(JsonPath.<List<String>>read(mine, "$[0].roles")).containsOnly("CASHIER", "SELLER");
     assertThat(JsonPath.<List<String>>read(mine, "$[0].denied")).containsExactly("CREDIT");
     var plain = read("/api/v1/me/tenants", member("CASHIER", shop.store1()));
     assertThat(JsonPath.<Object>read(plain, "$[0].roleName")).isNull();
@@ -210,8 +203,8 @@ class ShopRoleIT extends ShopIT {
 
   @Test
   void editingARoleWhileItIsBeingGivenLeavesNobodyBehind() throws Exception {
-    var id = role("Đổi việc", "KITCHEN", "");
-    var person = member("WAITER", shop.store1());
+    var id = role("Đổi việc", "WAREHOUSE", "");
+    var person = member("SELLER", shop.store1());
     var edited = json("Đổi việc", "CASHIER", "", true, 0);
     assertThat(
             overlap(
@@ -225,8 +218,8 @@ class ShopRoleIT extends ShopIT {
   }
 
   @Test
-  void aCookWhoAlsoDeliversIsListedAsADeliverer() throws Exception {
-    var person = holder(role("Bếp kiêm giao", "KITCHEN,DRIVER", ""));
+  void aKeeperWhoAlsoDeliversIsListedAsADeliverer() throws Exception {
+    var person = holder(role("Kho kiêm giao", "WAREHOUSE,DRIVER", ""));
     var cashier = member("CASHIER", shop.store1());
     var listed = read(inStore("/web-orders/deliverers"), cashier);
     assertThat(JsonPath.<List<String>>read(listed, "$[*].userId")).contains(person.toString());
@@ -239,7 +232,7 @@ class ShopRoleIT extends ShopIT {
     holder(role("Một", "CASHIER", ""));
     long one = statementsFor(() -> read("/api/v1/shop-roles", shop.owner()));
     for (int i = 0; i < 4; i++) {
-      holder(role("Vai " + i, "WAITER", ""));
+      holder(role("Vai " + i, "SELLER", ""));
     }
     assertThat(statementsFor(() -> read("/api/v1/shop-roles", shop.owner()))).isEqualTo(one);
   }
@@ -252,19 +245,19 @@ class ShopRoleIT extends ShopIT {
     assertThat(JsonPath.<List<String>>read(saved, "$.denied"))
         .containsExactlyInAnyOrder(
             "SHIFT", "COUNTER", "RETURN", "CASH_MOVE", "CREDIT", "DEBT", "DEPOSIT");
-    var orders = json("Không gọi món", "WAITER", "ORDER", true, null);
+    var orders = json("Không lên đơn", "SELLER", "ORDER", true, null);
     assertThat(
             JsonPath.<List<String>>read(
                 ok(put(path(UUID.randomUUID())), shop.owner(), orders), "$.denied"))
-        .as("phục vụ vốn không bán tại quầy nên không ghi thêm")
+        .as("người bán vốn không cầm quầy nên không ghi thêm")
         .containsExactly("ORDER");
   }
 
   @Test
   void aManagerWithoutApprovalsLeavesThemToTheOwner() throws Exception {
     var manager = holder(role("Quản lý sàn", "MANAGER", "CANCEL_DECIDE"));
-    var waiter = member("WAITER", shop.store1());
-    var request = askCancel(waiter, twoLines(waiter).getFirst());
+    var seller = member("SELLER", shop.store1());
+    var request = askCancel(seller, twoLines(seller).getFirst());
     assertThat(status(get(inStore("/cancel-requests")), manager, null)).isEqualTo(403);
     assertThat(status(put(decision(request)), manager, APPROVE)).isEqualTo(403);
     ok(put(decision(request)), shop.owner(), APPROVE);
@@ -300,7 +293,7 @@ class ShopRoleIT extends ShopIT {
     openShift(cashier);
     var shift = JsonPath.<String>read(read(inStore("/shifts/mine"), cashier), "$.shift.id");
     var count = "{\"countedCash\": 0}";
-    var less = holder(role("Quản lý bếp", "MANAGER", "DAY"));
+    var less = holder(role("Quản lý kho", "MANAGER", "DAY"));
     assertThat(status(put(inStore("/shifts/" + shift + "/count")), less, count)).isEqualTo(403);
     ok(put(inStore("/shifts/" + shift + "/count")), member("MANAGER", shop.store1()), count);
   }
@@ -308,10 +301,10 @@ class ShopRoleIT extends ShopIT {
   @Test
   void theAuditLogKeepsWhatWasOffBeforeAndAfter() throws Exception {
     var id = role("Phụ quầy", "CASHIER", "QUOTE");
-    ok(put(path(id)), shop.owner(), json("Phụ quầy", "CASHIER", "BOOKING", true, 0));
+    ok(put(path(id)), shop.owner(), json("Phụ quầy", "CASHIER", "CREDIT", true, 0));
     var entries = stored("select payload::text from audit_log where action = 'SHOP_ROLE_CHANGED'");
     assertThat(entries).hasSize(1);
-    assertThat(entries.getFirst()).contains("QUOTE", "BOOKING");
+    assertThat(entries.getFirst()).contains("QUOTE", "CREDIT");
   }
 
   // ---
@@ -407,7 +400,7 @@ class ShopRoleIT extends ShopIT {
   }
 
   private UUID holder(UUID role, UUID... stores) throws Exception {
-    var person = member("WAITER", stores);
+    var person = member("SELLER", stores);
     assertThat(give(shop.owner(), person, role, stores)).isEqualTo(204);
     return person;
   }
@@ -420,14 +413,14 @@ class ShopRoleIT extends ShopIT {
     return status(
         put("/api/v1/members/" + person + "/access"),
         by,
-        "{\"role\": \"WAITER\", \"shopRoleId\": \"%s\", \"storeIds\": %s}"
+        "{\"role\": \"SELLER\", \"shopRoleId\": \"%s\", \"storeIds\": %s}"
             .formatted(
                 role,
                 list(Arrays.stream(stores).map(UUID::toString).collect(Collectors.joining(",")))));
   }
 
   private String invite(String email, UUID role) {
-    return "{\"email\": \"%s\", \"role\": \"WAITER\", \"shopRoleId\": \"%s\", \"storeIds\": [\"%s\"]}"
+    return "{\"email\": \"%s\", \"role\": \"SELLER\", \"shopRoleId\": \"%s\", \"storeIds\": [\"%s\"]}"
         .formatted(email, role, shop.store1());
   }
 
@@ -440,25 +433,15 @@ class ShopRoleIT extends ShopIT {
         "{\"drawerId\": \"%s\", \"openingCash\": 0}".formatted(drawer));
   }
 
-  private List<UUID> twoLines(UUID waiter) throws Exception {
+  private List<UUID> twoLines(UUID seller) throws Exception {
     var pho = addItem("Phở", 50_000);
-    var table = UUID.randomUUID();
-    ok(
-        put(inStore("/tables/" + table)),
-        shop.owner(),
-        "{\"area\": \"A\", \"name\": \"Bàn 1\", \"position\": 0, \"active\": true}");
-    var opened =
-        ok(
-            put(inStore("/sessions/" + UUID.randomUUID())),
-            waiter,
-            "{\"tableId\": \"%s\"}".formatted(table));
-    var order = inStore("/orders/" + JsonPath.read(opened, "$.orderId"));
+    var order = inStore("/orders/" + openOrder(seller));
     ok(
         put(order + "/rounds/" + UUID.randomUUID()),
-        waiter,
+        seller,
         "{\"lines\": [%1$s, %1$s]}"
             .formatted("{\"itemId\": \"%s\", \"quantity\": 1, \"optionIds\": []}".formatted(pho)));
-    return JsonPath.<List<String>>read(read(order, waiter), "$.lines[*].id").stream()
+    return JsonPath.<List<String>>read(read(order, seller), "$.lines[*].id").stream()
         .map(UUID::fromString)
         .toList();
   }

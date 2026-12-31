@@ -39,8 +39,8 @@ test('nhận cọc, trừ vào bill, trả phần dư, đếm khớp', async ({ 
   await expectAccessible(page)
   await expectNoSidewaysScroll(page)
 
-  const { session } = await shop.seat(4)
-  await page.goto(`/shops/${shop.id}/tables/${session}`)
+  const { orderId } = await shop.order(4)
+  await page.goto(`/shops/${shop.id}/orders/${orderId}`)
   await page.getByRole('button', { name: /^Thu 200\.000/ }).click()
   await page.getByRole('radio', { name: 'Trừ cọc' }).check()
   await choose(dialog.getByLabel(/^Cọc của/), /^Chị Lan/)
@@ -73,37 +73,27 @@ test('nhận cọc, trừ vào bill, trả phần dư, đếm khớp', async ({ 
   await expect(page.getByText('Trừ cọc, đã vào két từ trước')).toBeVisible()
 })
 
-test('khách đặt bàn đã cọc, không tới, quản lý giữ cọc', async ({ page }) => {
-  const shop = await openForSale('Quán Tiệc Tuấn')
+test('khách bỏ hẹn, quản lý giữ cọc', async ({ page }) => {
+  const shop = await openForSale('Tiệm Giữ Cọc')
   await shop.api('PUT', `${shop.at}/shifts/${randomUUID()}`, {
     drawerId: shop.drawer,
     openingCash: 0,
   })
-  await shop.api('PUT', `${shop.at}/bookings/${randomUUID()}`, {
-    guestName: 'Anh Tuấn',
-    phone: '0901234567',
-    guests: 10,
-    startsAt: new Date(Date.now() + 60 * 60_000).toISOString(),
-    minutes: 120,
-    tableId: null,
-    note: null,
-  })
-  await signIn(page, 'chu.quan', `/shops/${shop.id}/bookings`)
-  await page.getByRole('button', { name: 'Việc khác của Anh Tuấn' }).click()
-  await page.getByRole('menuitem', { name: 'Nhận cọc' }).click()
+  await signIn(page, 'chu.quan', `/shops/${shop.id}/shifts?view=deposits`)
+  await page.getByRole('button', { name: 'Nhận cọc' }).click()
   const dialog = page.getByRole('dialog')
+  await dialog.getByLabel(/^Tên khách/).fill('Anh Tuấn')
+  await dialog.getByLabel('Số điện thoại').fill('0901234567')
   await dialog.getByLabel(/^Tiền cọc/).fill('500000')
   await dialog.getByRole('button', { name: /^Đã nhận 500\.000/ }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(rowOf(page, 'Anh Tuấn')).toContainText('Đã cọc')
 
-  await page.goto(`/shops/${shop.id}/shifts?view=deposits`)
   await page.getByRole('button', { name: 'Việc khác của Anh Tuấn' }).click()
   await page.getByRole('menuitem', { name: 'Giữ cọc' }).click()
   await dialog.getByRole('button', { name: /^Giữ 500\.000/ }).click()
   await expect(dialog.getByText('Nhập lý do')).toBeVisible()
-  await dialog.getByLabel(/^Lý do/).fill('Khách không tới')
+  await dialog.getByLabel(/^Lý do/).fill('Khách không lấy hàng')
   await dialog.getByRole('button', { name: /^Giữ 500\.000/ }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(rowOf(page, 'Anh Tuấn')).toContainText('Quán giữ')
+  await expect(rowOf(page, 'Anh Tuấn')).toContainText('Cửa hàng giữ')
 })

@@ -19,8 +19,8 @@ import vn.omnistock.ShopIT;
 import vn.omnistock.ordering.BusinessDay;
 
 /**
- * docs/specs/CHN-7. Áo mã vạch AO-1, tại quán 200.000, trên Shopee 250.000; trong kho theo dõi từng
- * cái.
+ * docs/specs/CHN-7. Áo mã vạch AO-1, tại cửa hàng 200.000, trên Shopee 250.000; trong kho theo dõi
+ * từng cái.
  */
 class ChannelImportIT extends ShopIT {
   private static final Duration DAY = Duration.ofDays(1);
@@ -363,7 +363,7 @@ class ChannelImportIT extends ShopIT {
   /** AC15. */
   @Test
   void onlyManagersWithAnOpenShiftMayImport() throws Exception {
-    for (var role : List.of("CASHIER", "WAITER", "KITCHEN", "WAREHOUSE")) {
+    for (var role : List.of("CASHIER", "SELLER", "WAREHOUSE")) {
       var person = member(role, shop.store1());
       assertThat(status(put(path(UUID.randomUUID())), person, body(0, one("AAA1"))))
           .as(role)
@@ -422,7 +422,7 @@ class ChannelImportIT extends ShopIT {
             refusal(
                 put(path(UUID.randomUUID())),
                 manager,
-                body(0, one("A12")).replace("SHOPEE", "GRABFOOD")))
+                body(0, one("A12")).replace("SHOPEE", "LAZADA")))
         .isEqualTo("400 NOT_IMPORTABLE");
   }
 

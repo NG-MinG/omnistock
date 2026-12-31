@@ -22,7 +22,7 @@ record GuestInvoice(
     READY,
     /** Chính điện thoại này đã gửi, còn sửa được. */
     SENT,
-    /** Người khác đã gửi, hoặc quán đã ghi số hóa đơn. */
+    /** Người khác đã gửi, hoặc cửa hàng đã ghi số hóa đơn. */
     TAKEN,
     EXPIRED,
     /** Đơn đã hủy hoặc đã dồn sang bill khác. */

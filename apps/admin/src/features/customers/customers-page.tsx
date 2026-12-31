@@ -28,7 +28,7 @@ type Show = 'ALL' | 'OWING' | 'OVERDUE'
 
 const sum = (customers: CustomerView[]) => customers.reduce((total, c) => total + c.debt, 0)
 
-/** Khách của cả quán: ai còn nợ, nợ từ bao giờ, còn được nợ bao nhiêu. */
+/** Khách của cả cửa hàng: ai còn nợ, nợ từ bao giờ, còn được nợ bao nhiêu. */
 export function CustomersPage({ store }: { store: StoreView }) {
   const [find, setFind] = useState('')
   const [show, setShow] = useState<Show>('ALL')

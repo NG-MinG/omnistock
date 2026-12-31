@@ -8,37 +8,19 @@ import type {
   OrderView,
   PaymentView,
 } from '@/api/generated/api'
-import { formatVnd } from '@/lib/format'
-import { say, sayFor } from '@/lib/wording'
 
 export const LINE_STATUS: Record<OrderLineViewStatus, string> = {
-  get SENT() {
-    return sayFor('Đã gửi bếp', 'Chờ soạn')
-  },
-  get PREPARING() {
-    return sayFor('Đang nấu', 'Đang soạn')
-  },
-  get READY() {
-    return sayFor('Chờ mang ra', 'Chờ giao')
-  },
-  get SERVED() {
-    return sayFor('Đã phục vụ', 'Đã giao')
-  },
+  READY: 'Chờ giao',
+  SERVED: 'Đã giao',
   VOIDED: 'Đã hủy',
 }
 
 export const CANCEL_REASONS: Record<CancelItemRequestReason, string> = {
   CUSTOMER_CHANGED: 'Khách đổi ý',
-  get WRONG_ORDER() {
-    return say('Ghi nhầm món')
-  },
-  get OUT_OF_STOCK() {
-    return say('Hết nguyên liệu')
-  },
+  WRONG_ORDER: 'Ghi nhầm hàng',
+  OUT_OF_STOCK: 'Hết hàng',
   TOO_SLOW: 'Khách chờ quá lâu',
-  get QUALITY() {
-    return say('Món không đạt')
-  },
+  QUALITY: 'Hàng không đạt',
   OTHER: 'Lý do khác',
 }
 
@@ -58,34 +40,14 @@ export const hasWholeDiscount = (order: OrderView) =>
 export const benefitName = (d: { kind: DiscountViewKind; note?: string | null }) =>
   d.kind === 'VOUCHER' ? `Voucher ${d.note ?? ''}` : d.kind === 'POINTS' ? 'Dùng điểm' : null
 
-/** Màn hình đang mở tự hỏi lại máy chủ, vì nhiều người cùng làm một bàn. */
+/** Màn hình đang mở tự hỏi lại máy chủ, vì nhiều người cùng làm một đơn. */
 export const LIVE = { refetchInterval: 5_000 }
-/** Món phải tới bếp trong 2 giây (docs/01, mục phi chức năng). */
-export const LIVE_KITCHEN = { refetchInterval: 1_500 }
 
 export const handlesCash = (role: MyTenantRole) =>
   role === 'OWNER' || role === 'MANAGER' || role === 'CASHIER'
-/** Người chuyển, gộp bàn phải thấy khoản khách sẽ trả thêm. */
-export const withSurcharge = (t: { name: string; surcharge: number; hourlyRate: number }) =>
-  [
-    t.name,
-    t.surcharge > 0 && `phụ thu ${formatVnd(t.surcharge)}`,
-    t.hourlyRate > 0 && `${formatVnd(t.hourlyRate)}/giờ`,
-  ]
-    .filter(Boolean)
-    .join(', ')
-
-/** Đơn giao thì khoản cộng thêm là phí giao, không phải phụ thu của bàn. */
-export const surchargeName = (order: Pick<OrderView, 'kind'>) =>
-  order.kind === 'DELIVERY' ? 'Phí giao' : 'Phụ thu bàn'
+export const SURCHARGE = 'Phí giao'
 
 export const isManager = (role: MyTenantRole) => role === 'OWNER' || role === 'MANAGER'
-
-export function byArea<T extends { area: string }>(tables: T[]): [string, T[]][] {
-  const areas = new Map<string, T[]>()
-  for (const t of tables) areas.set(t.area, [...(areas.get(t.area) ?? []), t])
-  return [...areas]
-}
 
 /** Sàn hoặc đơn vị giao hàng đang giữ tiền: hoàn thì trừ vào sổ của họ, không đụng két. */
 export const heldByOthers = (method: PaymentView['method']) =>
@@ -102,5 +64,5 @@ export function discountName(order: OrderView, d: DiscountView): string {
   if (benefit) return benefit
   if (!d.lineId) return d.percent ? `Giảm ${d.percent}%` : 'Giảm giá'
   const line = order.lines.find((l) => l.id === d.lineId)
-  return `Tặng ${line ? `${line.quantity}× ${line.name}` : say('món')}`
+  return `Tặng ${line ? `${line.quantity}× ${line.name}` : 'hàng'}`
 }

@@ -47,26 +47,19 @@ final class PlanLock {
           "shifts/**",
           "channel-payouts/**",
           "suppliers/*/payments/*",
-          // Làm xong thứ đã gọi, giao thứ đã bán.
+          // Hủy mặt hàng, giao thứ đã bán.
           "order-lines/**",
-          "sessions/*/closed",
-          "sessions/*/bills/*/closed",
-          "sessions/*/separated",
-          "sessions/*/clocks/**",
           "counter-sales/*/handed-over",
           "takeaways/*/handed-over",
           "deliveries/*/handed-over",
           "web-orders/**",
-          "bookings/*/ended",
-          "table-calls/*/done",
           "stock-transfers/*/receipt",
           "stock-transfers/*/cancellation",
           "purchase-orders/*/cancellation",
           // Duyệt, cảnh báo, báo tin.
           "*/*/decision",
           "cancel-requests/*/applied",
-          "risk-alerts/*/conclusion",
-          "tips/*");
+          "risk-alerts/*/conclusion");
 
   private static final RequestMatcher STILL_ALLOWED = anyOf(allowedPaths().stream());
 

@@ -29,7 +29,7 @@ class StockPhotoIT extends ShopIT {
 
   @BeforeEach
   void beefInTheKitchen() throws Exception {
-    kitchen = member("KITCHEN", shop.store1());
+    kitchen = member("WAREHOUSE", shop.store1());
     manager = member("MANAGER", shop.store1());
     beef = addBeef();
   }
@@ -53,9 +53,9 @@ class StockPhotoIT extends ShopIT {
     assertThat(ImageIO.read(new ByteArrayInputStream(small)).getWidth()).isEqualTo(320);
     assertThat(photo(manager, document, "original").getStatus()).isEqualTo(404);
 
-    assertThat(photo(member("WAITER", shop.store1()), document, "large").getStatus())
+    assertThat(photo(member("SELLER", shop.store1()), document, "large").getStatus())
         .isEqualTo(403);
-    assertThat(photo(member("KITCHEN", shop.store1()), document, "large").getStatus())
+    assertThat(photo(member("WAREHOUSE", shop.store1()), document, "large").getStatus())
         .isEqualTo(404);
     assertThat(photo(member("MANAGER", shop.store2()), document, "large").getStatus())
         .isEqualTo(404);
@@ -132,10 +132,10 @@ class StockPhotoIT extends ShopIT {
   @Test
   void onlyThoseWhoWriteOffStockCanUpload() throws Exception {
     var file = jpeg(50, 50, 0x999999);
-    for (var role : List.of("CASHIER", "WAITER")) {
+    for (var role : List.of("CASHIER", "SELLER")) {
       assertThat(upload(member(role, shop.store1()), file).getStatus()).as(role).isEqualTo(403);
     }
-    assertThat(upload(member("KITCHEN", shop.store2()), file).getStatus()).isEqualTo(404);
+    assertThat(upload(member("WAREHOUSE", shop.store2()), file).getStatus()).isEqualTo(404);
     assertThat(upload(kitchen, "<html>".getBytes()).getStatus()).isEqualTo(400);
     assertThat(inTenant(shop.id(), () -> count("photo"))).isZero();
     assertThat(upload(member("WAREHOUSE", shop.store1()), file).getStatus()).isEqualTo(200);

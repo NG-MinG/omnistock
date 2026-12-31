@@ -29,7 +29,7 @@ import vn.omnistock.tenancy.Guest;
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(LimitProperties.class)
 class SecurityConfig implements WebMvcConfigurer {
-  /** Vai trò duy nhất lấy từ token: người vận hành Omnistock, không thuộc quán nào. */
+  /** Vai trò duy nhất lấy từ token: người vận hành Omnistock, không thuộc cửa hàng nào. */
   static final String PLATFORM_OPERATOR = "PLATFORM_OPERATOR";
 
   @Bean
@@ -56,7 +56,8 @@ class SecurityConfig implements WebMvcConfigurer {
         .oauth2ResourceServer(
             server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        // Chỉ nhận Bearer token và mã bàn trong header, không dùng cookie nên không có rủi ro CSRF.
+        // Chỉ nhận Bearer token và mã công khai trong header, không dùng cookie nên không có rủi ro
+        // CSRF.
         .csrf(AbstractHttpConfigurer::disable)
         .addFilterAfter(requestLimits, AuthorizationFilter.class)
         .addFilterAfter(

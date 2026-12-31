@@ -18,20 +18,17 @@ class TradeService {
   private final AuditLog audit;
 
   @Transactional
-  public void change(CurrentUser user, Tenant.Trade trade, @Nullable BusinessLine line) {
+  public void change(CurrentUser user, @Nullable BusinessLine line) {
     user.require(Role.OWNER);
     var tenant = tenants.findAndLockById(user.tenantId()).orElseThrow(BusinessException::notFound);
-    var before = tenant.trade();
     var lineBefore = tenant.line();
-    if (before == trade && lineBefore == line) {
+    if (lineBefore == line) {
       return;
     }
-    tenant.changeTrade(trade, line);
+    tenant.changeLine(line);
     var detail = new HashMap<String, Object>(); // Map.of không nhận null
-    detail.put("from", before);
-    detail.put("to", trade);
-    detail.put("lineFrom", lineBefore);
-    detail.put("lineTo", line);
+    detail.put("from", lineBefore);
+    detail.put("to", line);
     audit.record(user.userId(), "TRADE_CHANGED", detail);
   }
 }

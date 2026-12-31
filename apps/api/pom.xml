@@ -15,8 +15,8 @@
   <properties>
     <java.version>25</java.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
-    <aws-sdk.version>2.61.6</aws-sdk.version>
-    <springdoc.version>3.3.0</springdoc.version>
+    <aws-sdk.version>2.61.8</aws-sdk.version>
+    <springdoc.version>3.3.1</springdoc.version>
     <error-prone.version>2.54.0</error-prone.version>
     <nullaway.version>0.14.4</nullaway.version>
   </properties>

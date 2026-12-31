@@ -168,6 +168,16 @@ class ChannelItemService implements MarketItems {
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
+  public List<Mapped> mappings(SalesChannel channel) {
+    requireReadable(channel);
+    return views(matches.findAllByIdChannel(channel)).stream()
+        .map(v ->
+            new Mapped(v.code(), v.label(), v.itemId(), v.quantity(), v.itemName(), v.itemActive()))
+        .toList();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
   public Map<UUID, Offer> offers(UUID storeId, SalesChannel channel, Set<UUID> itemIds) {
     if (itemIds.isEmpty()) {
       return Map.of();

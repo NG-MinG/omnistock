@@ -75,6 +75,12 @@ interface SalesOrderRepository extends JpaRepository<SalesOrder, UUID> {
       """)
   List<SalesOrder> findWithCodes(SalesChannel channel, Collection<String> codes);
 
+  @Query(
+      "select o from SalesOrder o where o.storeId = :storeId and o.channel = "
+          + "vn.omnistock.catalog.SalesChannel.TIKTOK_SHOP and o.status <> CANCELLED "
+          + "and o.channelOrderedAt is not null and o.channelHandedOver = false")
+  List<SalesOrder> findTikTokHandover(UUID storeId);
+
   /** Cấp số tiếp theo. Dòng đếm bị khóa tới hết transaction, nên số liên tục và không trùng. */
   @Query(
       nativeQuery = true,

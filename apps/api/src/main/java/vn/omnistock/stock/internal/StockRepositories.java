@@ -16,6 +16,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.tenancy.ApprovalStatus;
 
 interface StockItemRepository extends JpaRepository<StockItem, UUID> {
@@ -63,6 +64,30 @@ interface StockHoldRepository extends JpaRepository<StockHold, UUID> {
 
   List<StockHold> findAllByOrderId(UUID orderId);
 
+  List<StockHold> findAllByStoreIdAndOrderIdAndChannelIsNotNull(UUID storeId, UUID orderId);
+
+  boolean existsByStoreIdAndOrderIdAndChannelIsNotNull(UUID storeId, UUID orderId);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query(
+      "select h from StockHold h where h.storeId = :storeId and h.channel = :channel "
+          + "and h.targetItemId in :itemIds and h.until > :now order by h.targetItemId, h.id")
+  List<StockHold> lockChannelHolds(
+      UUID storeId, SalesChannel channel, Collection<UUID> itemIds, Instant now);
+
+  @Query(
+      "select h from StockHold h where h.storeId = :storeId and h.until > :now "
+          + "and h.channel is not null order by h.orderId, h.targetItemId, h.id")
+  List<StockHold> activeChannelHolds(UUID storeId, Instant now);
+
+  @Query(
+      "select new vn.omnistock.stock.internal.StockHoldRepository$Held(h.stockItemId, sum(h.quantity)) "
+          + "from StockHold h where h.storeId = :storeId and h.stockItemId in :stockItemIds "
+          + "and h.until > :now and (h.channel is null or h.channel <> :channel) "
+          + "group by h.stockItemId")
+  List<Held> heldExceptChannel(
+      UUID storeId, Collection<UUID> stockItemIds, Instant now, SalesChannel channel);
+
   @Query(
       """
       select new vn.omnistock.stock.internal.StockHoldRepository$Held(
@@ -73,6 +98,9 @@ interface StockHoldRepository extends JpaRepository<StockHold, UUID> {
       """)
   List<Held> held(UUID storeId, Collection<UUID> stockItemIds, Instant now);
 }
+
+interface ChannelStockBufferRepository
+    extends JpaRepository<ChannelStockBuffer, ChannelStockBuffer.Key> {}
 
 interface StockLevelRepository extends JpaRepository<StockLevel, StockLevel.Key> {
   interface Balance {

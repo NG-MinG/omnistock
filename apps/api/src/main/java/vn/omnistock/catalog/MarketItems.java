@@ -22,6 +22,9 @@ public interface MarketItems {
   record Match(
       String code, String label, @Nullable UUID itemId, int pieces, @Nullable Integer version) {}
 
+  record Mapped(
+      String code, String label, UUID itemId, int pieces, String itemName, boolean active) {}
+
   /**
    * Đúng một trong {@code quote}, {@code problem} có giá trị. {@code quote} theo giá kênh lúc này.
    */
@@ -29,6 +32,9 @@ public interface MarketItems {
 
   /** Theo mã đã ghép, rồi tới mã vạch trùng đúng mã của sàn. Không đoán theo tên. */
   Map<Listing, Match> match(SalesChannel channel, Collection<Listing> listings);
+
+  /** Ghép SKU sàn đang lưu của tenant; nơi gọi tự kiểm quyền theo cửa hàng. */
+  List<Mapped> mappings(SalesChannel channel);
 
   /**
    * Hàng đã bán trên sàn rồi nên không xét hết hàng, thiếu tồn; chỉ xét ngừng bán, tắt ở kênh và

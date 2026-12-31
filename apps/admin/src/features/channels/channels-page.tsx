@@ -9,12 +9,14 @@ import { PeriodPicker } from '@/features/reports/period-picker'
 import { can, type Right } from '@/session/rights'
 import { useTenant } from '@/session/tenant'
 import { ChannelGoods } from './channel-goods'
+import { ChannelHandovers } from './channel-handovers'
+import { ChannelStock } from './channel-stock'
 import { Couriers } from './couriers'
 import { ImportSheet } from './import-sheet'
 import { Owed } from './owed'
 import { Payouts } from './payouts'
 
-export const CHANNEL_VIEWS = ['owed', 'payouts', 'couriers', 'prices'] as const
+export const CHANNEL_VIEWS = ['owed', 'payouts', 'couriers', 'prices', 'handover', 'stock'] as const
 export type ChannelView = (typeof CHANNEL_VIEWS)[number]
 
 type Props = {
@@ -30,6 +32,8 @@ const TABS: { key: ChannelView; label: string; needs: Right[] }[] = [
   { key: 'prices', label: 'Hàng bán', needs: ['MENU', 'STORE_PRICE'] },
   { key: 'payouts', label: 'Đã đối soát', needs: ['PAYOUT'] },
   { key: 'couriers', label: 'Đơn vị giao', needs: ['WEB_SHOP'] },
+  { key: 'handover', label: 'Bàn giao TikTok', needs: ['CHANNEL_IMPORT'] },
+  { key: 'stock', label: 'Tồn theo kênh', needs: ['CHANNEL_IMPORT'] },
 ]
 
 /** Sàn, đơn vị giao hàng thu tiền khách rồi trả sau: ai còn nợ, đã trả, đã giữ lại bao nhiêu. */
@@ -76,6 +80,8 @@ export function ChannelsPage({ store, view: asked, period, onView, onPeriod }: P
       {view === 'payouts' && <Payouts store={store} period={period} />}
       {view === 'couriers' && <Couriers store={store} adding={adding} onAdding={setAdding} />}
       {view === 'prices' && <ChannelGoods store={store} />}
+      {view === 'handover' && <ChannelHandovers store={store} />}
+      {view === 'stock' && <ChannelStock store={store} />}
       {importing && <ImportSheet store={store} onClose={() => setImporting(false)} />}
     </>
   )

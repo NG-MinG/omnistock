@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.ordering.Period;
 import vn.omnistock.stock.internal.LossViews.StockLossReport;
 import vn.omnistock.stock.internal.StockViews.StockBarcode;
@@ -54,6 +55,64 @@ class StockController {
   private final StockService stock;
   private final StockDocumentService documents;
   private final LossService losses;
+  private final ChannelStockService channelStock;
+
+  record ChannelStockBufferRequest(
+      @NotNull @Min(0) @Max(999) Integer quantity, @Nullable Integer version) {}
+
+  record ChannelReservationLineRequest(
+      @NotNull UUID itemId, @NotNull @Min(1) @Max(MAX_QUANTITY) Integer quantity) {}
+
+  record ChannelReservationRequest(
+      @NotNull java.time.Instant until,
+      @NotEmpty @Size(max = 500) List<@NotNull @Valid ChannelReservationLineRequest> lines) {
+    @AssertTrue(message = "mỗi mặt hàng chỉ được giữ một lần")
+    boolean isEachItemOnce() {
+      return lines == null || distinct(lines.stream().map(l -> l == null ? null : l.itemId()));
+    }
+  }
+
+  @GetMapping("/stores/{storeId}/channel-stock/{channel}")
+  ChannelStockService.Snapshot channelStock(
+      CurrentUser user, @PathVariable UUID storeId, @PathVariable SalesChannel channel) {
+    return channelStock.read(user, storeId, channel);
+  }
+
+  @PutMapping("/stores/{storeId}/channel-stock/{channel}/buffer")
+  ChannelStockService.Snapshot putChannelStockBuffer(
+      CurrentUser user,
+      @PathVariable UUID storeId,
+      @PathVariable SalesChannel channel,
+      @Valid @RequestBody ChannelStockBufferRequest body) {
+    return channelStock.buffer(user, storeId, channel, body.quantity(), body.version());
+  }
+
+  @PutMapping("/stores/{storeId}/channel-stock/{channel}/reservations/{id}")
+  ChannelStockService.Snapshot putChannelReservation(
+      CurrentUser user,
+      @PathVariable UUID storeId,
+      @PathVariable SalesChannel channel,
+      @PathVariable UUID id,
+      @Valid @RequestBody ChannelReservationRequest body) {
+    return channelStock.reserve(
+        user,
+        storeId,
+        channel,
+        id,
+        body.until(),
+        body.lines().stream()
+            .map(l -> new ChannelStockService.ReservationLine(l.itemId(), l.quantity()))
+            .toList());
+  }
+
+  @PutMapping("/stores/{storeId}/channel-stock/{channel}/reservations/{id}/close")
+  ChannelStockService.Snapshot closeChannelReservation(
+      CurrentUser user,
+      @PathVariable UUID storeId,
+      @PathVariable SalesChannel channel,
+      @PathVariable UUID id) {
+    return channelStock.release(user, storeId, channel, id);
+  }
 
   record StockItemRequest(
       @NotBlank @Size(max = 200) String name,

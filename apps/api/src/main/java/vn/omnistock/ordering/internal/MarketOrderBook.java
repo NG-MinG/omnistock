@@ -1,5 +1,6 @@
 package vn.omnistock.ordering.internal;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.omnistock.catalog.SalesChannel;
 import vn.omnistock.ordering.ItemsSold;
 import vn.omnistock.ordering.MarketOrders;
+import vn.omnistock.ordering.MarketplaceItemsSold;
 import vn.omnistock.ordering.internal.OrderDiscount.Terms;
 import vn.omnistock.ordering.internal.OrderDiscount.Why;
 import vn.omnistock.ordering.internal.OrderEvent.Kind;
@@ -45,7 +47,7 @@ class MarketOrderBook implements MarketOrders {
             OrderKind.COUNTER,
             new Source(sale.channel(), sale.code()),
             null);
-    order.importedBy(sale.importId(), sale.orderedAt());
+    order.importedBy(sale.importId(), sale.orderedAt(), sale.handedOver());
     // Bảng dòng mặt hàng có khóa ngoại tới lượt gọi nên lượt phải xuống database trước.
     rounds.saveAndFlush(
         new OrderRound(sale.id(), sale.id(), Sha256.hex(sale.lines().toString()), user.userId()));
@@ -64,6 +66,13 @@ class MarketOrderBook implements MarketOrders {
     events.save(new OrderEvent(Kind.ROUND_SENT, user.userId(), order.id(), null, null, sale.id()));
     publisher.publishEvent(
         new ItemsSold(sale.storeId(), sale.id(), user.userId(), portions(sale.lines())));
+    publisher.publishEvent(
+        new MarketplaceItemsSold(
+            sale.storeId(),
+            sale.channel(),
+            sale.lines().stream()
+                .map(l -> new MarketplaceItemsSold.Line(l.quote().itemId(), l.quantity()))
+                .toList()));
     return order.label();
   }
 
@@ -113,5 +122,37 @@ class MarketOrderBook implements MarketOrders {
                             o.storeId(),
                             o.label(),
                             o.paid() > 0 && o.refunded() >= o.paid())));
+  }
+
+  @Override
+  public void handover(SalesChannel channel, String code) {
+    orders.findWithCode(channel, code).ifPresent(SalesOrder::markChannelHandedOver);
+  }
+
+  @Override
+  public void handover(UUID storeId, UUID orderId) {
+    var order =
+        orders
+            .findByIdAndStoreId(orderId, storeId)
+            .orElseThrow(vn.omnistock.error.BusinessException::notFound);
+    if (order.channel() != SalesChannel.TIKTOK_SHOP || order.channelOrderedAt() == null) {
+      throw vn.omnistock.error.BusinessException.notFound();
+    }
+    order.markChannelHandedOver();
+  }
+
+  @Override
+  public List<Handover> handovers(UUID storeId, Instant now) {
+    return orders.findTikTokHandover(storeId).stream()
+        .map(o ->
+            new Handover(
+                o.id(),
+                o.label(),
+                Objects.requireNonNull(o.channelCode()),
+                Objects.requireNonNull(o.channelOrderedAt()),
+                HandoverDeadline.of(Objects.requireNonNull(o.channelOrderedAt())),
+                HandoverDeadline.of(Objects.requireNonNull(o.channelOrderedAt())).isBefore(now)))
+        .sorted(java.util.Comparator.comparing(Handover::dueAt))
+        .toList();
   }
 }

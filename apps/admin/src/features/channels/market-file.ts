@@ -20,6 +20,8 @@ export type FileOrder = {
   state: State
   /** Trạng thái đúng như trong file. */
   status: string
+  /** Sàn đã chuyển đơn sang trạng thái đang vận chuyển hoặc đã giao. */
+  handedOver?: boolean
   orderedAt: string | undefined
   voucher: number
   lines: FileLine[]
@@ -275,6 +277,7 @@ export function ordersOf(table: Table, picks: Picks): MarketFile | string {
           ? (states[0] as State)
           : 'UNKNOWN',
       status: texts.join(', '),
+      handedOver: texts.length > 0 && texts.every(isHandedOver),
       orderedAt,
       voucher: typeof voucher === 'number' ? voucher : 0,
       lines,
@@ -292,6 +295,26 @@ export function ordersOf(table: Table, picks: Picks): MarketFile | string {
       .filter(([f]) => !placesOf(table, {}).has(f))
       .map(([, at]) => table.headers[at] ?? ''),
   }
+}
+
+function isHandedOver(status: string): boolean {
+  const value = plain(status)
+  return [
+    'dang giao',
+    'dang giao hang',
+    'dang van chuyen',
+    'da van chuyen',
+    'da giao',
+    'da giao hang',
+    'hoan thanh',
+    'da hoan thanh',
+    'hoan tat',
+    'da hoan tat',
+    'shipped',
+    'in transit',
+    'delivered',
+    'completed',
+  ].includes(value)
 }
 
 const LOST =

@@ -84,6 +84,9 @@ class SalesOrder extends VersionedEntity {
 
   private @Nullable UUID channelImportId;
 
+  /** Trạng thái bàn giao bên sàn; khác với việc đóng đơn nội bộ. */
+  private boolean channelHandedOver;
+
   /** Đơn đổi hàng, khóa tới khi phiếu trả được quyết. */
   private boolean awaitingReturn;
 
@@ -124,9 +127,14 @@ class SalesOrder extends VersionedEntity {
     quoteId = quote;
   }
 
-  void importedBy(UUID importId, Instant orderedAt) {
+  void importedBy(UUID importId, Instant orderedAt, boolean handedOver) {
     channelImportId = importId;
     channelOrderedAt = orderedAt;
+    channelHandedOver = handedOver;
+  }
+
+  void markChannelHandedOver() {
+    channelHandedOver = true;
   }
 
   void pricedFor(String group) {

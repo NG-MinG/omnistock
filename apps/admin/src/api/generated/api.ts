@@ -2531,6 +2531,7 @@ export interface ImportOrderRequest {
   /** @pattern [A-Za-z0-9][A-Za-z0-9._/-]{2,29} */
   code: string;
   orderedAt: string;
+  handedOver: boolean;
   /**
      * @minimum 0
      * @maximum 1000000000

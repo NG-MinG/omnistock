@@ -16,11 +16,14 @@ import java.util.UUID;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.omnistock.catalog.MarketItems.Listing;
 import vn.omnistock.catalog.SalesChannel;
@@ -90,6 +93,7 @@ class ChannelImportController {
       @NotNull UUID id,
       @NotNull @Pattern(regexp = CODE) String code,
       @NotNull Instant orderedAt,
+      @NotNull Boolean handedOver,
       @NotNull @Min(0) @Max(MAX_AMOUNT) Long voucher,
       @Nullable Long statedTotal,
       @NotEmpty @Size(max = 100) List<@NotNull @Valid ImportLineRequest> lines) {}
@@ -143,6 +147,7 @@ class ChannelImportController {
         o.id(),
         o.code().toUpperCase(Locale.ROOT),
         o.orderedAt(),
+        o.handedOver(),
         o.voucher(),
         o.statedTotal(),
         o.lines().stream()
@@ -159,5 +164,17 @@ class ChannelImportController {
 
   private static @Nullable String upper(@Nullable String code) {
     return code == null ? null : code.toUpperCase(Locale.ROOT);
+  }
+
+  @GetMapping("/handover")
+  List<vn.omnistock.ordering.MarketOrders.Handover> handovers(
+      CurrentUser user, @PathVariable UUID storeId) {
+    return service.handovers(user, storeId);
+  }
+
+  @PutMapping("/handover/{orderId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void markHandedOver(CurrentUser user, @PathVariable UUID storeId, @PathVariable UUID orderId) {
+    service.markHandedOver(user, storeId, orderId);
   }
 }

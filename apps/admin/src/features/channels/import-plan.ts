@@ -172,6 +172,7 @@ export function requestOf(
     id,
     code: order.code,
     orderedAt: order.orderedAt ?? '',
+    handedOver: order.handedOver ?? false,
     voucher: order.voucher,
     lines: order.lines.map(({ listing, quantity, amount }) => {
       const match = goods.get(listingKey(listing))

@@ -73,6 +73,7 @@ class ChannelImportService {
       UUID id,
       String code,
       Instant orderedAt,
+      boolean handedOver,
       long voucher,
       @Nullable Long statedTotal,
       List<FileLine> lines) {}
@@ -197,6 +198,9 @@ class ChannelImportService {
       Goods goods) {
     var known = goods.known().get(order.code());
     if (known != null) {
+      if (known.storeId().equals(storeId) && order.handedOver()) {
+        transaction.executeWithoutResult(_ -> market.handover(channel, order.code()));
+      }
       return done(storeId, order, known);
     }
     try {
@@ -212,6 +216,20 @@ class ChannelImportService {
       // Người khác vừa ghi cùng mã ở cửa hàng khác, hoặc hai lần gửi chồng nhau.
       return afterClash(storeId, channel, order);
     }
+  }
+
+  @Transactional(readOnly = true)
+  public List<MarketOrders.Handover> handovers(CurrentUser user, UUID storeId) {
+    requireImporter(user, storeId);
+    return market.handovers(storeId, Instant.now());
+  }
+
+  @Transactional
+  public void markHandedOver(CurrentUser user, UUID storeId, UUID orderId) {
+    requireImporter(user, storeId);
+    market.handover(storeId, orderId);
+    audit.record(
+        user.userId(), "CHANNEL_ORDER_HANDED_OVER", Map.of("storeId", storeId, "orderId", orderId));
   }
 
   private ImportResult afterClash(UUID storeId, SalesChannel channel, FileOrder order) {
@@ -324,7 +342,8 @@ class ChannelImportService {
         importId,
         order.orderedAt(),
         lines,
-        order.voucher());
+        order.voucher(),
+        order.handedOver());
   }
 
   private static List<MarketOrders.Line> priced(FileLine line, Match match, @Nullable Offer offer) {

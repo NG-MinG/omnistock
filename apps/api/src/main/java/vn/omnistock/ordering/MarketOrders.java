@@ -32,7 +32,8 @@ public interface MarketOrders {
       UUID importId,
       Instant orderedAt,
       List<Line> lines,
-      long voucher) {
+      long voucher,
+      boolean handedOver) {
     public Sale {
       lines = List.copyOf(lines);
     }
@@ -41,9 +42,20 @@ public interface MarketOrders {
   /** {@code returned}: đã trả lại hết tiền. */
   record Known(UUID orderId, UUID storeId, String label, boolean returned) {}
 
+  record Handover(
+      UUID id, String label, String code, Instant orderedAt, Instant dueAt, boolean overdue) {}
+
   /** Tạo đơn quầy còn mở và trừ kho. Mã đơn đã dùng thì từ chối. Trả tên đơn. */
   String open(CurrentUser user, Sale sale);
 
   /** Theo mã đơn trên sàn; đơn đã hủy thì coi như chưa có. Gồm đơn của mọi cửa hàng. */
   Map<String, Known> known(SalesChannel channel, Collection<String> codes);
+
+  /** Cập nhật trạng thái bàn giao từ lần nhập file mới hơn. */
+  void handover(SalesChannel channel, String code);
+
+  void handover(UUID storeId, UUID orderId);
+
+  /** Các đơn TikTok chưa bàn giao ở đúng cửa hàng. */
+  List<Handover> handovers(UUID storeId, Instant now);
 }

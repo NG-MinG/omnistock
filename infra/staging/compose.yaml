@@ -143,7 +143,7 @@ services:
     logging: *logging
 
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment: &pg
       POSTGRES_DB: omnistock
@@ -162,7 +162,7 @@ services:
     logging: *logging
 
   backup: # mỗi ngày một bản, giữ 14 ngày. Production cần thêm bản ngoài máy: docs/10
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/backup.sh", "loop"]
     environment:

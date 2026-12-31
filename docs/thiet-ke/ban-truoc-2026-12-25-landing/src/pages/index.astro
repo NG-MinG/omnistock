@@ -1,0 +1,178 @@
+---
+import { Image } from 'astro:assets'
+import Bottom from '../components/bottom.astro'
+import DailyClose from '../components/daily-close.astro'
+import GuideCards from '../components/guide-cards.astro'
+import OneBill from '../components/one-bill.astro'
+import Top from '../components/top.astro'
+import { contactUrl } from '../contact'
+import Page from '../layouts/page.astro'
+import { shot } from '../shots'
+
+const ways = [
+  {
+    name: 'Quán ăn, quán nước',
+    cover: shot('3-7-ban-dang-an.png'),
+    alt: 'Một bàn đang ăn: món theo từng chặng, bill và nút thu tiền',
+    points: [
+      'Sơ đồ bàn, màn hình bếp, khách quét mã để gọi món',
+      'Gộp bàn, tách bill, combo, món bán theo giờ',
+      'Kho tự trừ nguyên liệu theo định lượng từng món',
+    ],
+  },
+  {
+    name: 'Cửa hàng bán lẻ',
+    cover: shot('12-5-quay.png'),
+    alt: 'Màn hình quầy: quét mã vạch, giỏ hàng và nút thu tiền',
+    points: [
+      'Quét mã vạch ở quầy, nhiều cỡ và màu, in tem',
+      'Đổi, trả hàng theo đúng bill cũ, hàng về lại kho',
+      'Nhập hàng, công nợ nhà cung cấp, cảnh báo sắp hết hạn',
+    ],
+  },
+]
+const ready = [
+  'Danh mục chung có ảnh, giá riêng cho từng chi nhánh, xem được ai đổi giá',
+  'Thu tiền mặt, đếm két trước khi thấy số máy, đóng ca',
+  'Giảm giá, hủy, trả hàng quá mức cho phép phải có người khác duyệt',
+  'Kho tự trừ khi bán; xuất hỏng, kiểm kê phải có người duyệt',
+  'Khách quen: tích điểm, hạng, mã giảm giá, bán nợ',
+  'Khách tự đặt bàn qua web, hiện ngay trên sơ đồ bàn; ghi tiền cọc',
+  'Trang đặt hàng riêng: khách đến lấy hoặc chờ giao, biết tài xế đang giữ bao nhiêu tiền',
+  'Ghi đơn Shopee, TikTok Shop, GrabFood; đối soát khi sàn trả tiền',
+  'Báo cáo doanh thu, lãi gộp ước tính, theo từng người bán',
+  'Cảnh báo ca lệch tiền, hủy nhiều, kho hao nhiều',
+  'Mỗi nhân viên một tài khoản, chỉ thấy phần việc của mình',
+]
+const next = [
+  'Nhận chuyển khoản, tự khớp với từng bill',
+  'Bản chốt ngày: đơn, tiền và hóa đơn điện tử',
+  'Nối thẳng Shopee, TikTok Shop, Zalo, Facebook: đơn tự về, không phải ghi tay',
+]
+---
+
+<Page
+  title="Omnistock: sáng mở máy, biết tiền hôm qua đủ hay lệch"
+  description="Phần mềm cho cửa hàng bán lẻ, quán ăn, quán nước: ghép đơn, tiền và hóa đơn mỗi ngày, chỉ ra đúng khoản lệch. Đang tìm nơi chạy thí điểm."
+>
+  <Top />
+  <main>
+    <section class="hero wrap">
+      <h1>Sáng mở máy, biết tiền hôm qua đủ hay lệch.</h1>
+      <div class="intro">
+        <p class="lead">
+          Omnistock ghép đơn, tiền và hóa đơn mỗi ngày như ba liên của một tờ hóa đơn, rồi chỉ đưa
+          bạn những dòng không khớp.
+        </p>
+        <a class="button" href={contactUrl}>Đăng ký chạy thí điểm</a>
+      </div>
+    </section>
+    <div class="desk"><DailyClose /></div>
+
+    <section class="wrap part" id="who-for">
+      <h2>Bán lẻ hay quán ăn, mở lên là đúng việc</h2>
+      <p class="lead">
+        Chọn ngành khi mở, phần mềm chỉ hiện những gì bạn dùng. Bán cả hai cũng được, đổi lại lúc nào cũng được.
+      </p>
+      <div class="columns ways">
+        {
+          ways.map((w) => (
+            <div>
+              <div class="cover">
+                <Image
+                  src={w.cover}
+                  alt={w.alt}
+                  widths={[380, 760, 1180]}
+                  sizes="(min-width: 60rem) 34rem, calc(100vw - 2.5rem)"
+                  format="webp"
+                />
+              </div>
+              <h3>{w.name}</h3>
+              <ul>
+                {w.points.map((t) => (
+                  <li>{t}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="wrap part" id="how-it-works">
+      <h2>Một bill, ba nơi cùng thấy</h2>
+      <p class="lead">
+        Ở quán ăn: bấm từng bước để xem bàn 5 đi từ lúc gọi món tới lúc trả tiền. Số liệu là ví dụ; phần này
+        đã làm xong.
+      </p>
+      <OneBill />
+    </section>
+
+    <section class="stories">
+      <div class="wrap">
+        <h2>Chuyện nơi bán nào cũng gặp</h2>
+        <dl>
+          <div>
+            <dt>Khách chuyển thiếu 20.000 đồng, người đã đi.</dt>
+            <dd>
+              Khoản đó sẽ không trôi mất: sáng hôm sau nó nằm trong danh sách cần xem, kèm bill và giờ chuyển. <em>Sắp có.</em>
+            </dd>
+          </div>
+          <div>
+            <dt>Bếp đã nấu, bill lại không có món.</dt>
+            <dd>
+              Món đã nấu chỉ ra khỏi bill khi có người khác duyệt, và được ghi là hao hụt. Hủy nhiều sau khi đưa bill thì bạn nhận được cảnh báo. <em>Đã làm xong.</em>
+            </dd>
+          </div>
+          <div>
+            <dt>Khách hỏi áo này còn cỡ M không.</dt>
+            <dd>
+              Mỗi cỡ, mỗi màu có mã vạch và số tồn riêng. Gõ tên áo ở phần Kho là thấy từng chi nhánh còn mấy cái. <em>Đã làm xong.</em>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap part" id="guides">
+      <h2>Xem trước cách làm từng việc</h2>
+      <p class="lead">
+        Hướng dẫn đầy đủ, mở cho mọi người đọc. Ảnh chụp từ phần mềm đang chạy, có số chỉ chỗ bấm.
+      </p>
+      <GuideCards />
+    </section>
+
+    <section class="wrap part" id="status">
+      <h2>Đã có gì, chưa có gì</h2>
+      <p class="lead">
+        Omnistock đang được xây. Chúng tôi nói rõ để bạn tính, không hứa trước thứ chưa chạy.
+      </p>
+      <div class="columns">
+        <div>
+          <h3>Làm xong, đang thử nội bộ</h3>
+          <ul>{ready.map((t) => <li>{t}</li>)}</ul>
+        </div>
+        <div>
+          <h3>Sắp có, theo thứ tự này</h3>
+          <ol>{next.map((t) => <li>{t}</li>)}</ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="join" id="contact">
+      <div class="wrap">
+        <h2>Tìm vài nơi bán làm cùng từ đầu</h2>
+        <p>
+          Hợp nhất là cửa hàng bán lẻ hoặc quán ăn, quán nước có thu ngân và kho hàng. Bạn cho chúng
+          tôi xem cách đang chốt tiền mỗi ngày. Chúng tôi dựng phần chốt ngày theo đúng việc
+          đó, và bạn dùng thử trước.
+        </p>
+        <p>
+          Chưa hợp nếu bạn cần thay ngay phần mềm đang bán hàng hôm nay: chưa nhận được chuyển khoản, chưa xuất hóa đơn điện tử, đơn Shopee, TikTok Shop còn phải ghi tay.
+        </p>
+        <a class="button light" href={contactUrl}>Đăng ký chạy thí điểm</a>
+      </div>
+    </section>
+  </main>
+  <Bottom />
+</Page>

@@ -1,0 +1,39 @@
+---
+import { Image } from 'astro:assets'
+import { getEntry } from 'astro:content'
+import { guides, pathOf } from '../guides'
+import { shot } from '../shots'
+
+/** Vài bài hướng dẫn thành chồng thẻ lớn: cuộn tới đâu, thẻ sau trượt lên đè thẻ trước tới đó. */
+interface Props {
+  only: (typeof guides)[number]['slug'][]
+}
+const cards = await Promise.all(
+  Astro.props.only
+    .flatMap((slug) => guides.filter((g) => g.slug === slug))
+    .map(async ({ slug, summary, cover }) => {
+      const entry = await getEntry('guide', slug)
+      return { href: pathOf(slug), title: entry?.data.title, summary, cover: shot(`${cover}.png`) }
+    }),
+)
+---
+
+<ul class="deck">
+  {
+    cards.map(({ href, title, summary, cover }) => (
+      <li>
+        <article>
+          <div>
+            <h3>
+              <a href={href}>{title}</a>
+            </h3>
+            <p>{summary}</p>
+          </div>
+          <div class="screen">
+            <Image src={cover} alt="" widths={[640, 1180, 1770]} sizes="(min-width: 60rem) 62rem, 120vw" format="webp" />
+          </div>
+        </article>
+      </li>
+    ))
+  }
+</ul>

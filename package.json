@@ -1,0 +1,16 @@
+{
+  "name": "omnistock",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "lint": "biome check . && node infra/keycloak/check-realms.ts",
+    "format": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
+  }
+}

@@ -1,0 +1,50 @@
+# File tĩnh: cổng 8080 là apps/admin, cổng 8081 là apps/storefront.
+# ${AUTH_ORIGIN}, ${ORDER_ORIGIN} được thay lúc container khởi động.
+server_tokens off;
+server {
+  listen 8080;
+  root /usr/share/nginx/html/admin;
+  absolute_redirect off;
+  gzip on;
+  gzip_types text/css application/javascript image/svg+xml application/json;
+
+  # Dùng add_header trong location con sẽ làm mất các header này, nên Cache-Control đi qua map.
+  add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${AUTH_ORIGIN}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+  add_header Cross-Origin-Opener-Policy same-origin always;
+  add_header Cache-Control $cache always;
+
+  location = /config.json {
+    default_type application/json;
+    return 200 '{"issuer":"${AUTH_ORIGIN}/realms/omnistock","orderingUrl":"${ORDER_ORIGIN}"}';
+  }
+  location = /healthz { access_log off; return 204; }
+  location /assets/ { try_files $uri =404; } # thiếu file thì báo thiếu, không trả index.html
+  location / { try_files $uri /index.html; }
+}
+# Trang khách gọi món. Không đăng nhập nên không được nối tới Keycloak; không cho gửi form đi đâu cả.
+server {
+  listen 8081;
+  root /usr/share/nginx/html/storefront;
+  absolute_redirect off;
+  gzip on;
+  gzip_types text/css application/javascript image/svg+xml application/json;
+
+  add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy no-referrer always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+  add_header Cross-Origin-Opener-Policy same-origin always;
+  add_header Cache-Control $cache always;
+
+  location = /healthz { access_log off; return 204; }
+  location /assets/ { try_files $uri =404; }
+  location / { try_files $uri /index.html; }
+}
+map $status:$uri $cache {
+  default no-cache;
+  # Tên file có mã băm. Chỉ khi có file: lúc đang phát hành, 404 không được lưu lại cả năm.
+  "~^(200|304):/assets/" "public, max-age=31536000, immutable";
+}

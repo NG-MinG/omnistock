@@ -1,0 +1,183 @@
+{
+  "seconds": 255,
+  "chapters": [
+    {
+      "title": "Mở đầu",
+      "at": 0,
+      "lead": "",
+      "scenes": [
+        {
+          "title": "Khách tự gọi món",
+          "who": "",
+          "at": 0,
+          "lines": [
+            "Phim này dành cho khách ăn tại quán, và cho nhân viên muốn chỉ khách cách dùng.",
+            "Khách không cần cài ứng dụng, không cần đăng ký. Chỉ cần máy ảnh của điện thoại."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ngồi vào bàn",
+      "at": 12.033333333333333,
+      "lead": "Mỗi bàn có một mã QR riêng. Quét mã là vào thẳng thực đơn của bàn đó.",
+      "scenes": [
+        {
+          "title": "Quét mã trên bàn",
+          "who": "Khách ăn tại quán",
+          "at": 18,
+          "lines": [
+            "Mở máy ảnh, đưa vào mã trên bàn, rồi chạm vào đường dẫn hiện ra.",
+            "Đầu trang ghi tên bàn và tên quán. Thấy sai bàn thì báo nhân viên.",
+            "Chưa mua vé thì trang hiện giá từng loại vé. Gọi nhân viên để mua.",
+            "Chưa có vé, bạn vẫn xem được thực đơn."
+          ]
+        },
+        {
+          "title": "Vé và giờ ăn",
+          "who": "Khách ăn tại quán",
+          "at": 37.13,
+          "lines": [
+            "Nhân viên bán vé xong thì trang của bạn tự đổi. Bạn không phải làm gì.",
+            "Trên cùng là loại vé, và số phút còn lại.",
+            "Món trong vé gọi bao nhiêu cũng không tính thêm tiền.",
+            "Món ngoài vé, như đồ uống, có ghi giá. Gọi thì cộng vào bill."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Gọi món",
+      "at": 55.233333333333334,
+      "lead": "Gọi món gồm ba bước: chọn món, xem lại, rồi gửi cho quán.",
+      "scenes": [
+        {
+          "title": "Tìm và xem một món",
+          "who": "Khách ăn tại quán",
+          "at": 60.37,
+          "lines": [
+            "Thực đơn dài thì tìm theo tên sẽ nhanh hơn kéo từng món.",
+            "Bấm kính lúp, gõ tên món. Không cần gõ dấu.",
+            "Chạm vào món để xem ảnh lớn.",
+            "Muốn dặn bếp thì ghi vào đây. Chọn số phần, rồi bấm Thêm món."
+          ]
+        },
+        {
+          "title": "Thêm nhanh, bớt nhanh",
+          "who": "Khách ăn tại quán",
+          "at": 82.73,
+          "lines": [
+            "Món quen rồi thì không cần mở ra xem.",
+            "Bấm dấu cộng ngay trên ảnh món để thêm một phần.",
+            "Thêm nhầm thì bấm dấu trừ.",
+            "Gọi vừa đủ ăn. Hết lại gọi tiếp, trong giờ ăn gọi mấy lượt cũng được."
+          ]
+        },
+        {
+          "title": "Xem lại rồi gửi",
+          "who": "Khách ăn tại quán",
+          "at": 101.23,
+          "lines": [
+            "Món mới chọn thì chưa tới bếp. Phải gửi thì quán mới nhận.",
+            "Bấm Xem món đã chọn. Kiểm lại món và số phần.",
+            "Bấm Gửi cho quán.",
+            "Lượt đầu tiên phải chờ nhân viên xác nhận. Trước lúc đó, bếp chưa làm."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Trong bữa ăn",
+      "at": 118.8,
+      "lead": "Gửi món xong, bạn theo dõi và gọi thêm ngay trên điện thoại, không phải vẫy tay.",
+      "scenes": [
+        {
+          "title": "Xem món tới đâu",
+          "who": "Khách ăn tại quán",
+          "at": 124.5,
+          "lines": [
+            "Phần Đã gọi cho biết từng món đang ở chặng nào.",
+            "Nhân viên đã xác nhận. Ba vạch dưới mỗi món là ba chặng: chờ bếp, đang nấu, sắp mang ra.",
+            "Bếp bắt đầu nấu thì vạch thứ hai sáng lên. Trang tự đổi, không cần tải lại.",
+            "Món mang ra bàn rồi thì chuyển xuống phần Đã mang ra."
+          ]
+        },
+        {
+          "title": "Gọi thêm",
+          "who": "Khách ăn tại quán",
+          "at": 146.17,
+          "lines": [
+            "Ăn ngon miệng thì gọi thêm đúng món đó, không cần tìm lại.",
+            "Bấm Gọi thêm ở món đó.",
+            "Mở món đã chọn, bấm Gửi bếp. Từ lượt này món xuống thẳng bếp, không phải chờ xác nhận."
+          ]
+        },
+        {
+          "title": "Gọi nhân viên",
+          "who": "Khách ăn tại quán",
+          "at": 160.8,
+          "lines": [
+            "Cần chén đũa, thêm nước lẩu, hay muốn hỏi gì, thì bấm một nút.",
+            "Bấm Gọi nhân viên ở đầu trang.",
+            "Nút đổi chữ là quán đã nhận được. Bấm một lần là đủ."
+          ]
+        },
+        {
+          "title": "Khi hết giờ ăn",
+          "who": "Khách ăn tại quán",
+          "at": 174.17,
+          "lines": [
+            "Gần hết giờ thì trang nhắc trước. Hãy gọi món cuối trong lúc này.",
+            "Hết giờ thì món trong vé không gọi thêm được. Món đã gửi trước đó vẫn được mang ra.",
+            "Đồ uống và món tính tiền vẫn gọi được. Muốn ngồi thêm thì hỏi nhân viên."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ra về",
+      "at": 191.23333333333332,
+      "lead": "Trước khi trả tiền, xem lại bill trên điện thoại của mình.",
+      "scenes": [
+        {
+          "title": "Xem bill, xin tính tiền",
+          "who": "Khách ăn tại quán",
+          "at": 195.57,
+          "lines": [
+            "Số tiền ở đây chính là số trong máy của quán.",
+            "Vào Đã gọi, kéo xuống phần Tổng. Tiền vé và món ngoài vé nằm ở đây.",
+            "Bấm Xin tính tiền. Nhân viên sẽ tới bàn để thu.",
+            "Trang này không bao giờ hỏi mật khẩu, mã OTP hay số thẻ."
+          ]
+        },
+        {
+          "title": "Bill không đúng thì báo",
+          "who": "Khách ăn tại quán",
+          "at": 216.3,
+          "lines": [
+            "Bị đòi khác số trên điện thoại thì hỏi nhân viên trước. Vẫn chưa rõ thì báo chủ quán.",
+            "Bấm Bill này sai, rồi chọn chỗ sai.",
+            "Ghi số tiền bạn bị đòi. Bấm Báo chủ quán.",
+            "Lời báo tới thẳng chủ quán. Phục vụ và thu ngân không nhìn thấy."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Kết",
+      "at": 243.16666666666666,
+      "lead": "",
+      "scenes": [
+        {
+          "title": "Ba điều cần nhớ",
+          "who": "",
+          "at": 243.17,
+          "lines": [
+            "Quét đúng mã của bàn mình. Chọn xong phải bấm gửi. Xem lại bill trước khi trả tiền.",
+            "Quên việc nào thì bấm tên việc đó cạnh phim để xem lại đúng đoạn."
+          ]
+        }
+      ]
+    }
+  ]
+}

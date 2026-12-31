@@ -1,0 +1,43 @@
+---
+import { Image } from 'astro:assets'
+import { getEntry } from 'astro:content'
+import { guides, pathOf } from '../guides'
+import { shot } from '../shots'
+
+interface Props {
+  heading?: 'h2' | 'h3'
+  /** Chỉ hiện vài bài, theo thứ tự này. Không truyền thì hiện đủ. */
+  only?: (typeof guides)[number]['slug'][]
+}
+const { heading: Heading = 'h3', only } = Astro.props
+const picked = only ? only.flatMap((slug) => guides.filter((g) => g.slug === slug)) : guides
+
+const cards = await Promise.all(
+  picked.map(async ({ slug, summary, cover }) => {
+    const entry = await getEntry('guide', slug)
+    return { href: pathOf(slug), title: entry?.data.title, summary, cover: shot(`${cover}.png`) }
+  }),
+)
+---
+
+<ul class:list={['cards', { few: only }]}>
+  {
+    cards.map(({ href, title, summary, cover }) => (
+      <li>
+        <div class="cover"><Image
+          src={cover}
+          alt=""
+          widths={[380, 760, 1180]}
+          sizes="(min-width: 60rem) 24rem, (min-width: 40rem) 60vw, 22rem"
+          format="webp"
+        /></div>
+        <div>
+          <Heading>
+            <a href={href}>{title}</a>
+          </Heading>
+          <p>{summary}</p>
+        </div>
+      </li>
+    ))
+  }
+</ul>

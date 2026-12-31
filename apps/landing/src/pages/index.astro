@@ -1,0 +1,130 @@
+---
+import Bottom from '../components/bottom.astro'
+import DailyClose from '../components/daily-close.astro'
+import Film from '../components/film.astro'
+import GuideDeck from '../components/guide-deck.astro'
+import SignUp from '../components/sign-up.astro'
+import Street from '../components/street.astro'
+import Top from '../components/top.astro'
+import WaysToReach from '../components/ways-to-reach.astro'
+import WorkDay from '../components/work-day.astro'
+import { faq } from '../faq'
+import Page from '../layouts/page.astro'
+import channels from '../scenes/channels.webp'
+import night from '../scenes/counter-night.webp'
+import nightTall from '../scenes/counter-night-tall.webp'
+
+const ways = [
+  { where: 'Quầy, bàn, mang đi', how: 'Bán và thu tiền ngay trên máy' },
+  { where: 'Trang đặt hàng riêng', how: 'Khách tự đặt, đơn vào thẳng sổ' },
+  { where: 'Zalo, Facebook', how: 'Khách nhắn, bạn ghi đơn vào sổ' },
+  {
+    where: 'Shopee, TikTok Shop, Lazada, GrabFood, ShopeeFood',
+    how: 'Ghi đơn vào sổ, đối soát để biết sàn còn giữ bao nhiêu tiền',
+  },
+]
+/** Nơi bán lần lượt hiện trong tiêu đề, ứng với từng ô ở `ways`; dừng lại ở "đâu". */
+const places = ['quầy,', 'web riêng,', 'Zalo,', 'Shopee,', 'đâu,']
+const next = [
+  'Nhận chuyển khoản, tự khớp với từng bill',
+  'Bản chốt ngày và hóa đơn điện tử',
+  'Nối thẳng các sàn để đơn tự về',
+]
+---
+
+<Page
+  faq={faq}
+  title="Omnistock: bán gì, bán ở đâu cũng về một sổ"
+  description="Phần mềm bán hàng cho tạp hóa, quán ăn, cà phê, shop thời trang, mỹ phẩm, salon. Đơn ở quầy, trên Shopee hay qua Zalo đều ghi chung một sổ. Đang tìm nơi chạy thí điểm."
+>
+  <Top />
+  <main id="main">
+    <Street />
+
+    <section class="channels" id="channels">
+      <div class="panel">
+        <Film
+          name="channels"
+          still={channels}
+          sizes="100vw"
+          alt="Máy in đang ra một cuộn bill dài, trên đó đơn Shopee, tại quầy, Facebook, GrabFood nối nhau; xung quanh là hộp hàng, túi giấy và cà phê mang đi"
+        />
+        <div class="told">
+          <h2>
+            Khách mua ở <span class="still">đâu,{' '}</span>
+            <span class="roll" aria-hidden="true"><span>{places.map((n) => <span>{n}</span>)}</span></span>
+            đơn cũng nằm chung một cuộn.
+          </h2>
+          <dl class="glass">
+            {ways.map(({ where, how }) => (
+              <div>
+                <dt>{where}</dt>
+                <dd>{how}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="money" id="daily-close">
+      <div class="wrap">
+        <h2>Sáng mở máy, biết tiền hôm qua đủ hay lệch.</h2>
+        <p class="lead">
+          Mỗi tối, đơn, tiền và hóa đơn được ghép lại. Dòng lệch hiện ra kèm lý do.
+        </p>
+        <DailyClose />
+      </div>
+    </section>
+
+    <section class="status" id="status">
+      <div class="wrap">
+        <div class="head">
+          <h2>Một ngày bán hàng trên Omnistock</h2>
+        </div>
+        <WorkDay />
+        <div class="road">
+          <h3>Sắp có</h3>
+          <ol>{next.map((t) => <li>{t}</li>)}</ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap learn" id="guides">
+      <div class="head">
+        <h2>Xem trước cách làm từng việc</h2>
+      </div>
+      <GuideDeck only={['retail', 'table-service', 'sales-channels', 'reports']} />
+      <p class="all"><a class="button" href="/guides/">Mở tất cả hướng dẫn</a></p>
+    </section>
+
+    <section class="wrap faq" id="faq">
+      <h2>Câu hỏi thường gặp</h2>
+      <div>
+        {faq.map(({ q, a }) => <details name="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </section>
+
+    <section class="join">
+      <div class="closing">
+      <Film
+        name="counter-night"
+        still={night}
+        tall={nightTall}
+        once
+        alt="Vẫn quầy hàng đó khi trời tối, đèn vàng hắt xuống mặt đá, màn hình báo đã đóng ca"
+      />
+        <h2>Tìm vài nơi bán làm cùng từ đầu</h2>
+      </div>
+      <div class="wrap" id="contact">
+        <div class="call">
+          <h3>Đăng ký chạy thí điểm</h3>
+          <p class="lead">Cho chúng tôi xem cách bạn đang chốt tiền, chúng tôi dựng phần chốt ngày theo đúng việc đó.</p>
+          <WaysToReach />
+        </div>
+        <SignUp />
+      </div>
+    </section>
+  </main>
+  <Bottom />
+</Page>

@@ -1,0 +1,390 @@
+import type { SceneVisual } from './types'
+
+export const SCENE_VISUALS: Record<string, SceneVisual> = {
+  intro: {
+    id: 'intro',
+    act: 0,
+    actLabel: 'Tổng quan',
+    role: 'tong-quan',
+    roleLabel: 'Toàn hệ thống',
+    title: 'Vận hành nhà hàng & buffet',
+    summary: 'Quy trình khép kín từ thiết lập quán đến trải nghiệm khách hàng.',
+    points: ['Quản trị & phân quyền', 'Phục vụ, bếp & thu ngân', 'Khách tự gọi món QR'],
+    layout: { kind: 'intro' },
+  },
+
+  'admin-staff': {
+    id: 'admin-staff',
+    act: 1,
+    actLabel: 'Phần 1 · Quản trị',
+    role: 'quan-tri',
+    roleLabel: 'Chủ quán · Quản lý',
+    title: 'Nhân sự & phân quyền',
+    summary: 'Bảo mật hai lớp cho chủ quán, tách rõ quyền từng vai trò.',
+    points: [
+      'Bắt buộc xác thực 2 lớp cho chủ quán',
+      'Mỗi người một tài khoản riêng biệt',
+      'Ngừng quyền ngay khi nhân viên nghỉ',
+    ],
+    rule: 'Quản lý không tự nâng quyền',
+    chime: true,
+    layout: {
+      kind: 'seq-desk',
+      images: ['img/1-7-nhan-vien.png', 'img/1-28-phan-quyen.png'],
+      labels: ['Danh sách & mời nhân viên', 'Bảng phân quyền chi tiết'],
+    },
+  },
+
+  'admin-menu': {
+    id: 'admin-menu',
+    act: 1,
+    actLabel: 'Phần 1 · Quản trị',
+    role: 'quan-tri',
+    roleLabel: 'Chủ quán · Quản lý',
+    title: 'Thực đơn, combo & giờ bán',
+    summary: 'Tạo nhanh món, tùy chọn, ảnh đẹp hoặc nhập cả bảng từ Excel.',
+    points: [
+      'Nhóm món, tùy chọn & combo linh hoạt',
+      'Đặt giờ bán cho menu sáng, trưa, đêm',
+      'Đổi giá không làm lệch bill đang ăn',
+    ],
+    rule: 'Không xóa món — chỉ ngừng bán',
+    layout: {
+      kind: 'seq-desk',
+      images: ['img/2-1-thuc-don.png', 'img/2-6-gio-ban.png'],
+      labels: ['Thực đơn chung & tùy chọn', 'Cài đặt khung giờ bán'],
+    },
+  },
+
+  'admin-buffet': {
+    id: 'admin-buffet',
+    act: 1,
+    actLabel: 'Phần 1 · Quản trị',
+    role: 'quan-tri',
+    roleLabel: 'Chủ quán · Quản lý',
+    title: 'Khai báo vé buffet',
+    summary: 'Cấu hình giá theo đối tượng, thời lượng ngồi và món trong vé.',
+    points: [
+      'Người lớn, trẻ em, trẻ nhỏ 0 ₫',
+      'Giới hạn phút ngồi & ngưng nhận món',
+      'Chọn nhóm món gọi miễn phí trong vé',
+    ],
+    rule: 'Bật tại Thiết lập → Vé buffet',
+    layout: {
+      kind: 'single-desk',
+      image: 'img/31-1-khai-ve.png',
+      caption: 'Thực đơn → Vé buffet → Thêm loại vé',
+    },
+  },
+
+  'admin-tables-qr': {
+    id: 'admin-tables-qr',
+    act: 1,
+    actLabel: 'Phần 1 · Quản trị',
+    role: 'quan-tri',
+    roleLabel: 'Chủ quán · Quản lý',
+    title: 'Sơ đồ bàn & mã QR',
+    summary: 'Chia khu vực bàn khoa học và phát hành mã QR riêng cho từng bàn.',
+    points: [
+      'Thêm, sắp xếp khu vực và tên bàn',
+      'In mã QR dán cố định từng bàn',
+      'Đổi mã ngay khi bị lộ hoặc hư hỏng',
+    ],
+    rule: 'Kiểm tra mã lạ dán đè mỗi ngày',
+    layout: {
+      kind: 'seq-desk',
+      images: ['img/3-1-sap-xep-ban.png', 'img/4-1-ma-qr.png'],
+      labels: ['Sắp xếp bàn theo khu vực', 'Tạo, in và đổi mã QR'],
+    },
+  },
+
+  'staff-booking': {
+    id: 'staff-booking',
+    act: 2,
+    actLabel: 'Phần 2 · Nhân viên & Bếp',
+    role: 'nhan-vien',
+    roleLabel: 'Lễ tân · Phục vụ',
+    title: 'Nhận đặt bàn trước',
+    summary: 'Theo dõi khách gọi giữ chỗ hoặc tự đặt qua trang web của quán.',
+    points: [
+      'Cảnh báo tránh xếp trùng khung giờ',
+      'Nhận khách tự điền đúng số người',
+      'Tự ẩn bớt số điện thoại để bảo mật',
+    ],
+    chime: true,
+    layout: {
+      kind: 'single-desk',
+      image: 'img/18-1-lich-dat-ban.png',
+      caption: 'Đặt bàn → Quản lý lịch giữ chỗ',
+    },
+  },
+
+  'staff-shift-open': {
+    id: 'staff-shift-open',
+    act: 2,
+    actLabel: 'Phần 2 · Nhân viên & Bếp',
+    role: 'nhan-vien',
+    roleLabel: 'Thu ngân',
+    title: 'Đếm tiền & mở ca',
+    summary: 'Gắn chặt mọi khoản thu, chi và hoàn tiền với đúng ca làm việc.',
+    points: [
+      'Đếm tiền thật trong két trước khi mở',
+      'Ghi rõ thu khác, chi khác, nộp két',
+      'Rõ trách nhiệm người giữ ngăn tiền',
+    ],
+    layout: {
+      kind: 'single-desk',
+      image: 'img/5-1-mo-ca.png',
+      caption: 'Tiền và ca → Mở ca',
+    },
+  },
+
+  'staff-open-table': {
+    id: 'staff-open-table',
+    act: 2,
+    actLabel: 'Phần 2 · Nhân viên & Bếp',
+    role: 'nhan-vien',
+    roleLabel: 'Phục vụ',
+    title: 'Mở bàn & gửi bếp nhanh',
+    summary: 'Sơ đồ trực quan theo thời gian thực trên điện thoại của nhân viên.',
+    points: [
+      'Bàn có khách nổi xanh kèm số người',
+      'Chọn tùy chọn & ghi chú dị ứng rõ',
+      'Chuyển, gộp bàn & tách bill linh hoạt',
+    ],
+    layout: {
+      kind: 'dual-phone',
+      images: ['img/3-2-so-do-ban.png', 'img/3-5-gui-bep.png'],
+      labels: ['Sơ đồ bàn trực quan', 'Đọc lại & gửi bếp'],
+    },
+  },
+
+  'staff-buffet-sell': {
+    id: 'staff-buffet-sell',
+    act: 2,
+    actLabel: 'Phần 2 · Nhân viên & Bếp',
+    role: 'nhan-vien',
+    roleLabel: 'Phục vụ · Thu ngân',
+    title: 'Bán vé buffet & theo dõi',
+    summary: 'Đếm đủ khách theo vé, tự động tách món trong vé và món tính tiền.',
+    points: [
+      'Nhập số vé và số khách thật của bàn',
+      'Món trong vé hiện nhãn miễn phí',
+      'Tự gắn nhãn cảnh báo khi thiếu vé',
+    ],
+    rule: 'Giờ ăn tính từ vé đầu tiên',
+    layout: {
+      kind: 'seq-desk',
+      images: ['img/31-2-ban-ve.png', 'img/31-3-ban-co-ve.png'],
+      labels: ['Bán vé & ghi đủ số khách', 'Theo dõi vé, giờ & món trong vé'],
+    },
+  },
+
+  'staff-buffet-time': {
+    id: 'staff-buffet-time',
+    act: 2,
+    actLabel: 'Phần 2 · Nhân viên & Bếp',
+    role: 'nhan-vien',
+    roleLabel: 'Quản lý · Phục vụ',
+    title: 'Nhắc giờ & thêm giờ ăn',
+    summary: 'Chủ động điều phối bàn sắp hết giờ và kiểm soát ngoại lệ minh bạch.',
+    points: [
+      'Lọc nhanh các bàn sắp hết / hết giờ',
+      'Hết giờ ngừng món vé, vẫn gọi nước',
+      'Thêm giờ kèm lý do, lưu vào nhật ký',
+    ],
+    layout: {
+      kind: 'seq-desk',
+      images: ['img/31-4-sap-het-gio.png', 'img/31-5-them-gio.png'],
+      labels: ['Lọc bàn sắp hết giờ', 'Quản lý thêm giờ có lý do'],
+    },
+  },
+
+  'staff-kitchen': {
+    id: 'staff-kitchen',
+    act: 2,
+    actLabel: 'Phần 2 · Nhân viên & Bếp',
+    role: 'bep',
+    roleLabel: 'Bếp & Bar',
+    title: 'Màn hình Bếp 3 cột',
+    summary: 'Tách rõ nơi chế biến Bếp và Bar, cập nhật tiến độ tức thời.',
+    points: [
+      '3 làn: Mới gọi, Đang nấu, Chờ mang ra',
+      'Lọc riêng quầy Bếp hoặc quầy Bar',
+      'Nấu cả phiếu, hoàn tác trong 2 phút',
+    ],
+    layout: {
+      kind: 'single-desk',
+      image: 'img/3-6-bep.png',
+      caption: 'Bếp → Tất cả / Bar / Bếp',
+    },
+  },
+
+  'staff-void-approve': {
+    id: 'staff-void-approve',
+    act: 2,
+    actLabel: 'Phần 2 · Nhân viên & Bếp',
+    role: 'nhan-vien',
+    roleLabel: 'Phục vụ · Quản lý',
+    title: 'Xin hủy & duyệt hủy món',
+    summary: 'Không ai tự xóa món đã gửi bếp, hạn chế tối đa thất thoát.',
+    points: [
+      'Phải ghi lý do khi xin hủy món',
+      'Chưa nấu: bếp hoặc quản lý duyệt',
+      'Đã nấu / in tạm tính: cần quản lý',
+    ],
+    rule: 'Người xin không tự duyệt được',
+    layout: {
+      kind: 'seq-desk',
+      images: ['img/3-7-ban-dang-an.png', 'img/3-9-duyet-huy.png'],
+      labels: ['Bàn đang ăn & gửi xin hủy', 'Quản lý vào Cần duyệt xử lý'],
+    },
+  },
+
+  'guest-qr-order': {
+    id: 'guest-qr-order',
+    act: 3,
+    actLabel: 'Phần 3 · Khách hàng',
+    role: 'khach-hang',
+    roleLabel: 'Khách hàng · QR',
+    title: 'Quét QR & tự gọi món',
+    summary: 'Không cài ứng dụng, không đăng nhập, không nhập thông tin thẻ.',
+    points: [
+      'Xem ảnh món, chọn cỡ và ghi chú',
+      'Lượt đầu chờ nhân viên xác nhận bàn',
+      'Ngăn chặn gọi món phá từ xa',
+    ],
+    chime: true,
+    layout: {
+      kind: 'triple-phone',
+      images: ['img/4-2-khach-chon-mon.png', 'img/4-3-khach-gui.png', 'img/4-4-khach-cho.png'],
+      labels: ['1. Chọn món', '2. Gửi quán', '3. Chờ xác nhận'],
+    },
+  },
+
+  'guest-confirm-service': {
+    id: 'guest-confirm-service',
+    act: 3,
+    actLabel: 'Phần 3 · Khách hàng',
+    role: 'khach-hang',
+    roleLabel: 'Nhân viên & Khách',
+    title: 'Xác nhận & gọi thêm tức thì',
+    summary: 'Phối hợp nhịp nhàng giữa quầy và điện thoại tại bàn.',
+    points: [
+      'Nhân viên xác nhận đúng khách, đúng bàn',
+      'Lượt sau khách gọi thẳng xuống bếp',
+      'Theo dõi tiến độ & bấm xin tính tiền',
+    ],
+    layout: {
+      kind: 'desk-phone',
+      desk: 'img/4-5-nhan-vien-xac-nhan.png',
+      phone: 'img/4-6-khach-xin-tinh-tien.png',
+      deskLabel: 'Nhân viên xác nhận lượt đầu',
+      phoneLabel: 'Khách gọi thêm & tính tiền',
+    },
+  },
+
+  'guest-buffet': {
+    id: 'guest-buffet',
+    act: 3,
+    actLabel: 'Phần 3 · Khách hàng',
+    role: 'khach-hang',
+    roleLabel: 'Khách ăn buffet',
+    title: 'Khách tự gọi món buffet',
+    summary: 'Hiển thị rõ gói vé đang dùng, thời gian còn lại và món miễn phí.',
+    points: [
+      'Thấy tên gói vé & đếm ngược phút ăn',
+      'Chạm + gọi nhanh món Trong vé',
+      'Món ngoài vé hiện giá minh bạch',
+    ],
+    layout: {
+      kind: 'single-phone',
+      image: 'img/31-6-khach-goi.png',
+      badge: 'Buffet lẩu nướng · Trong vé 0 ₫',
+    },
+  },
+
+  'guest-bill-check': {
+    id: 'guest-bill-check',
+    act: 3,
+    actLabel: 'Phần 3 · Khách hàng',
+    role: 'khach-hang',
+    roleLabel: 'Bảo vệ khách & chủ',
+    title: 'Kiểm bill & báo bill sai',
+    summary: 'Số tiền gốc trên máy hiện ngay trên điện thoại của khách.',
+    points: [
+      'Xem lại bill tới 2 giờ sau đóng bàn',
+      'Báo trực tiếp riêng cho chủ quán',
+      'Không qua nhân viên hay quản lý bill',
+    ],
+    rule: 'Gửi thẳng tới mục Cảnh báo',
+    layout: {
+      kind: 'single-phone',
+      image: 'img/4-9-khach-bao-bill.png',
+      badge: 'Minh bạch 100% · Chống thu sai',
+    },
+  },
+
+  'cashier-pay-close': {
+    id: 'cashier-pay-close',
+    act: 4,
+    actLabel: 'Phần 4 · Thu tiền & Kiểm soát',
+    role: 'nhan-vien',
+    roleLabel: 'Thu ngân',
+    title: 'Thu tiền, đóng bàn & chốt ca',
+    summary: 'Thu đúng, chặn thiếu vé buffet và đếm két khách quan.',
+    points: [
+      'Thu tiền mặt, máy tự tính tiền thối',
+      'Thiếu vé buffet phải ghi lý do',
+      'Đếm tiền xong mới hiện số phải có',
+    ],
+    rule: 'Chưa hỗ trợ chuyển khoản',
+    chime: true,
+    layout: {
+      kind: 'seq-desk',
+      images: [
+        'img/5-2-thu-tien.png',
+        'img/31-7-thieu-ve.png',
+        'img/5-6-dem-tien.png',
+        'img/5-7-ket-qua-ca.png',
+      ],
+      labels: ['Thu tiền mặt', 'Xác nhận thiếu vé buffet', 'Đếm tiền thực tế', 'Đối chiếu kết quả ca'],
+    },
+  },
+
+  'admin-monitor-audit': {
+    id: 'admin-monitor-audit',
+    act: 4,
+    actLabel: 'Phần 4 · Thu tiền & Kiểm soát',
+    role: 'quan-tri',
+    roleLabel: 'Chủ quán',
+    title: 'Theo dõi, cảnh báo & nhật ký',
+    summary: 'Nắm trọn tình hình kinh doanh và mọi bất thường mỗi ngày.',
+    points: [
+      'Trong ngày: doanh thu & giờ cao điểm',
+      'Cảnh báo: hủy sau in bill, thiếu vé, lệch ca',
+      'Nhật ký bất biến — không ai sửa, xóa',
+    ],
+    layout: {
+      kind: 'seq-desk',
+      images: ['img/5-8-trong-ngay.png', 'img/6-2-canh-bao.png', 'img/6-4-nhat-ky.png'],
+      labels: ['Tổng quan Trong ngày', 'Cảnh báo & lời báo tin', 'Nhật ký vĩnh viễn'],
+    },
+  },
+
+  outro: {
+    id: 'outro',
+    act: 4,
+    actLabel: 'Hoàn tất',
+    role: 'tong-quan',
+    roleLabel: 'Omnistock',
+    title: 'Vận hành trơn tru & minh bạch',
+    summary: 'Quản trị, nhân viên và khách hàng kết nối trên cùng một sổ dữ liệu.',
+    points: [
+      'Chuyển khoản / QR ngân hàng',
+      'Tự xuất hóa đơn điện tử',
+      'Tự in phiếu bếp khi gọi món',
+    ],
+    layout: { kind: 'outro' },
+  },
+}

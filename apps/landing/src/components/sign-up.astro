@@ -1,0 +1,227 @@
+---
+import { consentVersion, email, keepsRequests, reachable, telHref, zalo } from '../contact'
+import { fits } from '../fits'
+
+/**
+ * Bật `PILOT_FORM` thì gửi thẳng vào hệ thống, hỏng mới cho tự gửi tin (docs/specs/LND-1).
+ * Tắt thì chỉ soạn tin để người xem tự gửi, không gửi đi đâu.
+ */
+const sizes = ['1 cửa hàng', '2 đến 5 cửa hàng', 'Hơn 5 cửa hàng', 'Chỉ bán online']
+---
+
+<div class="sign-up">
+  <noscript>
+    <p>Form cần JavaScript. {reachable && 'Bạn liên hệ thẳng theo các cách bên cạnh.'}</p>
+  </noscript>
+  <form data-sign-up data-consent={keepsRequests ? consentVersion : undefined} hidden>
+    <div class="field">
+      <label for="su-name">Tên của bạn</label>
+      <input id="su-name" name="name" autocomplete="name" maxlength="80" required placeholder="Nguyễn Thị Lan" />
+    </div>
+    <div class="field">
+      <label for="su-phone">Số điện thoại</label>
+      <input
+        id="su-phone"
+        name="phone"
+        type="tel"
+        autocomplete="tel"
+        inputmode="tel"
+        maxlength="16"
+        required
+        placeholder="0912 345 678"
+        aria-describedby="su-phone-error"
+      />
+      <p class="error" id="su-phone-error" hidden>Số này chưa đủ. Số di động có 10 chữ số, bắt đầu bằng 0.</p>
+    </div>
+    <div class="field">
+      <label for="su-trade">Bạn bán gì?</label>
+      <select id="su-trade" name="trade" required>
+        <option value="">Chọn ngành</option>
+        {fits.map(({ name, has, lacks }) => <option data-has={has} data-lacks={lacks}>{name}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="su-size">Mấy cửa hàng?</label>
+      <select id="su-size" name="size">{sizes.map((s) => <option>{s}</option>)}</select>
+    </div>
+    <div class="fit" role="status" data-fit></div>
+    <div class="field wide">
+      <label for="su-note">Việc đang vướng nhất <span>(không bắt buộc)</span></label>
+      <textarea id="su-note" name="note" rows="3" maxlength="500" placeholder="Cuối ngày tiền chuyển khoản không khớp với bill"></textarea>
+    </div>
+    <div class="wide send">
+      {
+        keepsRequests && (
+          <label class="consent">
+            <input type="checkbox" name="consent" required />
+            <span>
+              Tôi đồng ý để Omnistock lưu các thông tin trên tối đa 12 tháng và gọi lại về việc chạy thí điểm.
+            </span>
+          </label>
+        )
+      }
+      <div class="failed" role="alert" data-failed></div>
+      <button class="button" type="submit" data-submit>{keepsRequests ? 'Gửi đăng ký' : 'Soạn tin đăng ký'}</button>
+      {keepsRequests && <button class="back" type="button" data-self hidden>Tự gửi tin</button>}
+      <p><a href="/privacy/">Quyền riêng tư</a></p>
+    </div>
+  </form>
+  <div class="ready" data-done hidden tabindex="-1" role="group" aria-labelledby="su-done">
+    <h3 id="su-done">Đã nhận đăng ký</h3>
+    <p>Chúng tôi sẽ gọi số <strong data-number></strong>.</p>
+  </div>
+  <div class="ready" data-ready hidden tabindex="-1" role="group" aria-labelledby="su-ready">
+    <h3 id="su-ready">Tin đã soạn xong, chưa gửi</h3>
+    {reachable && <p>Chép tin rồi gửi cho chúng tôi bằng cách tiện nhất.</p>}
+    <pre data-message></pre>
+    <div class="choices">
+      <button class="button" type="button" data-copy>Chép tin</button>
+      {zalo && <a class="button plain" href={zalo} target="_blank" rel="noopener">Mở Zalo để dán</a>}
+      {email && <a class="button plain" data-mail={email} href={`mailto:${email}`}>Gửi bằng email</a>}
+      {telHref && <a class="button plain" href={telHref}>Gọi luôn</a>}
+      <button class="back" type="button" data-back>Sửa lại</button>
+    </div>
+    <p role="status" data-copied></p>
+  </div>
+</div>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-sign-up]')
+  const ready = document.querySelector<HTMLElement>('[data-ready]')
+  const message = document.querySelector<HTMLElement>('[data-message]')
+  const copied = document.querySelector<HTMLElement>('[data-copied]')
+  if (form && ready && message && copied) {
+    const phone = form.querySelector<HTMLInputElement>('[name=phone]')
+    const wrong = form.querySelector<HTMLElement>('#su-phone-error')
+    const trade = form.querySelector<HTMLSelectElement>('[name=trade]')
+    const fit = form.querySelector<HTMLElement>('[data-fit]')
+    const digits = () => (phone?.value ?? '').replace(/[\s.()-]/g, '').replace(/^\+?84/, '0')
+    const phoneIsFine = () => /^0\d{9,10}$/.test(digits())
+    const showPhone = (fine: boolean) => {
+      if (wrong) wrong.hidden = fine
+      if (fine) phone?.removeAttribute('aria-invalid')
+      else phone?.setAttribute('aria-invalid', 'true')
+    }
+
+    form.hidden = false
+    // Không báo lúc rời ô: dòng lỗi đẩy nút xuống đúng khi đang bấm, cú bấm bị trượt.
+    phone?.addEventListener('input', () => phoneIsFine() && showPhone(true))
+
+    trade?.addEventListener('change', () => {
+      const { has, lacks } = trade.selectedOptions[0]?.dataset ?? {}
+      const lines = [has && `Đã có: ${has}.`, lacks && `Chưa có: ${lacks}.`].filter(Boolean)
+      fit?.replaceChildren(
+        ...lines.map((text) => Object.assign(document.createElement('p'), { textContent: text })),
+      )
+    })
+
+    const read = (name: string) => String(new FormData(form).get(name) ?? '').trim()
+    const consentVersion = form.dataset.consent
+    const failed = form.querySelector<HTMLElement>('[data-failed]')
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')
+    const self = form.querySelector<HTMLButtonElement>('[data-self]')
+    const done = document.querySelector<HTMLElement>('[data-done]')
+    // Bấm lại vì mạng chập chờn thì giữ mã cũ nên máy chủ chỉ ghi một dòng; sửa nội dung thì mã mới.
+    let sent = { id: '', body: '' }
+
+    async function send() {
+      const body = JSON.stringify({
+        name: read('name'),
+        phone: digits(),
+        trade: read('trade'),
+        shopSize: read('size'),
+        note: read('note'),
+        consent: true,
+        consentVersion,
+      })
+      if (body !== sent.body) sent = { id: newId(), body }
+      const response = await fetch(`/api/v1/public/pilot-requests/${sent.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(15_000),
+      })
+      return response.status
+    }
+
+    /** `crypto.randomUUID` không có khi mở trang bằng http trong mạng nội bộ. */
+    function newId() {
+      const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b, i) =>
+        (i === 6 ? (b & 15) | 64 : i === 8 ? (b & 63) | 128 : b).toString(16).padStart(2, '0'),
+      ).join('')
+      return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
+    }
+
+    async function trySending() {
+      if (!submit || !failed || submit.getAttribute('aria-disabled') === 'true') return
+      submit.setAttribute('aria-disabled', 'true')
+      submit.textContent = 'Đang gửi…'
+      failed.textContent = ''
+      const status = await send().catch(() => 0)
+      submit.removeAttribute('aria-disabled')
+      submit.textContent = 'Gửi đăng ký'
+      if (status === 204 && done) {
+        const number = done.querySelector('[data-number]')
+        if (number) number.textContent = digits()
+        form?.reset()
+        fit?.replaceChildren()
+        if (form) form.hidden = true
+        done.hidden = false
+        return done.focus()
+      }
+      failed.textContent =
+        status === 429
+          ? 'Gửi nhiều lần quá. Bạn chờ một phút rồi bấm lại.'
+          : 'Chưa gửi được. Bạn bấm lại, hoặc tự gửi tin cho chúng tôi.'
+      if (self) self.hidden = false
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      showPhone(phoneIsFine())
+      if (!phoneIsFine()) return phone?.focus()
+      if (consentVersion) void trySending()
+      else compose()
+    })
+    self?.addEventListener('click', compose)
+
+    function compose() {
+      if (!form || !ready || !message || !copied) return
+      message.textContent = [
+        'Đăng ký chạy thí điểm Omnistock',
+        `Tên: ${read('name')}`,
+        `Điện thoại: ${digits()}`,
+        `Ngành: ${read('trade')}`,
+        `Quy mô: ${read('size')}`,
+        read('note') && `Đang vướng: ${read('note')}`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+      const mail = ready.querySelector<HTMLAnchorElement>('[data-mail]')
+      if (mail) {
+        const subject = encodeURIComponent('Đăng ký chạy thí điểm Omnistock')
+        mail.href = `mailto:${mail.dataset.mail}?subject=${subject}&body=${encodeURIComponent(message.textContent)}`
+      }
+      copied.textContent = ''
+      form.hidden = true
+      ready.hidden = false
+      ready.focus()
+    }
+
+    ready.querySelector('[data-back]')?.addEventListener('click', () => {
+      ready.hidden = true
+      form.hidden = false
+      form.querySelector<HTMLInputElement>('[name=name]')?.focus()
+    })
+
+    ready.querySelector('[data-copy]')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(message.textContent ?? '')
+        copied.textContent = 'Đã chép.'
+      } catch {
+        getSelection()?.selectAllChildren(message)
+        copied.textContent = 'Máy không cho chép tự động. Tin đã được bôi đen, bạn chép tay giúp.'
+      }
+    })
+  }
+</script>

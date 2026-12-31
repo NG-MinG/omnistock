@@ -1,0 +1,66 @@
+# Chỉ mở đúng đường dẫn cần dùng: /actuator và trang quản trị Keycloak không ra internet.
+http:
+  routers:
+    api:
+      rule: Host(`{{ env "API_HOST" }}`) && PathPrefix(`/api/`)
+      entryPoints: [websecure]
+      service: api
+      middlewares: [headers, limit]
+      tls: { certResolver: le }
+    auth:
+      rule: Host(`{{ env "AUTH_HOST" }}`) && (PathPrefix(`/realms/`) || PathPrefix(`/resources/`))
+      entryPoints: [websecure]
+      service: auth
+      middlewares: [headers, limit]
+      tls: { certResolver: le }
+    web-api: # cùng tên miền với web nên không cần CORS
+      rule: Host(`{{ env "WEB_HOST" }}`) && PathPrefix(`/api/`)
+      entryPoints: [websecure]
+      service: api
+      middlewares: [headers, limit]
+      tls: { certResolver: le }
+    web:
+      rule: Host(`{{ env "WEB_HOST" }}`)
+      entryPoints: [websecure]
+      service: web
+      middlewares: [headers]
+      tls: { certResolver: le }
+    photos: # một trang thực đơn là vài chục ảnh, cả quán chung một IP; API tự giới hạn riêng
+      rule: (Host(`{{ env "WEB_HOST" }}`) || Host(`{{ env "ORDER_HOST" }}`)) && PathPrefix(`/api/v1/public/photos/`)
+      entryPoints: [websecure]
+      service: api
+      middlewares: [headers]
+      tls: { certResolver: le }
+    order-api: # tên miền của khách chỉ tới được đường công khai, không tới API của nhân viên
+      rule: Host(`{{ env "ORDER_HOST" }}`) && PathPrefix(`/api/v1/public/`)
+      entryPoints: [websecure]
+      service: api
+      middlewares: [headers, limit]
+      tls: { certResolver: le }
+    order:
+      rule: Host(`{{ env "ORDER_HOST" }}`) && !PathPrefix(`/api/`)
+      entryPoints: [websecure]
+      service: order
+      middlewares: [headers]
+      tls: { certResolver: le }
+  services:
+    order:
+      loadBalancer:
+        servers: [{ url: "http://web:8081" }]
+        healthCheck: { path: /healthz, interval: 5s }
+    web:
+      loadBalancer:
+        servers: [{ url: "http://web:8080" }]
+        healthCheck: { path: /healthz, interval: 5s }
+    api:
+      loadBalancer:
+        servers: [{ url: "http://api:8080" }]
+        healthCheck: { path: /actuator/health/readiness, interval: 5s }
+    auth:
+      loadBalancer:
+        servers: [{ url: "http://keycloak:8080" }]
+  middlewares:
+    headers:
+      headers: { stsSeconds: 31536000, contentTypeNosniff: true }
+    limit: # theo IP, chặn dồn dập; giới hạn theo người dùng và theo quán nằm trong API
+      rateLimit: { average: 50, burst: 100 }

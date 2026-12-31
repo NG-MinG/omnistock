@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@omnistock/shared/palette.css";
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-line-strong: var(--line-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gone-ink: var(--gone-ink);
+  --color-tint-ink: var(--tint-ink);
+  --color-warn-ink: var(--warn-ink);
+  --radius-paper: var(--radius-paper);
+  --radius-tile: var(--radius-tile);
+  --radius-float: var(--radius-float);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: var(--ease-spring);
+  --radius-lg: var(--radius);
+  --color-gone: var(--gone);
+  --color-tint: var(--tint);
+  --color-warn: var(--warn);
+}
+
+/* Trang khách nằm trên nền xanh nhạt, nên nút lọc phải trắng mới nổi. */
+:root {
+  --chip: var(--card);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  /* 16 px: nhỏ hơn thì iPhone tự phóng to khi chạm vào ô nhập. */
+  body {
+    @apply bg-background font-sans text-base text-foreground;
+    overflow-wrap: anywhere;
+  }
+  /* Bấm nhanh hai lần không bị trình duyệt hiểu là phóng to. */
+  a,
+  button,
+  input,
+  label {
+    touch-action: manipulation;
+  }
+  button {
+    transition: scale 260ms var(--ease-spring);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  button:not(:disabled):active {
+    scale: 0.96;
+    transition-duration: 80ms;
+  }
+  :focus-visible {
+    @apply outline-3 outline-ring outline-offset-2;
+  }
+  dialog {
+    @apply m-0 mt-auto max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-float bg-card text-foreground sm:mx-auto sm:mb-auto sm:max-w-md sm:rounded-float;
+  }
+  dialog[open] {
+    display: flex;
+  }
+  html {
+    scroll-behavior: smooth;
+    @media (prefers-reduced-motion: reduce) {
+      scroll-behavior: auto;
+    }
+  }
+  dialog {
+    transition: translate 340ms var(--ease-drawer);
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+  dialog::backdrop {
+    background: rgb(6 48 31 / 0.45);
+    transition: background-color 240ms var(--ease-out);
+    @starting-style {
+      background: rgb(6 48 31 / 0);
+    }
+  }
+}
+
+/* Nút giỏ trồi lên từ mép dưới khi có món đầu tiên. */
+@utility slide-up {
+  transition: translate 420ms var(--ease-spring);
+  @starting-style {
+    translate: 0 100%;
+  }
+}

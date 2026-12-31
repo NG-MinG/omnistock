@@ -1,0 +1,39 @@
+---
+import Bottom from '../components/bottom.astro'
+import Top from '../components/top.astro'
+import WaysToReach from '../components/ways-to-reach.astro'
+import Page from '../layouts/page.astro'
+---
+
+<Page
+  title="Quyền riêng tư | Omnistock"
+  description="Trang giới thiệu Omnistock không lưu thông tin bạn nhập và không gắn công cụ theo dõi."
+>
+  <Top guide aside />
+  <main class="wrap policy" id="main">
+    <h1>Quyền riêng tư</h1>
+    <p class="lead">Áp dụng cho trang giới thiệu này, không phải cho phần mềm bán hàng.</p>
+
+    <h2>Form đăng ký</h2>
+    <p>
+      Tên, số điện thoại và những gì bạn gõ chỉ nằm trên máy của bạn. Form ghép chúng thành một tin nhắn;
+      trang không gửi tin đó đi đâu và không giữ bản nào. Đóng trang là mất.
+    </p>
+
+    <h2>Khi bạn gửi tin cho chúng tôi</h2>
+    <p>
+      Tin nằm ở Zalo, hộp thư hoặc điện thoại mà bạn đã dùng để gửi. Chúng tôi chỉ dùng nó để liên hệ lại về việc
+      chạy thí điểm. Muốn xóa, bạn nhắn cho chúng tôi theo cách bên dưới.
+    </p>
+
+    <h2>Theo dõi</h2>
+    <p>
+      Trang không đặt cookie, không gắn quảng cáo hay công cụ đếm lượt xem. Như mọi trang web, máy chủ có thể ghi lại
+      địa chỉ mạng của máy truy cập để chống phá hoại.
+    </p>
+
+    <h2>Liên hệ</h2>
+    <WaysToReach />
+  </main>
+  <Bottom />
+</Page>

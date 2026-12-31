@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "landing",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "PILOT_FORM=true",
+        "pnpm",
+        "--filter",
+        "@omnistock/landing",
+        "dev"
+      ],
+      "port": 4321
+    }
+  ]
+}

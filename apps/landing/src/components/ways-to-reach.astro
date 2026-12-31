@@ -1,0 +1,14 @@
+---
+import { address, company, email, phone, reachable, telHref, zalo } from '../contact'
+---
+
+{
+  reachable && (
+    <address class="reach">
+      {phone && <a href={telHref}><span>Điện thoại</span> {phone}</a>}
+      {zalo && <a href={zalo} rel="noopener"><span>Zalo</span> {zalo.replace(/^https?:\/\//, '')}</a>}
+      {email && <a href={`mailto:${email}`}><span>Email</span> {email}</a>}
+      {address && <p><span>{company ?? 'Địa chỉ'}</span> {address}</p>}
+    </address>
+  )
+}

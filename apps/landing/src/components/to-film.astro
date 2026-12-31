@@ -1,0 +1,19 @@
+---
+import { Image } from 'astro:assets'
+import { films } from '../films'
+
+const [overview, ...roles] = films
+if (!overview) throw new Error('Thiếu phim tổng quan')
+---
+
+<aside class="to-film" aria-label="Phim hướng dẫn">
+  <Image src={overview.cover} alt="" widths={[480, 960]} sizes="(min-width: 48rem) 40rem, 90vw" format="webp" />
+  <div>
+    <h2>Phim cho quán buffet</h2>
+    <p>Xem cả ca tối, hoặc chỉ phần việc của bạn.</p>
+    <a class="button small" href={overview.href}>Xem cả ca, {overview.minutes} phút</a>
+    <ul class="films">
+      {roles.map(({ role, href, minutes }) => (<li><a href={href}>{role}<span>{minutes} phút</span></a></li>))}
+    </ul>
+  </div>
+</aside>

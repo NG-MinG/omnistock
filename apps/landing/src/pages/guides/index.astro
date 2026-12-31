@@ -1,0 +1,107 @@
+---
+import '../../guide.css'
+import { getEntry, render } from 'astro:content'
+import Bottom from '../../components/bottom.astro'
+import GuideCards from '../../components/guide-cards.astro'
+import ToFilm from '../../components/to-film.astro'
+import Top from '../../components/top.astro'
+import { guides, pathOf, plain, roles } from '../../guides'
+import Page from '../../layouts/page.astro'
+
+async function load(id: string) {
+  const entry = await getEntry('guide', id)
+  if (!entry) throw new Error(`Thiếu bài ${id}`)
+  return { entry, ...(await render(entry)) }
+}
+
+const all = await Promise.all(
+  guides.map(async ({ slug }) => {
+    const { entry, headings } = await load(slug)
+    const tasks = headings
+      .filter((h) => /^\d+\. /.test(h.text))
+      .map((h) => ({
+        no: h.text.split('.')[0],
+        text: plain(h.text),
+        href: `${pathOf(slug)}#${h.slug}`,
+      }))
+    return { slug, title: entry.data.title, tasks }
+  }),
+)
+
+const byRole = roles.map(({ name, read }) => ({
+  name,
+  links: read.map((target) => {
+    const [slug, no] = target.split('#')
+    const guide = all.find((g) => g.slug === slug)
+    if (guide && !no) return { text: guide.title, href: pathOf(guide.slug) }
+    const task = guide?.tasks.find((t) => t.no === no)
+    if (!task) throw new Error(`Vai trò "${name}": không có mục ${target}`)
+    return task
+  }),
+}))
+
+const { Content: Day } = await load('one-day')
+const { Content: Missing } = await load('not-yet')
+---
+
+<Page
+  title="Hướng dẫn sử dụng Omnistock, từng việc có ảnh"
+  description="Cách mở quán, làm thực đơn, bán tại bàn, khách quét QR, thu tiền, đóng ca, kiểm kho trên Omnistock. Mỗi bước có ảnh chụp và số chỉ chỗ bấm."
+>
+  <Top guide />
+  <main class="wrap guide-home" id="main">
+    <h1>Hướng dẫn sử dụng</h1>
+    <p class="lead">Số đỏ trên ảnh là số của bước cần làm.</p>
+    <ToFilm />
+    <GuideCards heading="h2" />
+
+    <section>
+      <h2>Bạn làm việc gì ở quán?</h2>
+      <dl class="roles">
+        {
+          byRole.map(({ name, links }) => (
+            <div>
+              <dt>{name}</dt>
+              {links.map(({ text, href }) => (
+                <dd>
+                  <a href={href}>{text}</a>
+                </dd>
+              ))}
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section>
+      <h2>Một ngày ở quán</h2>
+      <div class="one-day"><Day /></div>
+    </section>
+
+    <section>
+      <h2>Tìm theo việc</h2>
+      <div class="index">
+        {
+          all.map(({ title, tasks }) => (
+            <details>
+              <summary>{title}</summary>
+              <ul>
+                {tasks.map(({ text, href }) => (
+                  <li>
+                    <a href={href}>{text}</a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="missing">
+      <h2>Chưa làm được</h2>
+      <Missing />
+    </section>
+  </main>
+  <Bottom />
+</Page>

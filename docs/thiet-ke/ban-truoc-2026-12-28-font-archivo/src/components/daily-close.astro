@@ -1,0 +1,67 @@
+---
+// Số mẫu ở docs/09-giai-phap-nghiep-vu.md, mục 3.1.
+const rows = [
+  {
+    name: 'Tiền mặt',
+    expected: '4.200.000',
+    actual: '4.150.000',
+    gap: '−50.000',
+    why: 'Ca chiều, quầy 1 đếm thiếu. Việc cần làm: hỏi người giữ ca, ghi lại lý do.',
+  },
+  {
+    name: 'Chuyển khoản',
+    expected: '7.900.000',
+    actual: '8.020.000',
+    gap: '+120.000',
+    why: 'Một khoản vào lúc 19:42 chưa biết của bill nào. Việc cần làm: gắn vào đúng bill.',
+  },
+  { name: 'Khách nợ', expected: '350.000', actual: '350.000' },
+  {
+    name: 'Hóa đơn điện tử',
+    expected: '12.450.000',
+    actual: '12.270.000',
+    gap: '−180.000',
+    why: 'Hai hóa đơn gửi bị lỗi. Việc cần làm: bấm gửi lại trước khi hết ngày.',
+  },
+]
+---
+
+<figure class="close">
+  <div class="sheet"><div class="slip">
+    <div class="slip-head">
+      <p class="slip-title">Bản chốt ngày</p>
+      <p>Theo đơn: <b>12.450.000 ₫</b></p>
+    </div>
+    <div class="line line-head" aria-hidden="true">
+      <span>Khoản</span><span>Phải có</span><span>Thực tế</span><span>Lệch</span>
+    </div>
+    {
+      rows.map((r) =>
+        r.why ? (
+          <details name="lech">
+            <summary class="line">
+              <span>{r.name}</span>
+              <span class="num"><span class="sr">phải có </span>{r.expected}</span>
+              <span class="num hand"><span class="sr">thực tế </span>{r.actual}</span>
+              <span class="num gap"><span class="sr">lệch </span>{r.gap}
+                <svg class="pen" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true">
+                  <path pathLength="1" d="M88 7C58 1 14 5 6 20c-7 15 27 24 60 23 30-1 50-10 48-22C112 9 76 3 44 9" />
+                </svg>
+              </span>
+            </summary>
+            <p>{r.why}</p>
+          </details>
+        ) : (
+          <div class="line matched">
+            <span>{r.name}</span>
+            <span class="num"><span class="sr">phải có </span>{r.expected}</span>
+            <span class="num hand"><span class="sr">thực tế </span>{r.actual}</span>
+            <span class="num">khớp</span>
+          </div>
+        ),
+      )
+    }
+    <p class="slip-foot">Còn 3 khoản cần xem. Bấm vào dòng lệch để biết vì sao.</p>
+  </div></div>
+  <figcaption>Sắp có. Số liệu là ví dụ, bấm thử một dòng lệch để xem.</figcaption>
+</figure>

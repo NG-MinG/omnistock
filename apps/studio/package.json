@@ -1,0 +1,30 @@
+{
+  "name": "@omnistock/studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "remotion studio src/index.ts --public-dir=phoi",
+    "check": "tsc",
+    "assets": "node scripts/assets.ts",
+    "shoot": "scripts/shoot-all.sh",
+    "bake": "scripts/bake-all.sh && node scripts/pack.ts",
+    "render": "node scripts/render.ts",
+    "voice": "node scripts/voice.ts",
+    "render:service": "node scripts/render-service.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "typescript": "7.1.2"
+  }
+}

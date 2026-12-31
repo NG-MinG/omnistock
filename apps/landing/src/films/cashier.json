@@ -1,0 +1,206 @@
+{
+  "seconds": 367,
+  "chapters": [
+    {
+      "title": "Mở đầu",
+      "at": 0,
+      "lead": "",
+      "scenes": [
+        {
+          "title": "Việc của thu ngân",
+          "who": "",
+          "at": 0,
+          "lines": [
+            "Phim này dành cho thu ngân: mở ca, thu tiền, xử lý các trường hợp khó, rồi đóng ca.",
+            "Bạn là người giữ ngăn tiền. Làm đúng thứ tự trong phim thì cuối ca sẽ khớp."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Đầu ca",
+      "at": 12.4,
+      "lead": "Chưa mở ca thì máy không cho thu tiền. Vì vậy đây luôn là việc đầu tiên.",
+      "scenes": [
+        {
+          "title": "Mở ca",
+          "who": "Thu ngân",
+          "at": 18.07,
+          "lines": [
+            "Đếm tiền lẻ đang có trong ngăn trước, rồi mới bấm mở ca.",
+            "Vào Tiền và ca, bấm Mở ca. Nhập đúng số tiền bạn vừa đếm.",
+            "Đọc lại số tiền ghi trên nút rồi bấm. Từ đây bạn chịu trách nhiệm ngăn tiền này.",
+            "Dòng này cho biết bạn đang giữ ngăn nào, từ lúc mấy giờ."
+          ]
+        },
+        {
+          "title": "Ghi khách đặt bàn",
+          "who": "Thu ngân",
+          "at": 40.23,
+          "lines": [
+            "Khách gọi điện giữ bàn thì ghi ngay trong lúc nghe máy, để không xếp nhầm người khác vào.",
+            "Vào Đặt bàn, bấm Đặt bàn. Ghi tên, số điện thoại và số khách.",
+            "Chọn giờ khách tới và bàn muốn giữ. Bàn đã có người đặt trùng giờ thì máy sẽ báo.",
+            "Bấm Giữ chỗ. Tới giờ, sơ đồ bàn tự nhắc là bàn này đang giữ."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Thu tiền",
+      "at": 72.86666666666666,
+      "lead": "Thu tiền luôn theo một thứ tự: kiểm vé, kiểm bill, đọc số tiền, cầm tiền, rồi mới bấm.",
+      "scenes": [
+        {
+          "title": "Kiểm bill trước khi thu",
+          "who": "Thu ngân",
+          "at": 79.03,
+          "lines": [
+            "Nhìn lướt một lần trước khi đọc số tiền cho khách.",
+            "Mở bàn của khách. Số vé phải bằng số khách.",
+            "Món ghi Trong vé thì không tính tiền. Đồ uống và món ngoài vé thì có giá.",
+            "Khách muốn xem trước thì bấm In tạm tính. Nên giảm giá trước bước này."
+          ]
+        },
+        {
+          "title": "Thu tiền mặt",
+          "who": "Thu ngân",
+          "at": 97.8,
+          "lines": [
+            "Đọc số tiền cho khách nghe, nhận tiền, thối tiền, rồi mới bấm xác nhận.",
+            "Bấm Thu. Số tiền trên nút là tổng phải thu.",
+            "Nhập số tiền khách đưa. Máy tính luôn số phải thối.",
+            "Cầm đủ tiền rồi mới bấm Đã nhận. Thu đủ thì bàn tự đóng."
+          ]
+        },
+        {
+          "title": "Nhiều người trả chung một bill",
+          "who": "Thu ngân",
+          "at": 119.17,
+          "lines": [
+            "Hai người chia đôi tiền thì không cần tách bill. Chỉ cần thu hai lần.",
+            "Bấm Thu, rồi sửa Số tiền thu thành phần của người thứ nhất.",
+            "Nhận tiền rồi bấm Đã nhận. Máy ghi lại lần thu này và báo còn thiếu bao nhiêu.",
+            "Người thứ hai trả nốt phần còn lại. Đủ tiền thì bàn mới đóng."
+          ]
+        },
+        {
+          "title": "Khách trả riêng từng món",
+          "who": "Thu ngân",
+          "at": 146.5,
+          "lines": [
+            "Có người muốn trả riêng phần của mình thì tách bill, để mỗi người thấy đúng món mình trả.",
+            "Bấm ba chấm cạnh In tạm tính, chọn Tách bill.",
+            "Đánh dấu món của người trả riêng, rồi chuyển sang bill mới.",
+            "Bàn giờ có hai bill. Chọn từng bill để thu, hai khoản không lẫn vào nhau."
+          ]
+        },
+        {
+          "title": "Bàn thiếu vé",
+          "who": "Thu ngân",
+          "at": 170.33,
+          "lines": [
+            "Số khách nhiều hơn số vé thì hỏi khách trước. Có thể còn người chưa mua vé.",
+            "Bàn này có bốn khách mà chỉ có ba vé, nên máy nhắc ngay từ đầu.",
+            "Thu xong, máy hỏi vì sao thiếu. Hãy chọn đúng lý do thật.",
+            "Bấm Vẫn đóng. Thiếu nhiều tiền thì chủ quán nhận được cảnh báo, kèm lý do bạn chọn."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Việc cần người duyệt",
+      "at": 196.2,
+      "lead": "Giảm giá và hoàn tiền rất dễ nhầm, nên luôn có người thứ hai xem lại.",
+      "scenes": [
+        {
+          "title": "Giảm giá cho khách",
+          "who": "Thu ngân và quản lý",
+          "at": 201.8,
+          "lines": [
+            "Giảm giá phải làm trước khi thu tiền. Thu rồi thì không giảm được nữa.",
+            "Bấm ba chấm cạnh In tạm tính, chọn Giảm giá.",
+            "Chọn mức giảm và lý do, rồi bấm nút giảm.",
+            "Nhãn Chờ duyệt nghĩa là tổng tiền chưa đổi. Đừng thu vội.",
+            "Quản lý xem trên điện thoại rồi bấm Cho giảm. Lúc này bill mới giảm."
+          ]
+        },
+        {
+          "title": "Thu nhầm, phải hoàn tiền",
+          "who": "Thu ngân",
+          "at": 239.77,
+          "lines": [
+            "Lần thu đã ghi thì không sửa và không xóa được. Thu nhầm thì hoàn lại.",
+            "Mở lại đơn đã thu, bấm Hoàn tiền ở đúng lần thu đó.",
+            "Nhập số tiền hoàn và ghi rõ lý do, rồi bấm Xin hoàn.",
+            "Lần hoàn đang chờ duyệt. Chưa đưa tiền cho khách tới khi quản lý đồng ý."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tiền không qua bàn",
+      "at": 266.56666666666666,
+      "lead": "Có hai khoản hay bị quên: khách mua mang về, và tiền quán lấy ra chi vặt.",
+      "scenes": [
+        {
+          "title": "Bán mang đi",
+          "who": "Thu ngân",
+          "at": 272.53,
+          "lines": [
+            "Khách mua mang về thì không cần mở bàn.",
+            "Vào Mang đi, chạm món khách mua, rồi ghi tên để gọi khi xong.",
+            "Bấm Gửi bếp. Máy hỏi thu tiền luôn, vì khách mang đi thường trả trước.",
+            "Nhận tiền rồi bấm Đã nhận. Món xong thì gọi đúng tên khách."
+          ]
+        },
+        {
+          "title": "Lấy tiền ra chi vặt",
+          "who": "Thu ngân",
+          "at": 292.83,
+          "lines": [
+            "Lấy tiền trong ngăn đi mua đá mà không ghi thì cuối ca sẽ thiếu đúng số đó.",
+            "Ở Tiền và ca, bấm Chi khác ngay lúc lấy tiền ra.",
+            "Ghi số tiền và lý do, rồi bấm ghi.",
+            "Khoản chi hiện ở đây. Nhắc quản lý duyệt trước khi bạn đóng ca."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cuối ca",
+      "at": 318.1333333333333,
+      "lead": "Đóng ca là đếm tiền thật trước, xem số của máy sau. Làm ngược lại thì số đếm không còn ý nghĩa.",
+      "scenes": [
+        {
+          "title": "Đếm tiền, đóng ca",
+          "who": "Thu ngân",
+          "at": 325.3,
+          "lines": [
+            "Đếm hết tiền trong ngăn, gồm cả tiền lẻ đầu ca.",
+            "Bấm Đóng ca, rồi nhập số tiền bạn đếm được.",
+            "Máy không cho xem số phải có trước khi bạn gửi. Gửi rồi thì không sửa được, nên đếm lại cho chắc.",
+            "Bấm Đã đếm. Kết quả hiện ngay: ca khớp, thiếu hay thừa bao nhiêu.",
+            "Bấm Xem cách tính để thấy từng khoản vào, ra. Lệch ở đâu thì tìm từ đây."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Kết",
+      "at": 355.43333333333334,
+      "lead": "",
+      "scenes": [
+        {
+          "title": "Ba điều cần nhớ",
+          "who": "",
+          "at": 355.43,
+          "lines": [
+            "Cầm tiền rồi mới bấm. Việc cần duyệt thì chờ duyệt. Đếm tiền thật trước khi đóng ca.",
+            "Quên việc nào thì bấm tên việc đó cạnh phim để xem lại đúng đoạn."
+          ]
+        }
+      ]
+    }
+  ]
+}

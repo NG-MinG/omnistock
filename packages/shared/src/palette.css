@@ -1,0 +1,249 @@
+/* Một màu xanh ngọc trên nền trắng, xám ngả xanh. Hổ phách và đỏ chỉ ở nhãn nhỏ, khi có nghĩa.
+   Nghĩa của từng màu: .claude/skills/omnistock-design/SKILL.md */
+:root {
+  --background: #eef6f1;
+  --foreground: #1c2a25;
+  --card: #ffffff;
+  --card-foreground: #1c2a25;
+  --popover: #ffffff;
+  --popover-foreground: #1c2a25;
+  --ink: #06301f;
+  --ink-foreground: #ffffff;
+  --ink-muted: #c4e6d8;
+  --primary: #0b7a5a;
+  --primary-strong: #086148;
+  --primary-foreground: #ffffff;
+  --secondary: #eff4f1;
+  --secondary-foreground: #43534c;
+  --muted: #f7faf8;
+  --muted-foreground: #5c6c65;
+  --accent: #f1f9f5;
+  --accent-foreground: #086148;
+  --destructive: #ae2749;
+  --border: #e1eae5;
+  --line-strong: #d3ddd8;
+  /* Viền ô nhập: nhạt theo yêu cầu; nhãn và viền ngọc khi đang gõ mới là thứ giúp nhận ra ô. */
+  --input: #cdd8d2;
+  /* Công tắc đang tắt, ô đánh dấu, mốc so sánh: nhỏ nên phải đậm hơn viền ô. */
+  --off: #9aaca3;
+  /* Viền của ô đang được chọn bằng bàn phím: phải đạt 3:1 trên trắng và trên nền trang. */
+  --ring: #2a9674;
+  /* Thanh, cột trong biểu đồ; con số luôn ghi cạnh nên không cần đậm. */
+  --chart: #8fd0b8;
+  /* Đang diễn ra. */
+  --tint: #def3e9;
+  --tint-ink: #086148;
+  /* Nền chữ cái đầu của người chưa có ảnh: năm sắc cạnh nhau, chỉ để phân biệt, không mang nghĩa. */
+  --who-1: #dff2e4;
+  --who-1-ink: #23693f;
+  --who-2: #dcedfb;
+  --who-2-ink: #1f5f93;
+  --who-3: #d8f0f1;
+  --who-3-ink: #1a6167;
+  --who-4: #e9e6f8;
+  --who-4-ink: #54479c;
+  --who-5: #e1e7ef;
+  --who-5-ink: #45566d;
+  /* Kênh bán: mỗi kênh một màu để nhận ra khi liếc, chỉ ở dấu kênh và thanh chia phần. Chữ, biểu tượng trắng đọc được trên mọi màu. */
+  --ch-shop: #0b7a5a;
+  --ch-qr: #6440ae;
+  --ch-web: #8a6100;
+  --ch-zalo: #0b76c5;
+  --ch-facebook: #2b4a9b;
+  --ch-shopee: #d03e1b;
+  --ch-tiktok: #1c2a25;
+  --ch-lazada: #a81c78;
+  --ch-grab: #47820d;
+  --ch-food: #b8560b;
+  --ch-courier: #56657c;
+  /* Cần người làm tiếp. */
+  --warn: #fcf1df;
+  --warn-ink: #7e4e1e;
+  /* Đã hủy, đã hết. */
+  --gone: #fbeef0;
+  --gone-ink: #94344d;
+  /* Ba bậc nổi, thay cho viền: 1 là thứ bấm được, 2 là đang rê tới hoặc phải làm, 3 là nằm trên nội dung. */
+  --lift-1:
+    0 0 0 1px rgb(6 48 31 / 0.05), 0 1px 2px rgb(6 48 31 / 0.07), 0 3px 8px -3px rgb(6 48 31 / 0.08);
+  --lift-2:
+    0 0 0 1px rgb(6 48 31 / 0.06), 0 2px 4px rgb(6 48 31 / 0.06),
+    0 12px 24px -10px rgb(6 48 31 / 0.2);
+  --lift-3: 0 0 0 1px rgb(6 48 31 / 0.06), 0 24px 48px -16px rgb(6 48 31 / 0.32);
+  /* Thanh dính đáy: bóng hắt lên trên. */
+  --lift-dock: 0 -12px 32px -16px rgb(6 48 31 / 0.25);
+  /* Nhãn 10, ô nhập 12, thẻ 18, hộp nổi 24, nút tròn hẳn: thứ nằm trong luôn bo nhỏ hơn thứ bao ngoài. */
+  --radius-paper: 0.625rem;
+  --radius: 0.75rem;
+  --radius-tile: 1.125rem;
+  --radius-float: 1.5rem;
+  /* Ra nhanh rồi lắng xuống; lò xo chỉ quá đà 4%, như vật thật dừng lại. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: linear(
+    0,
+    0.068,
+    0.223,
+    0.405,
+    0.581,
+    0.73,
+    0.847,
+    0.931,
+    0.986,
+    1.018,
+    1.034,
+    1.038,
+    1.036,
+    1.03,
+    1.023,
+    1.017,
+    1.011,
+    1.006,
+    1.003,
+    1.001,
+    0.999,
+    0.999,
+    1
+  );
+}
+
+@utility lift-1 {
+  box-shadow: var(--lift-1);
+}
+@utility lift-2 {
+  box-shadow: var(--lift-2);
+}
+@utility lift-3 {
+  box-shadow: var(--lift-3);
+}
+@utility lift-dock {
+  box-shadow: var(--lift-dock);
+}
+
+/* Thẻ: danh sách, form, khối số liệu. */
+@utility sheet {
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--lift-1);
+}
+
+/* Thẻ nổi hơn một bậc: thứ phải nấu hoặc phải trả tiền. */
+@utility ticket {
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--lift-2);
+}
+
+/* Tiêu đề và số lớn. */
+@utility display {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Nét mảnh để biểu tượng đứng sau chữ, không tranh với chữ. CSS thắng thuộc tính `stroke-width`. */
+.lucide {
+  stroke-width: 1.5;
+}
+
+/* Vật vừa xuất hiện thì trồi nhẹ lên chỗ của nó. Chạy một lần lúc được thêm vào trang; dữ liệu tự
+   tải lại không làm nó chạy lại, vì phần tử vẫn là phần tử cũ. */
+@utility rise {
+  transition:
+    opacity 260ms var(--ease-out),
+    translate 420ms var(--ease-spring);
+  transition-delay: calc(var(--i, 0) * 28ms);
+  @starting-style {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* Danh sách hiện nối nhau; từ mục thứ tám trở đi vào cùng lúc để không ai phải chờ. */
+@utility rise-list {
+  & > * {
+    --i: 7;
+    @apply rise;
+  }
+  & > :nth-child(1) {
+    --i: 0;
+  }
+  & > :nth-child(2) {
+    --i: 1;
+  }
+  & > :nth-child(3) {
+    --i: 2;
+  }
+  & > :nth-child(4) {
+    --i: 3;
+  }
+  & > :nth-child(5) {
+    --i: 4;
+  }
+  & > :nth-child(6) {
+    --i: 5;
+  }
+  & > :nth-child(7) {
+    --i: 6;
+  }
+}
+
+/* Con số vừa đổi: đặt `key` bằng chính giá trị để số mới trượt vào. */
+@utility tick {
+  display: inline-block;
+  transition: translate 260ms var(--ease-spring);
+  @starting-style {
+    translate: 0 0.25em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Nút lọc: một hàng, cái đang chọn tô đặc. */
+@utility chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--chip, var(--card));
+  color: var(--secondary-foreground);
+  outline: none;
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+  &:hover {
+    background: var(--muted);
+  }
+  &:focus-visible {
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  &[aria-pressed="true"],
+  &[aria-current="true"] {
+    border-color: transparent;
+    background: var(--tint);
+    color: var(--tint-ink);
+  }
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+}
+
+@utility chip-count {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  [aria-pressed="true"] > & {
+    color: inherit;
+  }
+}

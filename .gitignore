@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+node_modules/
+target/
+build/
+dist/
+dist-pilot/
+.DS_Store
+test-results/
+playwright-report/
+.astro/
+.pnpm-store/
+apps/admin/preview/anh/
+.claude/settings.local.json
+# Bản nén giao diện cũ và phim xuất thử: nặng, chỉ giữ trên máy
+docs/thiet-ke/**/*.tgz
+apps/studio/out/
+# Gói và liên kết dự án Vercel trên máy
+.vercel/
+
+__pycache__/

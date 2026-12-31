@@ -1,0 +1,74 @@
+# Môi trường trên máy cá nhân. Chỉ mở cổng trên 127.0.0.1; mật khẩu ở đây không dùng ở nơi khác.
+name: omnistock
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: omnistock
+      POSTGRES_PASSWORD: local-only
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "omnistock"]
+      interval: 3s
+      retries: 20
+
+  keycloak: # đăng nhập: http://localhost:8081, quản trị admin / local-only
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: local-only
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
+    ports: ["127.0.0.1:8081:8080"]
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+      - ../keycloak/common-passwords.txt:/opt/keycloak/data/password-blacklists/common-passwords.txt:ro
+      - ../keycloak/themes/omnistock:/opt/keycloak/themes/omnistock:ro
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"
+      interval: 5s
+      retries: 40
+
+  storage: # kho tệp chuẩn S3 giữ ảnh món
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["sh", "-c", "mkdir -p /data/omnistock && exec versitygw --health /health posix /data"]
+    environment: { ROOT_ACCESS_KEY: local-only, ROOT_SECRET_KEY: local-only }
+    ports: ["127.0.0.1:7070:7070"]
+    volumes: ["photos:/data"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
+      interval: 3s
+      retries: 20
+
+  vault: # kho Object Lock giữ băm nhật ký, tài khoản khác kho ảnh; bucket do `make up` tạo
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["sh", "-c", "mkdir -p /vault/data /vault/versions && exec versitygw --health /health posix --versioning-dir /vault/versions /vault/data"]
+    environment: { ROOT_ACCESS_KEY: vault-local-only, ROOT_SECRET_KEY: vault-local-only }
+    ports: ["127.0.0.1:7071:7070"]
+    volumes: ["vault:/vault"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
+      interval: 3s
+      retries: 20
+
+  mailpit: # hộp thư giả nhận mọi email: http://localhost:8025
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8025:8025"]
+
+  observability: # log, metric, trace: http://localhost:3000. Chỉ bật khi cần (make up-all).
+    image: grafana/otel-lgtm:0.44.0
+    profiles: [observability]
+    ports: ["127.0.0.1:3000:3000", "127.0.0.1:4318:4318"]
+
+volumes:
+  photos:
+  pgdata:
+  vault:

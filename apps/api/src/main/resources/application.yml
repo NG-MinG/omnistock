@@ -1,0 +1,73 @@
+# Mặc định an toàn cho mọi môi trường. Khác biệt giữa staging và production đặt bằng biến môi
+# trường, không tạo thêm file profile: cùng một image chạy ở mọi nơi.
+spring:
+  application:
+    name: omnistock-api
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 45000.5 đồng phải bị từ chối, không âm thầm cắt phần lẻ
+  datasource: # role ứng dụng: không sở hữu bảng, chịu RLS
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/omnistock}
+    username: ${DB_APP_USER:omnistock_app}
+    password: ${DB_APP_PASSWORD}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false # không để giá trị cột (email, tên khách) lọt vào thông báo lỗi
+  jpa:
+    open-in-view: false # không giữ kết nối database suốt request
+    hibernate:
+      ddl-auto: validate # schema do Flyway quản; entity lệch bảng thì không khởi động được
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100 # chặn N+1 khi đọc danh sách
+        jdbc.batch_size: 50
+        order_inserts: true
+        order_updates: true
+  flyway: # role sở hữu schema: chỉ dùng cho migration
+    user: ${DB_OWNER_USER:omnistock_owner}
+    password: ${DB_OWNER_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/omnistock}
+          audiences: omnistock-api
+omnistock:
+  storage: # kho tệp chuẩn S3 cho ảnh
+    endpoint: ${S3_ENDPOINT}
+    region: ${S3_REGION}
+    bucket: ${S3_BUCKET}
+    access-key: ${S3_ACCESS_KEY}
+    secret-key: ${S3_SECRET_KEY}
+  maps: # bản đồ tính phí giao theo km (docs/specs/ORD-5); trống thì không cửa hàng nào chọn được
+    endpoint: ${MAPS_ENDPOINT:https://maps.track-asia.com}
+    key: ${MAPS_KEY:}
+    quote-secret: ${MAPS_QUOTE_SECRET:} # từ 32 ký tự, mọi bản API dùng chung
+  audit:
+    anchor: # kho Object Lock giữ băm nhật ký; phải là tài khoản KHÁC kho ảnh
+      endpoint: ${AUDIT_S3_ENDPOINT}
+      region: ${AUDIT_S3_REGION}
+      bucket: ${AUDIT_S3_BUCKET}
+      access-key: ${AUDIT_S3_ACCESS_KEY}
+      secret-key: ${AUDIT_S3_SECRET_KEY}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  otlp:
+    metrics:
+      export:
+        enabled: false # bật cùng địa chỉ nhận ở từng môi trường
+springdoc: # tài liệu API lộ toàn bộ đường dẫn nên chỉ bật ở local
+  default-produces-media-type: application/json
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

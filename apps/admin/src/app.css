@@ -1,0 +1,560 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@omnistock/shared/palette.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-primary-strong: var(--primary-strong);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-gone-ink: var(--gone-ink);
+  --color-tint-ink: var(--tint-ink);
+  --color-warn-ink: var(--warn-ink);
+  --radius-paper: var(--radius-paper);
+  --radius-tile: var(--radius-tile);
+  --radius-float: var(--radius-float);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: var(--ease-spring);
+  /* Người dùng đang đứng và liếc nhanh, nên chữ thường 15 px, chữ phụ 13 px. */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  /* Bốn cỡ cho cả ứng dụng: 13, 15, 18, 26. Số chính của màn là thứ duy nhất ở cỡ lớn nhất. */
+  --text-lg: 1.125rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.25;
+  --color-gone: var(--gone);
+  --color-tint: var(--tint);
+  --color-who-1: var(--who-1);
+  --color-who-1-ink: var(--who-1-ink);
+  --color-who-2: var(--who-2);
+  --color-who-2-ink: var(--who-2-ink);
+  --color-who-3: var(--who-3);
+  --color-who-3-ink: var(--who-3-ink);
+  --color-who-4: var(--who-4);
+  --color-who-4-ink: var(--who-4-ink);
+  --color-who-5: var(--who-5);
+  --color-who-5-ink: var(--who-5-ink);
+  --color-warn: var(--warn);
+  --color-ch-shop: var(--ch-shop);
+  --color-ch-qr: var(--ch-qr);
+  --color-ch-web: var(--ch-web);
+  --color-ch-zalo: var(--ch-zalo);
+  --color-ch-facebook: var(--ch-facebook);
+  --color-ch-shopee: var(--ch-shopee);
+  --color-ch-tiktok: var(--ch-tiktok);
+  --color-ch-lazada: var(--ch-lazada);
+  --color-ch-grab: var(--ch-grab);
+  --color-ch-food: var(--ch-food);
+  --color-ch-courier: var(--ch-courier);
+  --font-heading: var(--font-sans);
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-chart: var(--chart);
+  --color-off: var(--off);
+  --color-line-strong: var(--line-strong);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Khung làm việc: một mặt trắng liền với thanh bên, các phần ngăn nhau bằng đường kẻ mảnh.
+   `--pad` là lề của khung; `bleed` cho đường kẻ và hàng chạy sát mép, `pad` trả chữ về đúng lề. */
+@utility panel {
+  --pad: 1rem;
+  @variant md {
+    --pad: 1.75rem;
+  }
+}
+/* Màn hai ngăn hay nhiều làn thì kéo tới đáy; màn khác cao vừa nội dung. */
+.work {
+  @variant md {
+    flex-grow: 0;
+    overflow: clip;
+    &:has(.split:not(.hug), .fill) {
+      flex-grow: 1;
+      padding-bottom: 0;
+    }
+  }
+}
+@utility bleed {
+  margin-inline: calc(var(--pad) * -1);
+}
+@utility pad {
+  padding-inline: var(--pad);
+}
+/* Danh sách chạy hết bề ngang tấm; mỗi hàng tự đặt `pad`. */
+@utility rows {
+  margin-inline: calc(var(--pad) * -1);
+  & > * + * {
+    border-top: 1px solid var(--border);
+  }
+}
+/* Hai ngăn của cùng một tấm. Hẹp thì xếp dọc; rộng thì đặt `lg:grid lg:grid-cols-…`, vạch chạy tới đáy. */
+@utility split {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-inline: calc(var(--pad) * -1);
+  & > * {
+    min-width: 0;
+    padding-inline: var(--pad);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground text-sm;
+  }
+  /* Bấm nhanh hai lần không bị trình duyệt hiểu là phóng to. */
+  a,
+  button,
+  input,
+  label {
+    touch-action: manipulation;
+  }
+  button:not(:disabled),
+  [role="switch"] {
+    cursor: pointer;
+  }
+  /* Ngón tay cần vùng chạm 44 px; chuột thì giữ gọn. */
+  @media (pointer: coarse) {
+    [data-slot="button"],
+    [data-slot="input"],
+    [data-slot="tabs-trigger"],
+    [data-slot="dropdown-menu-item"] {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+    [data-slot="input"],
+    [data-slot="textarea"],
+    [data-slot="input-group-control"] {
+      min-height: 2.75rem;
+      font-size: 1rem;
+    }
+  }
+}
+
+/* Thanh so sánh: xanh là số đang nói tới, `data-quiet` là mốc để so. */
+.bar {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--primary);
+}
+.bar[data-quiet] {
+  color: var(--off);
+}
+.bar::-webkit-progress-bar {
+  background: transparent;
+}
+.bar::-webkit-progress-value {
+  border-radius: 999px;
+  background: currentColor;
+}
+.bar::-moz-progress-bar {
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* Base UI thường tự chèn thẻ style này; CSP chặn nên đặt ở đây. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tem mã vạch: chỉ hiện khi in, và khi đó che mọi thứ khác. */
+@page tem {
+  size: 40mm 30mm;
+  margin: 0;
+}
+@page tem-a4 {
+  size: A4;
+  margin: 8mm;
+}
+.labels {
+  display: none;
+}
+@media print {
+  body:has(> .labels > li) > :not(.labels) {
+    display: none;
+  }
+  .labels {
+    display: block;
+    color: black;
+  }
+  .labels > li {
+    display: flex;
+    flex-direction: column;
+    gap: 1mm;
+    overflow: hidden;
+    break-inside: avoid;
+    width: 40mm;
+    height: 30mm;
+    padding: 2mm 3mm;
+    font-size: 8pt;
+    line-height: 1.2;
+  }
+  .labels svg {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+  .label-name {
+    font-weight: 600;
+  }
+  .label-code {
+    font-size: 6.5pt;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+  .label-price {
+    font-size: 11pt;
+    line-height: 1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .labels-tem {
+    page: tem;
+  }
+  .labels-a4 {
+    page: tem-a4;
+  }
+  .labels-a4 > li {
+    display: inline-flex;
+    vertical-align: top;
+    margin: 0 4mm 4mm 0;
+    outline: 0.2mm dashed #999;
+  }
+  .labels-tem > li {
+    break-after: page;
+  }
+  .labels-tem > li:last-child {
+    break-after: auto;
+  }
+}
+
+/* Phiếu in (docs/specs/PRN-1). Ngoài lúc in thì tờ phiếu chỉ nằm chờ để đo, không chiếm chỗ. */
+@page slip-roll {
+  margin: 0;
+}
+@page slip-a5 {
+  size: A5;
+  margin: 10mm;
+}
+@page slip-a4 {
+  size: A4;
+  margin: 14mm;
+}
+.slip-room {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.slip {
+  background: white;
+  color: black;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+/* Máy 58 mm in được 48 mm, máy 80 mm in được 72 mm. */
+.slip-MM58 {
+  width: 58mm;
+  padding: 3mm 5mm;
+  font-size: 8.5pt;
+}
+.slip-MM80 {
+  width: 80mm;
+  padding: 4mm;
+  font-size: 10pt;
+}
+.slip-A5 {
+  width: 148mm;
+  padding: 10mm;
+  font-size: 10pt;
+}
+.slip-A4 {
+  width: 210mm;
+  padding: 14mm;
+  font-size: 11pt;
+}
+.slip img {
+  width: auto;
+  max-width: 40mm;
+  height: 16mm;
+  margin-bottom: 1mm;
+  object-fit: contain;
+}
+.slip-shop,
+.slip-strong,
+.slip-title h2 {
+  font-weight: 600;
+}
+.slip-shop,
+.slip-title h2 {
+  font-size: 1.2em;
+}
+.slip-title {
+  margin-block: 2.5mm;
+}
+.slip-mark {
+  margin-block: 1.5mm;
+  border: 0.3mm solid;
+  padding: 0.8mm 1.5mm;
+  font-weight: 600;
+  text-align: center;
+}
+.slip-small {
+  display: block;
+  font-size: 0.88em;
+}
+.slip-block {
+  margin-top: 1.5mm;
+  border-top: 0.2mm solid;
+  padding-top: 1.5mm;
+}
+.slip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 3mm;
+  padding-block: 0.3mm;
+  break-inside: avoid;
+}
+.slip-row > :first-child {
+  min-width: 0;
+}
+.slip-row > :nth-child(2) {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.slip-row.slip-strong {
+  font-size: 1.12em;
+}
+.slip-foot {
+  margin-top: 2.5mm;
+  white-space: pre-line;
+  text-align: center;
+}
+.slip > .slip-small,
+.slip-printed {
+  margin-top: 2mm;
+}
+/* Dòng chữ tự soạn, đường kẻ, khoảng trống (docs/specs/PRN-3). */
+.slip-text {
+  padding-block: 0.4mm;
+}
+.slip-CENTER {
+  text-align: center;
+}
+.slip-RIGHT {
+  text-align: right;
+}
+.slip-SMALL {
+  font-size: 0.88em;
+}
+.slip-LARGE {
+  font-size: 1.3em;
+}
+.slip-bold {
+  font-weight: 600;
+}
+.slip-rule {
+  margin-block: 1.5mm;
+  border-top: 0.2mm solid;
+}
+.slip-space {
+  height: 4mm;
+}
+/* Chỉ ở bản xem trước: khối đang sửa. */
+.slip-picked {
+  outline: 1px solid var(--primary);
+  outline-offset: 1px;
+  background: var(--tint);
+}
+.slip-picked:empty {
+  outline: none;
+}
+.slip-line {
+  height: 7mm;
+  border-bottom: 0.2mm dotted;
+}
+.slip-qr {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  break-inside: avoid;
+}
+.slip-qr > svg {
+  flex: none;
+  width: 26mm;
+}
+/* Khổ 58 mm không đủ chỗ cho chữ cạnh mã. */
+.slip-MM58 .slip-qr {
+  display: block;
+}
+.slip-signs {
+  display: flex;
+  justify-content: space-around;
+  gap: 4mm;
+  height: 20mm;
+  margin-top: 4mm;
+  text-align: center;
+  break-inside: avoid;
+}
+.slip-station {
+  display: block;
+}
+.slip-kitchen li {
+  display: flex;
+  gap: 2mm;
+  border-top: 0.2mm solid;
+  padding-block: 1.5mm;
+  font-weight: 600;
+  font-size: 1.35em;
+  line-height: 1.25;
+  break-inside: avoid;
+}
+.slip-kitchen li > :first-child {
+  flex: none;
+}
+.slip-options,
+.slip-note {
+  display: block;
+  font-size: 0.85em;
+}
+.slip-options {
+  font-weight: 400;
+}
+.slip-note {
+  margin-top: 0.8mm;
+  border: 0.3mm solid;
+  padding: 0.6mm 1.2mm;
+  font-weight: 600;
+}
+.slip-table {
+  width: 100%;
+  margin-block: 2mm;
+  border-collapse: collapse;
+}
+.slip-table tr {
+  border-bottom: 0.2mm solid;
+  break-inside: avoid;
+}
+.slip-table :is(th, td) {
+  padding: 1mm 0 1mm 2mm;
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.slip-table th {
+  font-weight: 600;
+}
+.slip-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+/* Giấy cuộn không đủ chỗ cho bốn cột: tên hàng chiếm một dòng, số nằm dưới. */
+:is(.slip-MM58, .slip-MM80) .slip-table {
+  display: block;
+}
+:is(.slip-MM58, .slip-MM80) .slip-table :is(thead, tbody) {
+  display: block;
+}
+:is(.slip-MM58, .slip-MM80) .slip-table tr {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 3mm;
+  padding-block: 0.8mm;
+}
+:is(.slip-MM58, .slip-MM80) .slip-table :is(th, td) {
+  padding: 0;
+}
+:is(.slip-MM58, .slip-MM80) .slip-table :is(th, td):first-child {
+  flex: 0 0 100%;
+}
+/* Xem trước: tờ lớn thu lại cho vừa màn hình. */
+.slip-view-A5 {
+  zoom: 0.8;
+}
+.slip-view-A4 {
+  zoom: 0.62;
+}
+@media (max-width: 40rem) {
+  .slip-view-A5 {
+    zoom: 0.56;
+  }
+  .slip-view-A4 {
+    zoom: 0.4;
+  }
+}
+@media print {
+  body:has(> .slip-room) > :not(.slip-room) {
+    display: none;
+  }
+  .slip-room {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    visibility: visible;
+  }
+  :is(.slip-MM58, .slip-MM80) {
+    page: slip-roll;
+  }
+  .slip-A5 {
+    page: slip-a5;
+    width: auto;
+    padding: 0;
+  }
+  .slip-A4 {
+    page: slip-a4;
+    width: auto;
+    padding: 0;
+  }
+}

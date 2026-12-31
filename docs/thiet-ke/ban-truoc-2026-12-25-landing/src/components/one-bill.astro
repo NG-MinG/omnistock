@@ -1,0 +1,104 @@
+---
+// Ví dụ một bàn đi qua bốn bước. Chạy bằng nút chọn và CSS, không cần JavaScript.
+const steps = ['Khách gọi món', 'Bếp nấu xong', 'Quầy xin hủy món', 'Khách trả tiền']
+const dishes = [
+  { qty: 2, name: 'Bún bò Huế', price: '110.000 ₫' },
+  { qty: 1, name: 'Chả giò', price: '40.000 ₫' },
+]
+const guest = ['Chờ bếp', 'Sắp mang ra', 'Đã ra', 'Đã ra']
+const guestTotal = ['150.000 ₫', '150.000 ₫', '150.000 ₫', '0 ₫']
+const kitchen = [
+  { title: 'Mới gọi', note: 'Phiếu vừa vào, có đồng hồ đếm khách đã chờ bao lâu.' },
+  {
+    title: 'Chờ mang ra',
+    note: 'Bếp bấm "Nấu xong". Khách và quầy thấy ngay, không phải chạy ra hỏi.',
+  },
+  { title: 'Hết phiếu', note: 'Món đã ra bàn. Bếp không còn gì phải làm với bàn này.' },
+  { title: 'Hết phiếu', note: 'Món đã ra bàn. Bếp không còn gì phải làm với bàn này.' },
+]
+const counter = [
+  {
+    title: 'Tạm tính 150.000 ₫',
+    note: 'Lượt đầu chờ nhân viên xác nhận có khách ngồi, rồi mới xuống bếp.',
+  },
+  { title: 'Tạm tính 150.000 ₫', note: 'Bún và chả giò đang chờ mang ra bàn 5.' },
+  {
+    title: 'Vẫn là 150.000 ₫',
+    note: 'Xin hủy chả giò. Món đã nấu nên phải có người khác duyệt; chưa duyệt thì vẫn tính tiền.',
+    alert: true,
+  },
+  {
+    title: 'Thối lại 50.000 ₫',
+    note: 'Quản lý không duyệt hủy vì khách đã ăn. Thu đủ 150.000 ₫, khách đưa 200.000 ₫.',
+  },
+]
+---
+
+<fieldset class="bill">
+  <legend class="sr">Chọn một bước để xem ba nơi thấy gì</legend>
+  <div class="steps">
+    {
+      steps.map((name, i) => (
+        <label>
+          <input class="sr" type="radio" name="buoc" value={i + 1} checked={i === 0} />
+          <b>{i + 1}</b>
+          {name}
+        </label>
+      ))
+    }
+  </div>
+  <div class="views">
+    <section class="view">
+      <h3>Khách, trên điện thoại</h3>
+      <div class="stack">
+        {
+          guest.map((state, i) => (
+            <div class={`at at-${i + 1}`}>
+              <ul class="dishes">
+                {dishes.map((d) => (
+                  <li>
+                    <span>{d.qty}×</span>
+                    <span>
+                      {d.name}
+                      <em>{state}</em>
+                    </span>
+                    <span>{d.price}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="owed">
+                Còn phải trả <strong>{guestTotal[i]}</strong>
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+    <section class="view view-kitchen">
+      <h3>Bếp</h3>
+      <div class="stack">
+        {
+          kitchen.map((k, i) => (
+            <div class={`at at-${i + 1}`}>
+              <p class="now">{k.title}</p>
+              <p>{k.note}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+    <section class="view view-counter">
+      <h3>Quầy</h3>
+      <div class="stack">
+        {
+          counter.map((c, i) => (
+            <div class={`at at-${i + 1}`}>
+              <p class="now">{c.title}</p>
+              <p class:list={{ alert: c.alert }}>{c.note}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</fieldset>

@@ -1,0 +1,135 @@
+---
+import '../../guide.css'
+import { getImage } from 'astro:assets'
+import Bottom from '../../components/bottom.astro'
+import Top from '../../components/top.astro'
+import { films } from '../../films'
+import { pathOf } from '../../guides'
+import Page from '../../layouts/page.astro'
+
+export const getStaticPaths = () =>
+  films.map((show) => ({ params: { film: show.id }, props: { show } }))
+
+const { id, title, about, guide, film, cover, minutes } = Astro.props.show
+const poster = await getImage({ src: cover, width: 1280, format: 'webp' })
+const file = `/media/${id}.mp4`
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+// Câu dẫn đầu chương đứng cùng lời của việc đầu tiên trong chương.
+const scenes = film.chapters.flatMap((c) =>
+  c.scenes.map((s, i) => ({ ...s, lines: i === 0 && c.lead ? [c.lead, ...s.lines] : s.lines })),
+)
+---
+
+<Page
+  title={`Phim: ${title} | Hướng dẫn Omnistock`}
+  description={`Phim ${minutes} phút cho quán buffet, quay từ phần mềm đang chạy: ${about}.`}
+>
+  <Top guide />
+  <main class="wrap watch" id="main">
+    <header>
+      <p class="trail"><a href="/guides/">Hướng dẫn</a></p>
+      <h1>{title}</h1>
+      <p class="lead">Quay từ phần mềm đang chạy, trên một quán mẫu.</p>
+    </header>
+    <nav class="films" aria-label="Phim cho từng người">
+      {films.map((f) => (<a href={f.href} aria-current={f.id === id ? 'page' : undefined}>{f.role}</a>))}
+    </nav>
+    <div class="player">
+      <div class="picture">
+        <video controls playsinline preload="none" width="1920" height="1080" poster={poster.src} aria-label={title}>
+          <source src={file} type="video/mp4" />
+          <track kind="captions" src={`/media/${id}.vi.vtt`} srclang="vi" label="Tiếng Việt" />
+          <a href={file}>Tải phim</a>
+        </video>
+        {/* Chữ trong phim nhỏ khi xem trên điện thoại, nên câu đang đọc hiện lại ở đây. */}
+        <p class="now" aria-hidden="true">Bấm vào một việc để xem đúng đoạn đó.</p>
+      </div>
+      <nav aria-label="Các đoạn trong phim" tabindex="0">
+        <ol>
+          {
+            film.chapters.map(({ title, at, scenes }, i) => {
+              const titled = i === 0 || i === film.chapters.length - 1 ? scenes.filter((s) => s.who) : scenes
+              return (
+                <li>
+                  <a class="chapter" href={`${file}#t=${at}`} data-at={at}>{title}</a>
+                  {titled.length > 0 && (
+                    <ol>
+                      {titled.map((s) => (
+                        <li>
+                          <a href={`${file}#t=${s.at}`} data-at={s.at}>
+                            {s.title}
+                            <span>{clock(s.at)}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </li>
+              )
+            })
+          }
+        </ol>
+      </nav>
+    </div>
+    <p class="steps"><a class="button" href={pathOf(guide)}>Xem từng bước có ảnh</a></p>
+    <details class="contents">
+      <summary>Lời trong phim</summary>
+      <dl>
+        {scenes.map(({ title, lines }) => (<div><dt>{title}</dt><dd>{lines.join(' ')}</dd></div>))}
+      </dl>
+    </details>
+  </main>
+  <Bottom />
+</Page>
+
+<script>
+  const video = document.querySelector('video')
+  const now = document.querySelector('.now')
+  const list = document.querySelector<HTMLElement>('.player nav')
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.player nav a')]
+  const at = (link: HTMLAnchorElement) => Number(link.dataset.at)
+
+  if (video && list) {
+    const mark = () => {
+      // Tên chương chỉ sáng khi đang ở tấm chữ đầu chương; vào cảnh nào thì cảnh đó sáng.
+      const current = links.filter((l) => at(l) <= video.currentTime + 0.05).at(-1)
+      for (const l of links) {
+        if (l !== current) l.removeAttribute('aria-current')
+        else if (!l.hasAttribute('aria-current')) {
+          l.setAttribute('aria-current', 'true')
+          const top = l.offsetTop - list.clientHeight / 2
+          if (list.scrollHeight > list.clientHeight) list.scrollTo({ top })
+        }
+      }
+    }
+    for (const link of links) {
+      link.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        // Chưa tải gì thì phải có thông tin phim rồi mới tua được.
+        const go = () => {
+          video.currentTime = at(link)
+          void video.play().catch(() => {})
+        }
+        if (video.readyState > 0) go()
+        else {
+          video.addEventListener('loadedmetadata', go, { once: true })
+          video.load()
+          video.preload = 'auto'
+        }
+        if (video.getBoundingClientRect().top < 0) video.scrollIntoView({ block: 'center' })
+      })
+    }
+    video.addEventListener('timeupdate', mark)
+    video.addEventListener('seeked', mark)
+
+    const track = video.textTracks[0]
+    if (track && now) {
+      track.mode = 'hidden'
+      track.addEventListener('cuechange', () => {
+        const cue = track.activeCues?.[0]
+        if (cue instanceof VTTCue) now.textContent = cue.text
+      })
+    }
+  }
+</script>

@@ -1,0 +1,276 @@
+{
+  "seconds": 488,
+  "chapters": [
+    {
+      "title": "Mở đầu",
+      "at": 0,
+      "lead": "",
+      "scenes": [
+        {
+          "title": "Một ca tối ở quán buffet",
+          "who": "",
+          "at": 0,
+          "lines": [
+            "Đây là một ca tối ở quán buffet, từ lúc chủ quán chuẩn bị tới lúc chốt tiền.",
+            "Màn hình quay từ phần mềm đang chạy, trên một quán mẫu."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chủ quán chuẩn bị",
+      "at": 10.566666666666666,
+      "lead": "Trước giờ mở cửa, chủ quán làm bốn việc trên máy tính.",
+      "scenes": [
+        {
+          "title": "Bật vé buffet",
+          "who": "Chủ quán",
+          "at": 14.87,
+          "lines": [
+            "Việc đầu tiên là bật phần vé buffet, vì quán mới chưa bật sẵn.",
+            "Vé buffet mặc định đang tắt. Vào Thiết lập, gõ tìm chữ buffet.",
+            "Bật Vé buffet rồi bấm Lưu thiết lập."
+          ]
+        },
+        {
+          "title": "Khai loại vé",
+          "who": "Chủ quán",
+          "at": 32.07,
+          "lines": [
+            "Tiếp theo, khai loại vé quán bán: giá, giờ ăn và món đi kèm.",
+            "Vào Thực đơn, mở Vé buffet, bấm Thêm loại vé.",
+            "Đặt tên loại vé. Khách cũng thấy tên này.",
+            "Mỗi hàng là một vé: người lớn 299.000, trẻ em 149.000.",
+            "Khách ngồi 120 phút. Quán ngừng nhận món trong vé trước khi hết giờ.",
+            "Chọn các nhóm món có trong vé. Đồ uống để ngoài nên vẫn tính tiền.",
+            "Lưu lại là bán được ngay."
+          ]
+        },
+        {
+          "title": "Phân quyền nhân viên",
+          "who": "Chủ quán",
+          "at": 73.6,
+          "lines": [
+            "Có vé rồi, giờ xem ai trong quán được làm việc gì.",
+            "Mỗi nhân viên một tài khoản, một vai trò.",
+            "Bảng phân quyền cho biết vai nào làm được việc gì.",
+            "Ví dụ, thêm giờ ăn buffet chỉ chủ quán và quản lý làm được."
+          ]
+        },
+        {
+          "title": "Mã QR cho từng bàn",
+          "who": "Chủ quán",
+          "at": 90.5,
+          "lines": [
+            "Việc cuối trước khi mở cửa là in mã, để khách tự gọi món.",
+            "Mỗi bàn có một mã QR riêng. Tạo mã rồi in ra, dán lên bàn.",
+            "Mã bị lộ thì bấm đổi, mã cũ hết tác dụng."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Nhân viên đón khách",
+      "at": 107.3,
+      "lead": "Tới giờ bán. Thu ngân mở ca và nhận khách đặt trước, phục vụ bán vé cho khách mới vào.",
+      "scenes": [
+        {
+          "title": "Mở ca",
+          "who": "Thu ngân",
+          "at": 114.03,
+          "lines": [
+            "Thu ngân phải mở ca thì mới thu tiền được.",
+            "Đầu ca, thu ngân đếm tiền trong ngăn, ghi vào rồi mở ca.",
+            "Từ lúc này, tiền mặt thu chi đều tính vào ca của người đó."
+          ]
+        },
+        {
+          "title": "Khách đặt bàn trước",
+          "who": "Thu ngân",
+          "at": 132.93,
+          "lines": [
+            "Có khách gọi điện giữ chỗ, và có khách đã đặt vừa tới.",
+            "Khách gọi giữ chỗ cho ngày mai: ghi tên, số điện thoại, giờ và số người.",
+            "Khách đặt hôm nay vừa tới. Bấm Nhận khách là mở bàn."
+          ]
+        },
+        {
+          "title": "Bán vé cho bàn",
+          "who": "Phục vụ",
+          "at": 167.8,
+          "lines": [
+            "Khách ngồi vào bàn thì bán vé trước, gọi món sau.",
+            "Khách vãng lai vào bàn 1. Phục vụ mở bàn ngay trên điện thoại.",
+            "Bấm Bán vé: hai người lớn, một trẻ em.",
+            "Ghi đúng số khách thật. Bàn này bốn người, mới mua ba vé.",
+            "Bán xong là đồng hồ chạy, và bàn hiện nhãn thiếu một vé."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Khách tự gọi món",
+      "at": 199.26666666666668,
+      "lead": "Khách đã có vé. Từ đây, khách tự gọi món bằng điện thoại của mình.",
+      "scenes": [
+        {
+          "title": "Quét mã, chọn món",
+          "who": "Khách",
+          "at": 204.53,
+          "lines": [
+            "Mã trên bàn mở ra thực đơn của đúng bàn đó.",
+            "Khách quét mã trên bàn, không cần cài ứng dụng.",
+            "Trên cùng là loại vé và thời gian còn lại.",
+            "Món trong vé cứ chạm dấu cộng, không tính tiền.",
+            "Đồ uống ngoài vé luôn hiện giá trước khi chọn.",
+            "Xem lại món đã chọn rồi gửi cho quán."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bếp và phục vụ",
+      "at": 232,
+      "lead": "Món khách gọi đi qua nhân viên, xuống bếp, rồi ra bàn. Phần này có cả lúc khách đổi ý hay đổi chỗ.",
+      "scenes": [
+        {
+          "title": "Xác nhận lượt gọi đầu",
+          "who": "Thu ngân, và điện thoại khách",
+          "at": 239.8,
+          "lines": [
+            "Khách vừa gửi món. Món chưa xuống bếp ngay, mà hiện ở máy thu ngân trước.",
+            "Lượt gọi đầu tiên chờ nhân viên xác nhận, để chắc khách đang ngồi ở bàn.",
+            "Bấm Nhận, gửi bếp. Từ lượt sau, món khách gọi xuống thẳng bếp."
+          ]
+        },
+        {
+          "title": "Bếp nhận món",
+          "who": "Bếp, và điện thoại khách",
+          "at": 256.33,
+          "lines": [
+            "Món đã xuống bếp. Bên trái là màn hình bếp, bên phải là điện thoại của khách.",
+            "Nhân viên vừa nhận, phiếu đã nằm trên màn hình bếp.",
+            "Bếp bấm nấu cả phiếu. Điện thoại của khách đổi theo.",
+            "Món nào xong thì báo xong món đó."
+          ]
+        },
+        {
+          "title": "Mang món ra bàn",
+          "who": "Phục vụ",
+          "at": 280.2,
+          "lines": [
+            "Bếp nấu xong, món chờ phục vụ mang ra bàn.",
+            "Phục vụ thấy món đang chờ mang ra.",
+            "Đặt món xuống bàn rồi bấm Đã ra."
+          ]
+        },
+        {
+          "title": "Hủy món cần duyệt",
+          "who": "Phục vụ xin, chủ quán duyệt",
+          "at": 293.5,
+          "lines": [
+            "Món đã gửi bếp mà khách muốn bỏ thì phải có người duyệt.",
+            "Khách đổi ý một món. Phục vụ chỉ được xin hủy, kèm lý do.",
+            "Chủ quán mở Cần duyệt, thấy món, bàn và người xin.",
+            "Người xin không tự duyệt được cho mình."
+          ]
+        },
+        {
+          "title": "Chuyển bàn",
+          "who": "Chủ quán, quản lý",
+          "at": 316.17,
+          "lines": [
+            "Một bàn khác đang ăn thì muốn đổi chỗ.",
+            "Khách muốn đổi chỗ: chọn Chuyển bàn, rồi chọn bàn trống.",
+            "Vé, món đã gọi và giờ ăn đi theo khách."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Hết giờ, thu tiền",
+      "at": 335.7,
+      "lead": "Khách ăn xong hoặc hết giờ. Phần này gồm thêm giờ, thu tiền và chốt ca.",
+      "scenes": [
+        {
+          "title": "Bàn hết giờ",
+          "who": "Chủ quán, quản lý",
+          "at": 341.5,
+          "lines": [
+            "Vé có giờ ăn. Đây là cách biết bàn nào hết giờ, và thêm giờ khi cần.",
+            "Sơ đồ bàn cho thấy bàn nào sắp hết giờ, bàn nào đã hết.",
+            "Hết giờ thì món trong vé ngừng nhận. Món ngoài vé vẫn gọi được.",
+            "Quản lý thêm 30 phút và chọn lý do. Lần thêm giờ được ghi vào nhật ký."
+          ]
+        },
+        {
+          "title": "Bán nốt vé, thu tiền",
+          "who": "Thu ngân",
+          "at": 372.57,
+          "lines": [
+            "Bàn 1 ăn xong. Thu ngân tính tiền rồi trả bàn.",
+            "Bàn còn thiếu một vé so với số khách, thu ngân bán nốt.",
+            "Bill chỉ có tiền vé và đồ uống. Món trong vé không cộng thêm.",
+            "Nhập số tiền khách đưa, máy tính sẵn tiền thối.",
+            "Bấm Đã nhận là xong, bàn trống trở lại."
+          ]
+        },
+        {
+          "title": "Đóng bàn khi còn thiếu vé",
+          "who": "Thu ngân",
+          "at": 405.67,
+          "lines": [
+            "Có lúc số vé ít hơn số khách mà bàn vẫn phải đóng.",
+            "Bàn 2 có bốn khách mà chỉ mua ba vé. Thu xong tiền, máy hỏi lý do.",
+            "Chọn lý do thì mới đóng được bàn. Chủ quán sẽ nhận cảnh báo."
+          ]
+        },
+        {
+          "title": "Đếm tiền, đóng ca",
+          "who": "Thu ngân",
+          "at": 426.2,
+          "lines": [
+            "Hết khách, thu ngân đếm tiền trong ngăn để chốt ca.",
+            "Cuối ca, thu ngân đếm tiền và nhập trước. Máy chưa cho biết số phải có.",
+            "Nhập xong mới hiện kết quả: khớp, thừa hay thiếu bao nhiêu."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chủ quán xem lại",
+      "at": 445.43333333333334,
+      "lead": "Cuối ngày, chủ quán xem có gì bất thường, và bán được bao nhiêu vé.",
+      "scenes": [
+        {
+          "title": "Việc cần xem lại",
+          "who": "Chủ quán",
+          "at": 450.53,
+          "lines": [
+            "Trước hết là những việc máy thấy cần chủ quán xem.",
+            "Cảnh báo nêu đúng việc cần xem: bàn đóng thiếu vé, ở bàn nào, bao nhiêu tiền.",
+            "Nhật ký giữ lại ai thêm giờ, ai duyệt hủy, lúc nào. Không ai xóa được."
+          ]
+        },
+        {
+          "title": "Báo cáo vé buffet",
+          "who": "Chủ quán",
+          "at": 469.53,
+          "lines": [
+            "Sau cùng là số vé đã bán trong ngày.",
+            "Báo cáo có số vé từng loại và tiền vé trong ngày."
+          ]
+        },
+        {
+          "title": "Bắt đầu từ Thiết lập",
+          "who": "",
+          "at": 478.7,
+          "lines": [
+            "Vậy là xong một ca. Để bắt đầu, vào Thiết lập và bật Vé buffet.",
+            "Từng bước có ảnh nằm ở trang Hướng dẫn."
+          ]
+        }
+      ]
+    }
+  ]
+}

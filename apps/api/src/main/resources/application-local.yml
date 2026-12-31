@@ -1,0 +1,54 @@
+# Chỉ cho máy cá nhân; mvn spring-boot:run tự bật. Mật khẩu ở đây khớp infra/local/compose.yaml.
+spring:
+  datasource:
+    password: local-only
+  flyway:
+    password: local-only
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: ${OTLP_ENABLED:false} # có Grafana (make up-all) thì chạy OTLP_ENABLED=true make run
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_ENABLED:false}
+        url: http://localhost:4318/v1/metrics
+        step: 10s
+omnistock:
+  storage:
+    endpoint: http://localhost:7070
+    region: us-east-1
+    bucket: omnistock
+    access-key: local-only
+    secret-key: local-only
+  audit:
+    anchor:
+      endpoint: http://localhost:7071
+      region: us-east-1
+      bucket: omnistock-audit
+      access-key: vault-local-only
+      secret-key: vault-local-only
+      keep: 1d
+  limits: # test trình duyệt dùng chung vài tài khoản nên gọi dồn dập
+    user-per-minute: 100000
+    tenant-per-minute: 100000
+    accept-per-minute: 10000
+    address-per-minute: 100000
+    table-per-minute: 100000
+    guests-per-minute: 100000
+    map-per-minute: 100000
+    map-address-per-minute: 100000
+    photos-per-minute: 100000

@@ -1,0 +1,1392 @@
+/*
+ * Phòng trưng bày: mỗi nghề một căn phòng cùng tông, chữ sơn trên tường sau món hàng, lời viết nằm trên kính mờ.
+ * Chàm của logo dành cho Omnistock: tên, nút, căn phòng đầu và phần kênh bán.
+ */
+:root {
+  --paper: #fff;
+  --desk: #eff0f7;
+  --soft: #eceefc;
+  --mid: #d5dafc;
+  --deep: #020558;
+  --strong: #2932b4;
+  --ink: #14163a;
+  --primary: #323dd1;
+  --red: #a3243d;
+  --quiet: #565a74;
+  --line: #dfe1e8;
+  --big: 1.75rem;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  interpolate-size: allow-keywords;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    1.0625rem / 1.55 "Archivo Variable",
+    system-ui,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 80rem);
+  margin-inline: auto;
+}
+
+/* Chữ hẹp và đậm như chữ kẻ trên bảng hiệu. Dấu tiếng Việt cần dòng cao hơn 1. */
+h1,
+h2 {
+  font-weight: 800;
+  font-stretch: 68%;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(3.25rem, 1.6rem + 6.4vw, 8.5rem);
+}
+
+h2 {
+  font-size: clamp(2.5rem, 1.7rem + 3.1vw, 4.75rem);
+}
+
+h3 {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.lead {
+  max-width: 34rem;
+  font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+:is(h2, .lead) + .lead {
+  margin-top: 1rem;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+/* Kính mờ: đủ đục để chữ mực đọc rõ trên mọi bức tường. */
+.glass {
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: var(--big);
+  background: rgb(250 250 255 / 0.74);
+  color: var(--ink);
+  box-shadow: 0 1.5rem 3rem -1.25rem rgb(20 22 58 / 0.35);
+  backdrop-filter: blur(1.5rem) saturate(1.5);
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Thanh menu là một viên kính nổi trên hình. */
+.top {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 5;
+  width: min(100% - 1.5rem, 68rem);
+  margin: 0.75rem auto 0;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: 0 0.75rem 2rem -0.75rem rgb(20 22 58 / 0.3);
+  backdrop-filter: blur(1.25rem) saturate(1.6);
+}
+
+/* Trang chủ: hình bắt đầu từ mép trên màn hình, menu nằm đè lên. */
+.top:not(.in-guide) {
+  position: fixed;
+  inset: 0.75rem 0 auto;
+  margin-top: 0;
+}
+
+.top .wrap {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.375rem 0.5rem 0.375rem 1.25rem;
+}
+
+.top nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.top:not(.in-guide) nav,
+.top .extra {
+  display: none;
+}
+
+.top nav a {
+  padding-inline: 0.875rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  transition: background-color 180ms var(--out);
+}
+
+.top nav a:hover,
+.top nav a[aria-current] {
+  background: rgb(20 22 58 / 0.08);
+}
+
+.top a:not(.button, .extra) {
+  display: inline-flex;
+}
+
+.top a:not(.button) {
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.brand {
+  margin-right: auto;
+  color: var(--primary);
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-stretch: 75%;
+}
+
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.75rem;
+  border-radius: 1.125rem;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    scale 180ms var(--out),
+    background-color 180ms var(--out);
+}
+
+.button:hover {
+  background: var(--strong);
+}
+
+.button:active {
+  scale: 0.97;
+}
+
+.button.small {
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-radius: 0.875rem;
+  font-size: 1rem;
+}
+
+/* Phim nằm đè đúng lên ảnh tĩnh. */
+.film {
+  position: relative;
+  overflow: clip;
+}
+
+.film :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--at, 50% 100%);
+}
+
+.film video {
+  position: absolute;
+  inset: 0;
+}
+
+.hold {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: rgb(20 22 58 / 0.82);
+  cursor: pointer;
+}
+
+.hold[hidden] {
+  display: none;
+}
+
+/* Hai vạch là dừng, tam giác là chạy tiếp. */
+.hold::before {
+  width: 0.875rem;
+  height: 1rem;
+  background: #fff;
+  clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%);
+  content: "";
+}
+
+.hold[aria-pressed="true"]::before {
+  clip-path: polygon(8% 0, 100% 50%, 8% 100%);
+}
+
+.hold:focus-visible {
+  outline-color: #fff;
+}
+
+/* Màn đầu và màn cuối: chữ lớn trên khoảng tường trống, lời mời nằm trên kính ở sàn. */
+.hero,
+.join {
+  display: grid;
+}
+
+.hero > *,
+.join > * {
+  grid-area: 1 / 1;
+}
+
+.hero .wrap,
+.join .wrap {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  height: 100svh;
+  min-height: 40rem;
+  padding-block: 6rem 1.25rem;
+  text-align: center;
+}
+
+.hero {
+  --wall: #8f97e8;
+}
+
+.hero img,
+.join .film {
+  --at: 50% 50%;
+  height: 100svh;
+  min-height: 40rem;
+}
+
+.hero img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  object-position: var(--at);
+}
+
+.hero h1,
+.join h2 {
+  font-size: clamp(3rem, 12.6vw, 5.5rem);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.875rem;
+  width: min(100%, 50rem);
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.hero .lead {
+  align-self: center;
+  max-width: 24rem;
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+/*
+ * Dãy phòng. Mặc định là ảnh và chữ chồng nhau, đọc được khi không có gì chạy.
+ * Có .live thì cảnh 3D đứng yên trong khung, cuộn trang thì đèn tắt ở nghề này rồi nắng lên ở nghề kia.
+ */
+.street {
+  position: relative;
+}
+
+/* Đường ray dài bằng cả dãy phòng; khung hình bám màn hình mà không trôi quá phòng cuối. */
+.rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rail.over {
+  z-index: 2;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  background: #14163a;
+}
+
+/* Lớp điều khiển đứng trên chữ, và chỉ các nút mới nhận bấm. */
+.stage.helm {
+  background: none;
+}
+
+.helm > :is(nav, button) {
+  pointer-events: auto;
+}
+
+.stage[hidden] {
+  display: none;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: appear 500ms var(--out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.stall {
+  display: grid;
+  background: var(--wall);
+  color: var(--on, var(--ink));
+}
+
+.stall > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.grocery {
+  --wall: #eeb53a;
+}
+
+.noodle {
+  --wall: #b52318;
+  --on: #fff;
+}
+
+.cafe {
+  --wall: #dfa26d;
+}
+
+.fashion {
+  --wall: #6d9fd8;
+}
+
+.cosmetics {
+  --wall: #f0a79c;
+}
+
+.salon {
+  --wall: #2c7253;
+  --on: #fff;
+}
+
+.stall :focus-visible {
+  outline-color: var(--primary);
+}
+
+.stall img {
+  display: block;
+  width: 100%;
+  height: 100svh;
+  min-height: 46rem;
+  object-fit: cover;
+  object-position: 50% 55%;
+}
+
+.work {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 5.75rem 1.25rem 1.25rem;
+}
+
+/* Tên nghề to như bảng hiệu kẻ thẳng lên tường. */
+.stall h2 {
+  font-size: clamp(4.5rem, 20vw, 13rem);
+  font-stretch: 64%;
+  line-height: 1.02;
+  text-align: center;
+}
+
+.ticket {
+  width: min(100%, 68rem);
+  padding: 0.5rem 1.25rem;
+}
+
+.ticket ul {
+  padding: 0;
+  list-style: none;
+  font-weight: 560;
+  font-stretch: 92%;
+  line-height: 1.35;
+}
+
+.ticket li {
+  padding-block: 0.5rem;
+  text-wrap: pretty;
+}
+
+.ticket li + li {
+  border-top: 1px solid rgb(20 22 58 / 0.14);
+}
+
+.ticket a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin: 0.25rem -0.75rem 0.25rem;
+  padding-inline: 1.125rem;
+  border-radius: 1.125rem;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 180ms var(--out);
+}
+
+.ticket a:hover {
+  background: var(--primary);
+}
+
+.all a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.also {
+  padding-block: 1.125rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+.also span {
+  display: block;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.live > section {
+  position: relative;
+  background: none;
+}
+
+.live > .hero {
+  height: 100svh;
+}
+
+.live :is(.hero picture, .stall img) {
+  display: none;
+}
+
+.live > .stall {
+  height: 125svh;
+}
+
+.live :is(.hero .wrap, .work) {
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 100svh;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.live :is(.hero .wrap, .work) {
+  padding-bottom: 4.75rem;
+}
+
+.live :is(.hero .wrap, .work) :is(a, .glass) {
+  pointer-events: auto;
+}
+
+.live .off :is(a, .glass) {
+  pointer-events: none;
+}
+
+/* Trong cảnh 3D tên nghề được sơn lên tường (street/sign.ts); chữ ở đây giữ chỗ và cho trình đọc màn hình. */
+.live .stall h2 {
+  color: transparent;
+}
+
+/* Tấm kính trượt lên, rồi từng ý hiện theo. */
+.live .ticket {
+  transition: translate 900ms var(--out);
+}
+
+.live .ticket :is(li, a) {
+  transition:
+    translate 800ms var(--out),
+    opacity 500ms var(--out),
+    background-color 180ms var(--out);
+  transition-delay: calc(90ms * var(--n, 0)), calc(90ms * var(--n, 0)), 0ms;
+}
+
+.ticket li:nth-child(2) {
+  --n: 1;
+}
+
+.ticket li:nth-child(3) {
+  --n: 2;
+}
+
+.ticket a {
+  --n: 3;
+}
+
+.live .off .ticket {
+  translate: 0 2.5rem;
+}
+
+.live .off .ticket :is(li, a) {
+  translate: 0 1rem;
+  opacity: 0;
+}
+
+/* Màn hình và cuộn bill ghi số, nên nói rõ đó là số mẫu. */
+.sample {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 14.5rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: rgb(250 250 255 / 0.85);
+  color: var(--ink);
+  font-size: 0.8125rem;
+}
+
+.jump {
+  position: absolute;
+  z-index: 2;
+  inset: auto 4rem 0 0;
+  display: flex;
+  gap: 0.125rem;
+  overflow-x: auto;
+  padding: 0.5rem 1.5rem 0.875rem 1rem;
+  mask: linear-gradient(to left, transparent, #000 1.5rem);
+  scrollbar-width: none;
+}
+
+.jump a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 1.375rem;
+  background: rgb(255 255 255 / 0.88);
+  color: var(--ink);
+  font-weight: 700;
+  font-stretch: 80%;
+  text-decoration: none;
+  transition:
+    background-color 180ms var(--out),
+    color 180ms var(--out);
+}
+
+.jump a:hover {
+  background: #fff;
+}
+
+.jump a[aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.stage .hold {
+  z-index: 3;
+  right: 0.75rem;
+  bottom: 0.875rem;
+  border-radius: 50%;
+}
+
+/* Kênh bán: tấm phim bo góc, nở ra kín màn khi cuộn tới. */
+.channels {
+  overflow: clip;
+  background: var(--paper);
+}
+
+.panel {
+  position: relative;
+  display: grid;
+  overflow: clip;
+  background: #2c37b8;
+  color: #fff;
+}
+
+.panel .film {
+  --at: 50% 100%;
+  aspect-ratio: 1;
+}
+
+.told {
+  padding: clamp(2.5rem, 5vw, 5rem) 1.25rem clamp(2rem, 4vw, 3rem);
+}
+
+.told h2 {
+  margin-bottom: 1.5rem;
+}
+
+.names {
+  display: flex;
+  gap: 0.35em;
+  width: max-content;
+  padding-block: clamp(2rem, 4vw, 3.5rem);
+  color: var(--primary);
+  font-size: clamp(2.75rem, 1.5rem + 5.6vw, 7rem);
+  font-weight: 800;
+  font-stretch: 68%;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.told dl {
+  padding: 0.5rem 1.25rem;
+}
+
+.told dl div {
+  padding-block: 0.75rem;
+}
+
+.told dl div + div {
+  border-top: 1px solid rgb(20 22 58 / 0.14);
+}
+
+.told dt {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.told dd {
+  text-wrap: pretty;
+  margin: 0.25rem 0 0;
+  line-height: 1.4;
+}
+
+.told .soon {
+  text-wrap: balance;
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.channels :focus-visible {
+  outline-color: #fff;
+}
+
+/* Bản chốt ngày: một tờ bill xé răng cưa trên tấm nền nhạt. */
+.money {
+  margin-inline: 0.75rem;
+  padding-block: clamp(3.5rem, 7vw, 7rem);
+  border-radius: calc(var(--big) * 1.25);
+  background: var(--desk);
+}
+
+.channels + .money {
+  margin-top: 0.75rem;
+}
+
+.money .wrap {
+  display: grid;
+  gap: 2.5rem 4rem;
+}
+
+.money .wrap > * {
+  min-width: 0;
+}
+
+.slip {
+  --tooth: 0.75rem;
+  padding-block: 1.25rem 2rem;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% /
+    var(--tooth) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / var(--tooth) 51%
+    repeat-x;
+}
+
+.slip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 1rem 1.5rem;
+}
+
+.slip-title {
+  font-size: 2rem;
+  font-weight: 800;
+  font-stretch: 70%;
+  line-height: 1.15;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1.05fr 0.85fr;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding: 0.25rem 1.5rem;
+}
+
+.line-head {
+  min-height: 2rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.line-head span + span,
+.num {
+  text-align: right;
+}
+
+.slip details,
+.matched,
+.slip-foot {
+  border-top: 2px dashed #c9ccd6;
+}
+
+.matched {
+  color: var(--quiet);
+}
+
+.gap {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* Nét bút đỏ khoanh khoản lệch, vẽ dần khi cuộn tới. */
+.gap {
+  position: relative;
+}
+
+.pen {
+  position: absolute;
+  inset: -0.625rem -0.625rem -0.5rem -0.5rem;
+  width: calc(100% + 1.125rem);
+  height: calc(100% + 1.125rem);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pen path {
+  fill: none;
+  stroke: #d8304e;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+.slip summary {
+  font-weight: 600;
+}
+
+.slip summary:hover {
+  background: #f7f7f9;
+}
+
+summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary:focus-visible {
+  outline-offset: -3px;
+}
+
+.slip details p {
+  padding: 0.25rem 1.5rem 1.25rem;
+}
+
+.slip-foot {
+  padding: 1.125rem 1.5rem;
+  font-weight: 600;
+}
+
+figcaption {
+  margin-top: 1rem;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
+.status,
+.learn {
+  padding-block: clamp(4rem, 8vw, 8rem);
+}
+
+.learn {
+  padding-top: 0;
+}
+
+.columns {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
+}
+
+.columns > div {
+  padding: 1.75rem 1.5rem;
+  border-radius: var(--big);
+  background: var(--desk);
+}
+
+.columns > div + div {
+  background: var(--primary);
+  color: #fff;
+}
+
+.columns :is(ul, ol) {
+  margin-top: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.columns li {
+  text-wrap: pretty;
+  padding-block: 0.625rem;
+  break-inside: avoid;
+}
+
+.columns ol {
+  font-size: 1.375rem;
+  line-height: 1.35;
+  counter-reset: next;
+}
+
+.columns ol li {
+  padding-left: 1.75rem;
+  font-weight: 600;
+}
+
+.columns ol li::before {
+  float: left;
+  margin-left: -1.75rem;
+  color: var(--mid);
+  font-weight: 800;
+  counter-increment: next;
+  content: counter(next);
+}
+
+.join {
+  overflow: clip;
+  margin-inline: 0.75rem;
+  border-radius: calc(var(--big) * 1.25);
+  background: #0b0c24;
+  color: #fff;
+}
+
+.join p {
+  max-width: 40rem;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.join :focus-visible {
+  outline-color: var(--primary);
+}
+
+footer {
+  color: var(--ink);
+}
+
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.75rem;
+}
+
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* Các bài hướng dẫn. Điện thoại: một hàng vuốt ngang. Rộng hơn: lưới. */
+.cards {
+  display: grid;
+  grid-auto-columns: min(17rem, 78vw);
+  grid-auto-flow: column;
+  gap: 1.75rem 1.25rem;
+  margin: 2rem -1.25rem 0;
+  padding: 0.25rem 1.25rem 0.75rem;
+  overflow-x: auto;
+  scroll-padding-inline: 1.25rem;
+  scroll-snap-type: x mandatory;
+  list-style: none;
+}
+
+.cards li {
+  position: relative;
+  scroll-snap-align: start;
+}
+
+/* Bỏ thanh menu bên trái của ảnh, chỉ cho xem phần đang làm việc. */
+.cover {
+  min-height: 0;
+  aspect-ratio: 5 / 3;
+  margin-bottom: 0.875rem;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+}
+
+.cover img {
+  display: block;
+  width: 128%;
+  height: auto;
+  margin-left: -27%;
+  transition: scale 700ms var(--out);
+}
+
+.cards li:hover .cover img {
+  scale: 1.05;
+}
+
+.cards :is(h2, h3) {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1.35;
+}
+
+.cards a {
+  text-decoration: none;
+}
+
+.cards a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+  content: "";
+}
+
+.cards li:hover a {
+  color: var(--strong);
+  text-decoration: underline;
+}
+
+.cards p {
+  margin-top: 0.25rem;
+  color: var(--quiet);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.lost {
+  padding-block: 6rem;
+}
+
+.lost .button {
+  margin-top: 2rem;
+}
+
+.lost .lead {
+  margin-top: 1.25rem;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .line {
+    gap: 0.375rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .slip-head,
+  .slip-foot,
+  .slip details p {
+    padding-inline: 0.75rem;
+  }
+
+  .button.small {
+    padding-inline: 0.875rem;
+    font-size: 0.9375rem;
+  }
+}
+
+/* Màn hình thấp: bớt lề để tấm kính không chạm vào món hàng. */
+@media (max-height: 34rem) {
+  .live .work {
+    padding-top: 4.75rem;
+  }
+
+  .live .ticket ul {
+    font-size: 0.9375rem;
+  }
+
+  .live .ticket li {
+    padding-block: 0.25rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .in-guide .button {
+    display: none;
+  }
+}
+
+@media (min-width: 40rem) {
+  .cards {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
+  .cards:not(.few) li:nth-child(3) {
+    grid-column: span 2;
+  }
+
+  .cards:not(.few) li:nth-child(3) .cover {
+    aspect-ratio: 5 / 2;
+  }
+
+  .cards:not(.few) li:nth-child(3) img {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .columns ul {
+    columns: 2;
+    column-gap: 2.5rem;
+  }
+}
+
+/* Màn ngang: chữ hai dòng giữa tường, máy tính tiền đứng ngay dưới. */
+@media (min-aspect-ratio: 1 / 1) {
+  .hero img,
+  .join .film {
+    --at: 50% 0;
+  }
+
+  .hero .wrap,
+  .join .wrap {
+    padding-top: clamp(5.25rem, 10.5svh, 7rem);
+  }
+
+  .hero h1,
+  .join h2 {
+    max-width: 11.5em;
+    margin-inline: auto;
+    font-size: min(7.4vw, 11.4svh);
+    line-height: 1;
+  }
+}
+
+@media (min-width: 48rem) {
+  .sample {
+    bottom: 10.5rem;
+  }
+
+  .intro {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.75rem;
+    text-align: left;
+  }
+
+  .hero .lead {
+    font-size: 1.1875rem;
+  }
+
+  .hero .intro {
+    width: min(100%, 42rem);
+  }
+
+  .join .intro {
+    width: min(100%, 62rem);
+  }
+
+  /* Ba ý đứng ngang, nút ở cuối. */
+  .ticket {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.75rem;
+  }
+
+  .ticket ul {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .ticket li {
+    padding: 0.375rem 1.25rem;
+    text-wrap: balance;
+  }
+
+  .ticket li + li {
+    border-top: 0;
+    border-left: 1px solid rgb(20 22 58 / 0.14);
+  }
+
+  .ticket a {
+    min-height: 3.5rem;
+    margin: 0;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 60rem) {
+  .top:not(.in-guide) nav {
+    display: flex;
+  }
+
+  .top .extra {
+    display: inline-flex;
+  }
+
+  .jump {
+    inset: auto 0 0;
+    justify-content: center;
+    padding-inline: 4.5rem;
+    mask: none;
+  }
+
+  .sample {
+    right: 4.25rem;
+    bottom: 1.375rem;
+  }
+
+  .told dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1.5fr;
+    padding: 1rem 0.25rem;
+  }
+
+  .told dl div {
+    padding: 0.25rem 1.25rem;
+  }
+
+  .told dl div + div {
+    border-top: 0;
+    border-left: 1px solid rgb(20 22 58 / 0.14);
+  }
+
+  /* Bản không có 3D: hạ ảnh để tên nghề không đè lên món hàng. */
+  .stall img {
+    object-position: 50% 40%;
+  }
+
+  /* Phim phủ kín tấm, chữ trên tường, kính ở sàn. */
+  .panel > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .panel .film {
+    height: 100svh;
+    min-height: 44rem;
+    aspect-ratio: auto;
+  }
+
+  /* Hạ khung phim để tiêu đề nằm trên nền tường, không đè lên hộp hàng. */
+  .panel .film :is(video, img) {
+    object-position: 50% 28%;
+  }
+
+  .told {
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(5.5rem, 11.5svh, 7.5rem) max(1.25rem, (100vw - 76rem) / 2) 1.5rem;
+    pointer-events: none;
+  }
+
+  .told h2 {
+    max-width: 7.6em;
+    font-size: min(4.1vw, 7.4svh);
+  }
+
+  .told dl {
+    margin-top: auto;
+  }
+
+  .told .soon {
+    align-self: center;
+    margin-top: 0.75rem;
+    padding: 0.25rem 0.875rem;
+    border-radius: 99px;
+    background: rgb(20 22 58 / 0.78);
+  }
+
+  .panel .hold {
+    z-index: 2;
+  }
+
+  .money .wrap {
+    grid-template-columns: 5fr 6fr;
+    align-items: center;
+  }
+
+  .cards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .cards:not(.few) li:nth-child(3) .cover {
+    aspect-ratio: auto;
+    height: calc((min(100vw - 2.5rem, 80rem) - 3.75rem) / 4 * 3 / 5);
+  }
+
+  .columns {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .columns > div {
+    padding: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Tấm phim nở từ khung bo góc ra kín màn. */
+    .panel {
+      animation: open linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+
+    /* Tên các kênh trôi theo tay cuộn. */
+    .names {
+      animation: pass linear both;
+      animation-timeline: view();
+    }
+
+    /* Tiêu đề đậm dần từng chữ theo tay cuộn. */
+    .fill {
+      background:
+        linear-gradient(90deg, var(--ink) 48%, rgb(20 22 58 / 0.2) 52%) 100% 0 / 210% 100%;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: fill linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 42%;
+    }
+
+    .pen path {
+      animation: circle linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 45%;
+    }
+  }
+
+  @keyframes open {
+    from {
+      clip-path: inset(0 6% 0 round 3.5rem);
+    }
+
+    to {
+      clip-path: inset(0 0 0 round 0rem);
+    }
+  }
+
+  @keyframes pass {
+    from {
+      translate: 12vw 0;
+    }
+
+    to {
+      translate: calc(100vw - 100% - 14vw) 0;
+    }
+  }
+
+  @keyframes fill {
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  @keyframes circle {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+
+    8% {
+      opacity: 1;
+    }
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 320ms var(--out),
+      content-visibility 320ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+}

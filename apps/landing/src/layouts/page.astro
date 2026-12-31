@@ -1,0 +1,74 @@
+---
+import '@fontsource-variable/plus-jakarta-sans/wght.css'
+import latin from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url'
+import vietnamese from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-vietnamese-wght-normal.woff2?url'
+import '../style.css'
+import { email, isPublic, phone } from '../contact'
+
+interface Props {
+  title: string
+  description: string
+  /** Hỏi đáp có trên trang, để máy tìm kiếm đọc. */
+  faq?: { q: string; a: string }[]
+}
+const { title, description, faq = [] } = Astro.props
+const canonical = new URL(Astro.url.pathname, Astro.site).href
+const image = new URL('/share.jpg', Astro.site).href
+const home = new URL('/', Astro.site).href
+const facts = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', name: 'Omnistock', url: home, telephone: phone, email },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Omnistock',
+      url: home,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+    },
+    ...(faq.length
+      ? [
+          {
+            '@type': 'FAQPage',
+            mainEntity: faq.map(({ q, a }) => ({
+              '@type': 'Question',
+              name: q,
+              acceptedAnswer: { '@type': 'Answer', text: a },
+            })),
+          },
+        ]
+      : []),
+  ],
+}).replaceAll('<', '\\u003c')
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {!isPublic && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" href={latin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={vietnamese} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:site_name" content="Omnistock" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={facts} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Tới nội dung chính</a>
+    <slot />
+  </body>
+</html>

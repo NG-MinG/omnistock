@@ -1,0 +1,90 @@
+---
+import { getImage } from 'astro:assets'
+import type { ImageMetadata } from 'astro'
+
+/**
+ * Việc đã làm xong, kể theo một ngày bán hàng. Màn ngang: lời cuộn bên trái, màn hình đứng yên bên phải và lật theo.
+ * Ảnh chụp từ phần mềm đang chạy: `LANDING=1 make preview` (apps/admin/preview/landing.spec.ts).
+ */
+const shots = import.meta.glob<{ default: ImageMetadata }>('../scenes/app/*.png', { eager: true })
+const steps = [
+  {
+    shot: 'ban',
+    title: 'Bán hàng',
+    text: 'Mỗi chi nhánh, mỗi kênh, mỗi nhóm khách một giá. Bán tới đâu, kho tự trừ tới đó.',
+    alt: 'Màn gọi món cho Bàn 1: lưới món có ảnh và giá, bên phải là các món vừa chọn cùng nút gửi bếp',
+  },
+  {
+    shot: 'duyet',
+    title: 'Duyệt việc nhạy cảm',
+    text: 'Giảm giá, hủy, trả hàng quá mức thì phải có người khác duyệt. Mỗi nhân viên một tài khoản, chỉ thấy phần việc của mình.',
+    alt: 'Danh sách việc cần duyệt: hủy món, giảm giá, tặng món, mỗi việc có lý do, người xin và nút cho phép',
+  },
+  {
+    shot: 'giao',
+    title: 'Giao nhiều chuyến',
+    text: 'Báo giá một lần, giao dần theo đúng giá đã hứa. Luôn biết còn thiếu khách bao nhiêu.',
+    alt: 'Một báo giá đang giao: từng mặt hàng đã giao bao nhiêu trên tổng số, và các chuyến đã đi',
+  },
+  {
+    shot: 'dong-ca',
+    title: 'Đóng ca',
+    text: 'Thu ngân đếm két trước, gửi xong mới thấy số máy. Khách nợ, tiền cọc, tiền tài xế đang giữ đều có sổ riêng.',
+    alt: 'Hộp đóng ca: ô nhập số tiền đếm được, ghi rõ gửi xong mới thấy số hệ thống',
+  },
+  {
+    shot: 'canh-bao',
+    title: 'Xem lại việc lạ',
+    text: 'Ca lệch tiền, người hủy nhiều, kho hao nhiều: máy gom lại cho chủ xem và ghi kết luận.',
+    alt: 'Danh sách cảnh báo: hủy món sau khi in tạm tính, hủy nhiều hơn người khác, lệch tiền nhiều ca',
+  },
+]
+const views = await Promise.all(
+  steps.map(async ({ shot, ...rest }) => {
+    const [wide, tall] = ['wide', 'tall'].map((size) => {
+      const found = shots[`../scenes/app/${shot}-${size}.png`]
+      if (!found) throw new Error(`Thiếu ảnh ${shot}-${size}.png`)
+      return found.default
+    }) as [ImageMetadata, ImageMetadata]
+    return {
+      ...rest,
+      wide,
+      tall,
+      large: await getImage({ src: wide, format: 'webp', widths: [900, 1400, 2320] }),
+      small: await getImage({ src: tall, format: 'webp', widths: [390, 780] }),
+    }
+  }),
+)
+---
+
+<div class="day">
+  {
+    views.map(({ title, text, alt, wide, tall, large, small }) => (
+      <div class="step">
+        <div class="words">
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </div>
+        <picture class="app">
+          <source
+            media="(max-width: 47.99rem)"
+            srcset={small.srcSet.attribute}
+            sizes="calc(100vw - 2.5rem)"
+            width={tall.width}
+            height={tall.height}
+          />
+          <img
+            src={large.src}
+            srcset={large.srcSet.attribute}
+            sizes="(min-width: 60rem) 58rem, calc(100vw - 2.5rem)"
+            width={wide.width}
+            height={wide.height}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
+      </div>
+    ))
+  }
+</div>

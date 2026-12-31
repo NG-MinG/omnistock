@@ -1,0 +1,56 @@
+---
+import '../../guide.css'
+import { getEntry, render } from 'astro:content'
+import Bottom from '../../components/bottom.astro'
+import Top from '../../components/top.astro'
+import { guides, pathOf, plain } from '../../guides'
+import Page from '../../layouts/page.astro'
+import { withShots } from '../../shots'
+
+export const getStaticPaths = () =>
+  guides.map(({ slug, summary }, i) => ({
+    params: { slug },
+    props: { summary, before: guides[i - 1]?.slug, after: guides[i + 1]?.slug },
+  }))
+
+const { summary, before, after } = Astro.props
+const entry = await getEntry('guide', Astro.params.slug)
+if (!entry?.rendered) throw new Error(`Thiếu bài ${Astro.params.slug}`)
+const { headings } = await render(entry)
+const contents = headings.filter((h) => h.depth === 2)
+const html = await withShots(entry.rendered.html)
+
+async function near(slug: string | undefined) {
+  if (!slug) return undefined
+  return { href: pathOf(slug), title: (await getEntry('guide', slug))?.data.title }
+}
+const previous = await near(before)
+const next = await near(after)
+---
+
+<Page title={`${entry.data.title} | Hướng dẫn Omnistock`} description={`${summary} Hướng dẫn từng bước, có ảnh chụp màn hình.`}>
+  <Top guide />
+  <main class="wrap guide">
+    <header>
+      <p class="trail"><a href="/guides/">Hướng dẫn</a></p>
+      <h1>{entry.data.title}</h1>
+      <p class="lead">{summary}</p>
+    </header>
+    <nav class="aside" aria-label="Trong bài này">
+      <details class="contents">
+        <summary>Trong bài này</summary>
+        <ol>
+          {contents.map(({ slug, text }) => <li><a href={`#${slug}`}>{plain(text)}</a></li>)}
+        </ol>
+      </details>
+    </nav>
+    <div class="body">
+      <article set:html={html} />
+      <nav class="turn" aria-label="Bài khác">
+        {previous && <a href={previous.href}><span>Bài trước</span>{previous.title}</a>}
+        {next && <a class="next" href={next.href}><span>Bài tiếp</span>{next.title}</a>}
+      </nav>
+    </div>
+  </main>
+  <Bottom />
+</Page>

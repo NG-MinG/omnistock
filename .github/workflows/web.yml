@@ -1,0 +1,85 @@
+name: web
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - run: npm install --global pnpm@10.33.4 && pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm -r check
+      - run: pnpm -r test
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm --filter @omnistock/landing exec playwright install --with-deps chromium
+      - run: pnpm --filter @omnistock/landing e2e
+
+  e2e: # trình duyệt thật, Keycloak thật, API và PostgreSQL thật
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - run: npm install --global pnpm@10.33.4 && pnpm install --frozen-lockfile
+      - run: docker compose -f infra/local/compose.yaml up -d --wait
+      - name: Chạy API
+        env: # bản đồ giả do test trình duyệt tự mở
+          MAPS_ENDPOINT: http://localhost:8097
+          MAPS_KEY: local-only
+          MAPS_QUOTE_SECRET: local-only-local-only-local-only-local-only
+        run: |
+          (cd apps/api && ./mvnw -B -ntp spring-boot:run > /tmp/api.log 2>&1 &)
+          for _ in $(seq 1 120); do curl -sf localhost:8080/actuator/health && exit 0; sleep 1; done
+          tail -50 /tmp/api.log; exit 1
+      - run: pnpm --filter @omnistock/admin exec playwright install --with-deps chromium
+      - run: pnpm --filter @omnistock/admin e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: apps/admin/playwright-report/
+          retention-days: 7
+
+  image:
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/omnistock-web:sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: docker build -t "$IMAGE" -f infra/web/Dockerfile .
+      - run: infra/scan.sh "$IMAGE"
+      - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: docker push "$IMAGE"

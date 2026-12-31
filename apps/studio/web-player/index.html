@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Omnistock — Video hướng dẫn nghiệp vụ Nhà hàng &amp; Buffet (Live Animation)</title>
+  <link rel="icon" type="image/svg+xml" href="../public-training/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Chrome -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="../public-training/logo.svg" alt="Omnistock" class="brand-logo" />
+        <div class="brand-text">
+          <strong>Omnistock</strong>
+          <span>Hướng dẫn Nhà hàng &amp; Buffet</span>
+        </div>
+        <span class="live-badge"><i class="live-dot"></i> Live Animation</span>
+      </div>
+
+      <nav class="act-pills" id="actPills" aria-label="Các phần nội dung">
+        <button data-jump="admin-staff" data-act="1"><i></i>Quản trị</button>
+        <button data-jump="staff-booking" data-act="2"><i></i>Nhân viên &amp; Bếp</button>
+        <button data-jump="guest-qr-order" data-act="3"><i></i>Khách hàng</button>
+        <button data-jump="cashier-pay-close" data-act="4"><i></i>Thu tiền &amp; Kiểm soát</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button id="peekBtn" class="ghost-btn" title="Xem ảnh chụp màn hình thật">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>Ảnh thật</span>
+        </button>
+        <button id="drawerBtn" class="ghost-btn" title="Mở danh sách phân cảnh">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Mục lục</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 16:9 Cinema Stage -->
+    <main class="stage-wrap">
+      <div class="stage" id="stage">
+        <!-- Ambient drifting orbs -->
+        <div class="ambient ambient-a" id="ambientA"></div>
+        <div class="ambient ambient-b" id="ambientB"></div>
+        <div class="ambient-grid"></div>
+
+        <!-- Scene viewport (60fps live DOM/SVG animations) -->
+        <div class="scene-viewport" id="sceneViewport"></div>
+
+        <!-- Animated floating cursor helper for product simulations -->
+        <div class="sim-cursor" id="simCursor" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <path d="M4 3L22 13L13.5 15.2L10.2 24L4 3Z" fill="#020558" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+          <span class="sim-ripple" id="simRipple"></span>
+        </div>
+
+        <!-- Synced Vietnamese Subtitle Pill -->
+        <div class="caption-layer" id="captionLayer">
+          <div class="caption-pill" id="captionPill"></div>
+        </div>
+
+        <!-- Start overlay before first user interaction (browser audio autoplay policy) -->
+        <div class="start-overlay" id="startOverlay">
+          <button class="big-play-btn" id="bigPlayBtn">
+            <span class="play-ring"></span>
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <div class="start-copy">
+            <h1>Xem video animation chạy trực tiếp</h1>
+            <p>19 phân cảnh mô phỏng tương tác 60fps · Giọng đọc tiếng Việt &amp; phụ đề đồng bộ · 06:13</p>
+          </div>
+          <div class="start-chips">
+            <span>Quản trị &amp; 2FA</span>
+            <span>Buffet &amp; Vé giờ</span>
+            <span>Bếp 3 cột</span>
+            <span>Khách quét QR</span>
+            <span>Kiểm soát &amp; Nhật ký</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Interactive Player Controls -->
+    <footer class="controls-bar">
+      <!-- Interactive Timeline Scrubber with Scene Markers -->
+      <div class="scrubber-wrap" id="scrubberWrap">
+        <div class="scrubber-track" id="scrubberTrack">
+          <div class="scrubber-fill" id="scrubberFill"></div>
+          <div class="scrubber-segments" id="scrubberSegments"></div>
+          <div class="scrubber-thumb" id="scrubberThumb"></div>
+        </div>
+        <div class="scrubber-tooltip" id="scrubberTooltip"></div>
+      </div>
+
+      <div class="controls-row">
+        <div class="ctrl-left">
+          <button class="icon-btn" id="prevBtn" title="Cảnh trước (←)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button class="play-btn" id="playBtn" title="Phát / Tạm dừng (Space)">
+            <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="pauseIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button class="icon-btn" id="nextBtn" title="Cảnh tiếp (→)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 18h2V6h-2zM6 18l8.5-6L6 6z"/></svg>
+          </button>
+          <div class="time-readout">
+            <span id="curTime">00:00</span>
+            <span class="time-sep">/</span>
+            <span id="totTime">06:13</span>
+          </div>
+          <div class="now-playing" id="nowPlaying">—</div>
+        </div>
+
+        <div class="ctrl-right">
+          <button class="pill-btn active" id="ccBtn" title="Bật/tắt phụ đề (C)">CC</button>
+          <button class="pill-btn active" id="sfxBtn" title="Bật/tắt âm hiệu ứng UI">SFX</button>
+          <button class="pill-btn" id="speedBtn" title="Tốc độ phát">1.0×</button>
+          <button class="icon-btn" id="muteBtn" title="Bật/tắt tiếng (M)">
+            <svg id="volIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14"/></svg>
+            <svg id="muteIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+          </button>
+          <button class="icon-btn" id="fsBtn" title="Toàn màn hình (F)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Slide-out Chapter Drawer -->
+    <aside class="drawer" id="drawer" aria-hidden="true">
+      <div class="drawer-head">
+        <strong>Mục lục 19 phân cảnh</strong>
+        <button class="icon-btn" id="closeDrawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="drawer-list" id="drawerList"></div>
+    </aside>
+
+    <!-- Real Product Screenshot Peek Modal -->
+    <div class="modal-backdrop" id="peekModal" aria-hidden="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <strong id="peekTitle">Ảnh chụp giao diện thật</strong>
+            <span id="peekSub">Từ tài liệu Omnistock</span>
+          </div>
+          <button class="icon-btn" id="closePeek">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-gallery" id="peekGallery"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./data.js"></script>
+  <script src="./scenes.js"></script>
+  <script src="./player.js"></script>
+</body>
+</html>

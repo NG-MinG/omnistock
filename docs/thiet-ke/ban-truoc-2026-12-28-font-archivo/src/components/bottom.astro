@@ -1,0 +1,47 @@
+---
+import { company } from '../contact'
+import WaysToReach from './ways-to-reach.astro'
+
+const lists = [
+  {
+    name: 'Sản phẩm',
+    links: [
+      ['Ngành hàng', '/#grocery'],
+      ['Bán đa kênh', '/#channels'],
+      ['Chốt ngày', '/#daily-close'],
+      ['Tính năng', '/#status'],
+    ],
+  },
+  {
+    name: 'Trợ giúp',
+    links: [
+      ['Hướng dẫn sử dụng', '/guides/'],
+      ['Câu hỏi thường gặp', '/#faq'],
+      ['Đăng ký chạy thí điểm', '/#contact'],
+      ['Quyền riêng tư', '/privacy/'],
+    ],
+  },
+]
+---
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <p class="brand">Omnistock</p>
+      <p>Phần mềm bán hàng cho cửa hàng, quán ăn và shop online tại Việt Nam.</p>
+      {company && <p>{company}</p>}
+    </div>
+    {
+      lists.map(({ name, links }) => (
+        <nav aria-label={name}>
+          <h2>{name}</h2>
+          <ul>{links.map(([text, href]) => <li><a href={href}>{text}</a></li>)}</ul>
+        </nav>
+      ))
+    }
+    <div>
+      <h2>Liên hệ</h2>
+      <WaysToReach />
+    </div>
+  </div>
+</footer>

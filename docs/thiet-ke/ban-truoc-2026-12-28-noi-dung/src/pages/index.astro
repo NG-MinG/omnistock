@@ -1,0 +1,131 @@
+---
+import Bottom from '../components/bottom.astro'
+import DailyClose from '../components/daily-close.astro'
+import Film from '../components/film.astro'
+import GuideCards from '../components/guide-cards.astro'
+import Street from '../components/street.astro'
+import Top from '../components/top.astro'
+import { contactUrl } from '../contact'
+import Page from '../layouts/page.astro'
+import channels from '../scenes/channels.webp'
+import night from '../scenes/counter-night.webp'
+import nightTall from '../scenes/counter-night-tall.webp'
+
+const ways = [
+  { where: 'Quầy, bàn, mang đi', how: 'Bán và thu tiền ngay trên máy' },
+  { where: 'Trang đặt hàng riêng', how: 'Khách tự đặt, đơn vào thẳng sổ' },
+  { where: 'Zalo, Facebook', how: 'Khách nhắn, bạn ghi đơn vào sổ' },
+  {
+    where: 'Shopee, TikTok Shop, Lazada, GrabFood, ShopeeFood',
+    how: 'Ghi đơn vào sổ, đối soát để biết sàn còn giữ bao nhiêu tiền',
+  },
+]
+/** Dòng chữ lớn trôi theo tay cuộn; danh sách đầy đủ nằm ngay dưới. */
+const names = ['Shopee', 'TikTok Shop', 'Lazada', 'GrabFood', 'ShopeeFood', 'Zalo', 'Facebook']
+const ready = [
+  'Giá riêng cho từng chi nhánh, từng kênh, từng nhóm khách',
+  'Đếm két trước khi thấy số máy, rồi mới đóng ca',
+  'Giảm giá, hủy, trả hàng quá mức thì phải có người khác duyệt',
+  'Kho tự trừ khi bán, kiểm kê và xuất hỏng có người duyệt',
+  'Khách nợ, tiền cọc, tiền tài xế đang giữ',
+  'Báo giá rồi giao nhiều chuyến theo giá đã hứa',
+  'Cảnh báo ca lệch tiền, hủy nhiều, kho hao nhiều',
+  'Mỗi nhân viên một tài khoản, chỉ thấy phần việc của mình',
+]
+const next = [
+  'Nhận chuyển khoản, tự khớp với từng bill',
+  'Bản chốt ngày và hóa đơn điện tử',
+  'Nối thẳng các sàn để đơn tự về',
+]
+---
+
+<Page
+  title="Omnistock: bán gì, bán ở đâu cũng về một sổ"
+  description="Phần mềm bán hàng cho tạp hóa, quán ăn, cà phê, shop thời trang, mỹ phẩm, salon. Đơn ở quầy, trên Shopee hay qua Zalo đều ghi chung một sổ. Đang tìm nơi chạy thí điểm."
+>
+  <Top />
+  <main>
+    <Street />
+
+    <section class="channels" id="channels">
+      <p class="names" aria-hidden="true">{names.map((n) => <span>{n}</span>)}</p>
+      <div class="panel">
+        <Film
+          name="channels"
+          still={channels}
+          sizes="100vw"
+          alt="Máy in đang ra một cuộn bill dài, trên đó đơn Shopee, tại quầy, Facebook, GrabFood nối nhau; xung quanh là hộp hàng, túi giấy và cà phê mang đi"
+        />
+        <div class="told">
+          <h2>Khách mua ở đâu, đơn cũng nằm chung một cuộn.</h2>
+          <dl class="glass">
+            {ways.map(({ where, how }) => (
+              <div>
+                <dt>{where}</dt>
+                <dd>{how}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="soon">Sắp có: đơn từ sàn tự chạy về, không phải ghi tay.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="money">
+      <div class="wrap">
+        <div>
+          <h2><span class="fill">Sáng mở máy, biết tiền hôm qua đủ hay lệch.</span></h2>
+          <p class="lead">
+            Đơn, tiền và hóa đơn được ghép lại mỗi tối. Dòng khớp thì bỏ qua, dòng lệch thì hiện ra kèm lý do.
+          </p>
+          <p class="lead">Phần này sắp có. Bấm thử một dòng lệch để xem trước.</p>
+        </div>
+        <DailyClose />
+      </div>
+    </section>
+
+    <section class="status" id="status">
+      <div class="wrap">
+        <h2><span class="fill">Đã có gì, chưa có gì</span></h2>
+        <div class="columns">
+          <div>
+            <h3>Làm xong, đang thử nội bộ</h3>
+            <ul>{ready.map((t) => <li>{t}</li>)}</ul>
+          </div>
+          <div>
+            <h3>Sắp có, theo thứ tự này</h3>
+            <ol>{next.map((t) => <li>{t}</li>)}</ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap learn" id="guides">
+      <h2><span class="fill">Xem trước cách làm từng việc</span></h2>
+      <p class="lead">Ảnh chụp từ phần mềm đang chạy, có số chỉ chỗ bấm.</p>
+      <GuideCards only={['retail', 'table-service', 'sales-channels', 'reports']} />
+      <p class="all"><a href="/guides/">Mở tất cả hướng dẫn</a></p>
+    </section>
+
+    <section class="join" id="contact">
+      <Film
+        name="counter-night"
+        still={night}
+        tall={nightTall}
+        once
+        alt="Vẫn quầy hàng đó khi trời tối, đèn vàng hắt xuống mặt đá, màn hình báo đã đóng ca"
+      />
+      <div class="wrap">
+        <h2>Tìm vài nơi bán làm cùng từ đầu</h2>
+        <div class="intro glass">
+          <p>
+            Bạn cho chúng tôi xem cách đang chốt tiền mỗi ngày, chúng tôi dựng phần chốt ngày theo đúng việc đó.
+            Hiện chưa nhận được chuyển khoản, chưa xuất hóa đơn điện tử, đơn sàn còn ghi tay.
+          </p>
+          <a class="button" href={contactUrl}>Đăng ký chạy thí điểm</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Bottom />
+</Page>

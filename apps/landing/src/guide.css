@@ -1,0 +1,638 @@
+/* Trang hướng dẫn: ảnh và các bước đứng cạnh nhau, số bước đỏ như số trên ảnh. */
+.guide-home {
+  padding-block: clamp(2rem, 5vw, 4rem) clamp(3rem, 7vw, 6rem);
+}
+
+.guide-home h1,
+.guide h1 {
+  font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
+}
+
+.guide-home section > h2 {
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
+}
+
+.guide-home .lead,
+.guide .lead {
+  margin-top: 1rem;
+  color: var(--quiet);
+}
+
+.guide-home section {
+  margin-top: clamp(3.5rem, 7vw, 6rem);
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.roles > div {
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--desk);
+}
+
+.roles dt {
+  margin-bottom: 0.25rem;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.roles a,
+.index li a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.roles a {
+  color: var(--strong);
+  font-weight: 500;
+}
+
+.roles a:hover,
+.index a:hover,
+.contents a:hover {
+  text-decoration: underline;
+}
+
+.one-day ol,
+.guide .shown ol {
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.one-day li,
+.guide .shown li {
+  position: relative;
+  padding-left: 2.75rem;
+  counter-increment: step;
+}
+
+.one-day li::before,
+.guide .shown ol > li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 99px;
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  content: counter(step);
+}
+
+.one-day ol {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin-top: 1.75rem;
+}
+
+.one-day li::before {
+  background: var(--primary);
+}
+
+.index {
+  columns: 18rem;
+  column-gap: 2.5rem;
+  margin-top: 1.75rem;
+}
+
+.index > details {
+  break-inside: avoid;
+}
+
+.index summary,
+.contents summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+  padding-block: 0.375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Mũi tên chỉ có khi mục đóng mở được. */
+.index summary::after,
+.contents summary::after {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--quiet);
+  border-bottom: 2px solid var(--quiet);
+  content: "";
+  rotate: 45deg;
+  transition: rotate 220ms var(--out);
+}
+
+.index [open] summary::after,
+.contents[open] summary::after {
+  rotate: -135deg;
+}
+
+.index summary {
+  border-bottom: 1px solid var(--line);
+  font-size: 1.125rem;
+}
+
+.index ul {
+  padding: 0;
+  list-style: none;
+}
+
+.missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.missing li {
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--desk);
+}
+
+/* Một bài */
+.guide {
+  display: grid;
+  gap: 1.5rem 3.5rem;
+  padding-block: 1rem clamp(3rem, 7vw, 6rem);
+}
+
+.guide > * {
+  min-width: 0;
+}
+
+.trail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--strong);
+  font-weight: 600;
+}
+
+.contents {
+  padding: 0.25rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--desk);
+}
+
+.contents ol {
+  padding: 0;
+  list-style: none;
+}
+
+.contents a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+article > :is(p, ul, ol, blockquote, table) {
+  max-width: 46rem;
+  margin-top: 1rem;
+}
+
+article h2:first-child {
+  margin-top: 0;
+}
+
+article h2:not(:first-child) {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+}
+
+article h2 {
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.125rem);
+}
+
+article li + li {
+  margin-top: 0.625rem;
+}
+
+article a:not(.shot) {
+  color: var(--strong);
+}
+
+article blockquote {
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--soft);
+}
+
+article table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+article :is(th, td) {
+  padding: 0.75rem 1rem 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+article th {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+article td:first-child {
+  width: 42%;
+  font-weight: 600;
+}
+
+/* Ảnh và các bước của nó nằm chung một khung, nên nhìn là biết bước nào thuộc ảnh nào. */
+.shown {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem 2rem;
+  margin-top: 1.75rem;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  border-radius: 1.5rem;
+  background: var(--desk);
+}
+
+.shown + .shown {
+  margin-top: 2.5rem;
+}
+
+.shown + :is(p, ul, ol, blockquote, table) {
+  margin-top: 1.75rem;
+}
+
+.shown:has(.phone) {
+  max-width: 46rem;
+}
+
+/* Tên của phần nhỏ: xa phần trước, gần phần nó mở đầu. */
+article > :is(h3, .part) {
+  margin-top: 2.75rem;
+  font-size: 1.1875rem;
+}
+
+article > :is(h3, .part) + * {
+  margin-top: 1rem;
+}
+
+.shown > div {
+  padding: 0 0.5rem 0.5rem;
+}
+
+.shown li + li {
+  margin-top: 1rem;
+}
+
+.shot {
+  display: block;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  cursor: zoom-in;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot.phone {
+  width: min(100%, 17rem);
+}
+
+.guide .shown ol > li::before {
+  background: #cf1f3b;
+}
+
+.guide .shown ul {
+  padding-left: 1.125rem;
+  margin-top: 0.5rem;
+}
+
+.guide .shown ul li {
+  padding-left: 0;
+}
+
+.turn {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+
+.turn a {
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--desk);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 180ms var(--out);
+}
+
+.turn a:hover {
+  background: var(--soft);
+}
+
+.turn span {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+@media (min-width: 40rem) {
+  .one-day ol,
+  .turn {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .turn .next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .shown:has(.phone):has(> div) {
+    grid-template-columns: 17rem 1fr;
+  }
+
+  .shown > div {
+    padding-top: 0.5rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .one-day ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .guide {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    padding-top: 2.5rem;
+  }
+
+  .guide > .aside {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+
+  .guide > :is(header, .body) {
+    grid-column: 2;
+  }
+
+  /* Đủ chỗ thì danh sách luôn mở, không cần bấm. */
+  .contents::details-content,
+  .index > details::details-content {
+    block-size: auto;
+    content-visibility: visible;
+  }
+
+  .index > details {
+    margin-bottom: 2rem;
+  }
+
+  .contents summary,
+  .index summary {
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .contents summary::after,
+  .index summary::after {
+    content: none;
+  }
+
+  .contents {
+    position: sticky;
+    top: 5.5rem;
+    max-height: calc(100dvh - 7rem);
+    padding: 0;
+    overflow-y: auto;
+    background: none;
+    font-size: 1rem;
+  }
+
+  .shown:not(:has(.phone)):has(> div) {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+
+  /* Ảnh cao hơn lời: các bước đi theo khi cuộn, luôn thấy cùng ảnh. */
+  .shown > div {
+    position: sticky;
+    top: 6rem;
+  }
+}
+
+/* Trang xem phim: phim bên trái, các đoạn bên phải cao đúng bằng phim. */
+.watch {
+  padding-block: 1rem clamp(3rem, 7vw, 6rem);
+}
+
+.watch h1 {
+  font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
+}
+
+.watch .lead {
+  margin-top: 0.75rem;
+  color: var(--quiet);
+}
+
+.player {
+  display: grid;
+  gap: 1rem 1.5rem;
+  margin-top: 1.75rem;
+}
+
+.picture {
+  min-width: 0;
+}
+
+.player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 1rem;
+  background: var(--deep);
+}
+
+.now {
+  min-height: 3.5rem;
+  margin-top: 0.75rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.player nav {
+  position: relative;
+  min-width: 0;
+}
+
+.player ol {
+  padding: 0;
+  list-style: none;
+}
+
+.player nav > ol > li + li {
+  margin-top: 0.75rem;
+}
+
+.player nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.625rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.player nav .chapter {
+  font-weight: 600;
+}
+
+.player nav span {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.player nav a:hover {
+  background: var(--desk);
+}
+
+.player nav [aria-current] {
+  background: var(--soft);
+  color: var(--strong);
+  font-weight: 600;
+}
+
+.watch .steps {
+  margin-top: 1.5rem;
+}
+
+.watch .contents {
+  margin-top: 2rem;
+}
+
+.watch .contents dl {
+  max-width: 46rem;
+  padding-bottom: 1rem;
+}
+
+.watch .contents dt {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+@media (min-width: 64rem) {
+  .player {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+
+  .player nav {
+    height: 0;
+    min-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  /* Đủ rộng thì chữ trong phim đã đọc được. */
+  .now {
+    display: none;
+  }
+}
+
+/* Đổi sang phim của người khác. Hẹp thì xuống hàng, không cuộn ngang. */
+.films {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.films a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 99rem;
+  background: var(--desk);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.films a:hover,
+.films [aria-current] {
+  background: var(--soft);
+  color: var(--strong);
+}
+
+.films span {
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+.to-film .films a {
+  background: var(--paper);
+}
+
+/* Lối vào phim ở mục lục và ở bài về vé buffet. */
+.to-film {
+  display: grid;
+  align-items: center;
+  gap: 1.25rem 2.5rem;
+  margin-top: 2rem;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  border-radius: 1.5rem;
+  background: var(--desk);
+}
+
+.to-film img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.875rem;
+}
+
+.to-film h2 {
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 2.125rem);
+}
+
+.to-film p {
+  margin-top: 0.5rem;
+  color: var(--quiet);
+}
+
+.to-film .button {
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .to-film {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}

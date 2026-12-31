@@ -1,0 +1,66 @@
+---
+import { contactUrl } from '../contact'
+
+interface Props {
+  /** Trang hướng dẫn: trên điện thoại hiện đường về mục lục thay cho nút đăng ký. */
+  guide?: boolean
+  /** Trang phụ không thuộc mục nào trên menu. */
+  aside?: boolean
+}
+const { guide = false, aside = false } = Astro.props
+/** `watch`: phần đang nằm giữa màn hình thì mục này sáng lên. */
+const parts = [
+  { name: 'Ngành hàng', to: 'grocery', watch: '.stall' },
+  { name: 'Bán đa kênh', to: 'channels', watch: '#channels' },
+  { name: 'Chốt ngày', to: 'daily-close', watch: '#daily-close' },
+  { name: 'Tính năng', to: 'status', watch: '#status' },
+]
+---
+
+<header class:list={['top', { 'in-guide': guide }]}>
+  <div class="wrap">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#323dd1" /><circle cx="16" cy="16" r="7" fill="none" stroke="#fff" stroke-width="3.4"/></svg>
+      Omnistock
+    </a>
+    <nav aria-label="Chính">
+      {parts.map(({ name, to, watch }) => <a class="extra" href={`/#${to}`} data-watch={watch}>{name}</a>)}
+      <a href="/guides/" aria-current={guide && !aside ? 'true' : undefined}>Hướng dẫn</a>
+    </nav>
+    <a class="button small" href={contactUrl}>Đăng ký<span class="more">&nbsp;chạy thí điểm</span></a>
+    <details class="menu">
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" /></svg></summary>
+      <nav aria-label="Menu gọn">
+        {parts.map(({ name, to }) => <a href={`/#${to}`}>{name}</a>)}
+        <a href="/guides/">Hướng dẫn</a>
+        <a href="/#faq">Câu hỏi thường gặp</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.menu')
+  const close = () => menu?.removeAttribute('open')
+  menu?.addEventListener('click', (e) => e.target instanceof HTMLAnchorElement && close())
+  document.addEventListener('click', (e) => e.target instanceof Node && !menu?.contains(e.target) && close())
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !menu?.open) return
+    close()
+    menu.querySelector('summary')?.focus()
+  })
+
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-watch]')
+  for (const link of links) {
+    const seen = new Set<Element>()
+    const eyes = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) seen[isIntersecting ? 'add' : 'delete'](target)
+        if (seen.size) link.setAttribute('aria-current', 'true')
+        else link.removeAttribute('aria-current')
+      },
+      { rootMargin: '-50% 0px -49% 0px' },
+    )
+    for (const part of document.querySelectorAll(link.dataset.watch ?? '')) eyes.observe(part)
+  }
+</script>

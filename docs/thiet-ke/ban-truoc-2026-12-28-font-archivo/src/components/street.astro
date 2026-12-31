@@ -1,0 +1,90 @@
+---
+import { getImage } from 'astro:assets'
+import { contactUrl } from '../contact'
+import { pathOf } from '../guides'
+import still from '../scenes/counter-day.webp'
+import tall from '../scenes/counter-day-tall.webp'
+import { trades } from '../street/trades'
+
+// Ảnh là bản đầy đủ của trang; cảnh 3D (src/street) chỉ thay ảnh khi máy và mạng kham nổi.
+const wide = await getImage({
+  src: still,
+  format: 'webp',
+  widths: [900, 1400, 2000],
+  sizes: '100vw',
+})
+const narrow = await getImage({ src: tall, format: 'webp', widths: [640, 1080], sizes: '125vw' })
+const sizes = '100vw'
+const photos = await Promise.all(
+  trades.map((t) => getImage({ src: t.photo, format: 'webp', widths: [600, 900, 1200], sizes })),
+)
+---
+
+<div class="street" id="who-for">
+  <div class="rail"><div class="stage" hidden><canvas aria-hidden="true"></canvas></div></div>
+  <div class="rail over"><div class="stage helm" hidden>
+    <p class="sample">Số liệu là ví dụ</p>
+    <nav class="jump" aria-label="Chọn nghề">
+      {trades.map(({ id, name }) => <a href={`#${id}`}>{name}</a>)}
+    </nav>
+    <button class="hold" type="button" aria-label="Dừng hình" aria-pressed="false" title="Dừng hình"></button>
+  </div></div>
+
+  <section class="hero" data-stall="counter">
+    <picture>
+      <source media="(max-aspect-ratio: 1/1)" srcset={narrow.srcSet.attribute} sizes="125vw" width={tall.width} height={tall.height} />
+      <img
+        src={wide.src}
+        srcset={wide.srcSet.attribute}
+        sizes="100vw"
+        width={still.width}
+        height={still.height}
+        alt="Quầy bán hàng: máy tính tiền mở sổ hôm nay và máy in bill trên bục đá, quanh đó là túi xách, áo len, phin cà phê, nước hoa, trái cây và hộp hàng chờ gửi"
+        fetchpriority="high"
+        decoding="async"
+      />
+    </picture>
+    <div class="wrap">
+      <h1>Bán gì, bán ở đâu cũng về một sổ.</h1>
+      <div class="intro glass">
+        <p class="lead">Phần mềm bán hàng cho cửa hàng, quán ăn và shop online.</p>
+        <a class="button" href={contactUrl}>Đăng ký chạy thí điểm</a>
+      </div>
+    </div>
+  </section>
+
+  {
+    trades.map(({ id, name, alt, points, guide: [slug, label] }, i) => (
+      <section class={`stall ${id}`} id={id} data-stall={id}>
+        <div class="work">
+          <h2>{name}</h2>
+          <div class="ticket glass">
+            <ul>
+              {points.map((p) => (
+                <li>{p}</li>
+              ))}
+            </ul>
+            <a href={pathOf(slug)}>{label}</a>
+          </div>
+        </div>
+        <img
+          src={photos[i]?.src}
+          srcset={photos[i]?.srcSet.attribute}
+          sizes={sizes}
+          width="1200"
+          height="1350"
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </section>
+    ))
+  }
+</div>
+<p class="also">
+  <span class="wrap">Karaoke, bida, điện thoại, vật liệu xây dựng cũng chọn được khi mở quán. Nhà thuốc thì chưa nhận.</span>
+</p>
+
+<script>
+  import '../street/start'
+</script>

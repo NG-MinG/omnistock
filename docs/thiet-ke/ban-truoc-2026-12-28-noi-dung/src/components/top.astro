@@ -1,0 +1,22 @@
+---
+import { contactUrl } from '../contact'
+
+interface Props {
+  /** Trang hướng dẫn: trên điện thoại hiện đường về mục lục thay cho nút đăng ký. */
+  guide?: boolean
+}
+const { guide = false } = Astro.props
+---
+
+<header class:list={['top', { 'in-guide': guide }]}>
+  <div class="wrap">
+    <a class="brand" href="/">Omnistock</a>
+    <nav aria-label="Chính">
+      <a class="extra" href="/#who-for">Cho ai</a>
+      <a class="extra" href="/#channels">Kênh bán</a>
+      <a class="extra" href="/#status">Đã có gì</a>
+      <a href="/guides/" aria-current={guide ? 'true' : undefined}>Hướng dẫn</a>
+    </nav>
+    <a class="button small" href={contactUrl.startsWith('#') ? `/${contactUrl}` : contactUrl}>Đăng ký chạy thí điểm</a>
+  </div>
+</header>

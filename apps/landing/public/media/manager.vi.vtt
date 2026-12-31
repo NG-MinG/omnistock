@@ -1,0 +1,257 @@
+WEBVTT
+
+1
+00:00:00.700 --> 00:00:03.708
+Phim này dành cho chủ quán và quản lý.
+
+2
+00:00:03.708 --> 00:00:09.075
+Có ba phần: dựng quán, trông ca đang chạy, và xem lại cuối ngày.
+
+3
+00:00:10.000 --> 00:00:14.866
+Những việc này làm một lần lúc đầu. Sau đó chỉ vào lại khi cần đổi.
+
+4
+00:00:15.466 --> 00:00:21.166
+Quán bán được nhiều loại vé cùng lúc. Ở đây ta thêm một loại vé hải sản, giá cao hơn.
+
+5
+00:00:22.066 --> 00:00:28.097
+Vào Thực đơn, mở Vé buffet, bấm Thêm loại vé. Chưa thấy thẻ này thì bật ở Thiết lập.
+
+6
+00:00:28.097 --> 00:00:33.257
+Đặt tên loại vé. Tên này khách thấy trên điện thoại, và in trên bill.
+
+7
+00:00:33.257 --> 00:00:42.426
+Mỗi hàng là một vé: người lớn 399.000, trẻ em 199.000. Trẻ nhỏ miễn phí thì khai giá 0, để vẫn đếm đủ khách.
+
+8
+00:00:42.426 --> 00:00:48.300
+Đặt số phút được ngồi, và ngừng nhận món trước bao lâu, để bếp kịp làm xong.
+
+9
+00:00:49.350 --> 00:00:54.728
+Đánh dấu các nhóm món khách được gọi. Nhóm không đánh dấu thì vẫn tính tiền.
+
+10
+00:00:55.427 --> 00:01:01.332
+Bấm Lưu loại vé. Bàn đang ăn giữ nguyên giá cũ, bàn mở sau mới theo loại vé này.
+
+11
+00:01:01.966 --> 00:01:06.733
+Kê thêm bàn ngoài sân thì khai trên máy, để phục vụ mở được bàn đó.
+
+12
+00:01:07.633 --> 00:01:11.287
+Vào Bàn, chọn Sắp xếp bàn, rồi bấm Thêm bàn.
+
+13
+00:01:11.287 --> 00:01:17.490
+Ghi khu vực, tên bàn và số lượng. Bàn cùng khu vực sẽ nằm cạnh nhau trên sơ đồ.
+
+14
+00:01:25.288 --> 00:01:28.449
+Bàn mới hiện ngay trong danh sách.
+
+15
+00:01:29.066 --> 00:01:33.966
+Mỗi bàn một mã riêng. Nhờ vậy máy biết món khách gọi là của bàn nào.
+
+16
+00:01:34.867 --> 00:01:38.048
+Bàn mới thêm chưa có mã. Bấm Tạo mã.
+
+17
+00:01:38.048 --> 00:01:41.211
+Bấm In rồi dán đúng mã vào đúng bàn.
+
+18
+00:01:41.211 --> 00:01:46.970
+Mã bị chụp mang ra ngoài thì đổi mã của riêng bàn đó. Mã cũ hết dùng ngay.
+
+19
+00:01:47.600 --> 00:01:53.300
+Mỗi người một tài khoản riêng. Dùng chung tài khoản thì sau này không biết ai đã làm gì.
+
+20
+00:01:54.201 --> 00:01:59.384
+Vào Nhân viên, bấm Mời nhân viên. Ghi tên và email của người đó.
+
+21
+00:02:05.649 --> 00:02:09.859
+Chọn vai trò. Vai trò quyết định họ thấy gì và làm được gì.
+
+22
+00:02:09.859 --> 00:02:15.450
+Bấm Tạo lời mời, rồi chép liên kết này gửi cho họ. Liên kết chỉ hiện một lần.
+
+23
+00:02:16.466 --> 00:02:21.100
+Trước khi giao việc, xem bảng quyền để biết vai nào làm được việc nào.
+
+24
+00:02:22.001 --> 00:02:27.313
+Mở thẻ Phân quyền. Mỗi cột là một vai, dấu kiểm nghĩa là làm được.
+
+25
+00:02:27.798 --> 00:02:32.769
+Ví dụ, chỉ chủ quán và quản lý được thêm giờ ăn buffet.
+
+26
+00:02:33.400 --> 00:02:37.500
+Không muốn duyệt từng khoản nhỏ thì cho thu ngân tự giảm trong một mức.
+
+27
+00:02:38.402 --> 00:02:42.246
+Vào Thiết lập, phần Tiền và ngày bán, mở Mức giảm giá.
+
+28
+00:02:42.246 --> 00:02:47.711
+Thu ngân tự giảm tới 5%. Quá mức này thì phải có người duyệt.
+
+29
+00:02:48.397 --> 00:02:54.200
+Bấm Lưu mức giảm. Mức tính trên cả đơn, nên chia nhỏ ra cũng không vượt được.
+
+30
+00:02:54.833 --> 00:03:00.466
+Quán đang đông, bạn chỉ cần để mắt ba chỗ: sơ đồ bàn, giờ ăn, và việc chờ duyệt.
+
+31
+00:03:01.066 --> 00:03:04.500
+Sơ đồ bàn cho biết quán đang nghẽn ở đâu.
+
+32
+00:03:05.400 --> 00:03:11.029
+Dải số trên cùng: tiền chưa thu, bàn có khách, món chờ mang ra, món chờ bếp.
+
+33
+00:03:11.029 --> 00:03:16.837
+Món chờ mang ra nhiều thì thiếu người bưng. Món chờ bếp nhiều thì bếp đang quá tải.
+
+34
+00:03:16.948 --> 00:03:21.052
+Bấm Sắp hết giờ để chỉ xem các bàn cần nhắc khách.
+
+35
+00:03:21.666 --> 00:03:27.066
+Bếp ra món chậm thì nên bù giờ cho khách. Chỉ quản lý và chủ quán làm được.
+
+36
+00:03:27.967 --> 00:03:31.421
+Mở bàn đã hết giờ, bấm Thêm giờ.
+
+37
+00:03:33.607 --> 00:03:40.069
+Chọn số phút và lý do. Mỗi bàn thêm tối đa 120 phút, không tính tiền.
+
+38
+00:03:42.207 --> 00:03:47.611
+Khách gọi món tiếp được ngay. Lần thêm giờ này được ghi vào nhật ký.
+
+39
+00:03:48.233 --> 00:03:53.000
+Nhân viên xin, bạn quyết. Người xin không bao giờ tự duyệt được cho mình.
+
+40
+00:03:53.901 --> 00:03:57.952
+Số cạnh Cần duyệt là số việc đang chờ. Bấm vào để xem.
+
+41
+00:03:57.952 --> 00:04:03.307
+Mỗi việc ghi món gì, bàn nào, ai xin, vì sao, và bếp đã nấu chưa.
+
+42
+00:04:03.307 --> 00:04:08.455
+Đã nấu mà cho hủy thì quán chịu hao hụt. Đồng ý thì bấm Cho hủy.
+
+43
+00:04:09.066 --> 00:04:14.233
+Khoản giảm cũng nằm ở Cần duyệt, và bill chưa đổi cho tới khi bạn trả lời.
+
+44
+00:04:15.135 --> 00:04:18.930
+Xem số tiền giảm, số còn phải trả, và người xin.
+
+45
+00:04:18.930 --> 00:04:22.797
+Không đồng ý thì bấm Không giảm, khách trả đủ như cũ.
+
+46
+00:04:22.797 --> 00:04:27.170
+Đồng ý thì bấm Cho giảm. Thu ngân thấy số mới ngay.
+
+47
+00:04:27.800 --> 00:04:33.866
+Mười phút cuối ngày trả lời ba câu: tiền đủ không, có gì bất thường không, và bán được bao nhiêu.
+
+48
+00:04:34.466 --> 00:04:37.800
+Trang này gom mọi thứ của một ngày vào một chỗ.
+
+49
+00:04:38.701 --> 00:04:43.177
+Việc cần xem nằm trên cùng: ca lệch tiền, việc chờ duyệt, cảnh báo.
+
+50
+00:04:43.177 --> 00:04:47.885
+Số Bán được chỉ tính đơn đã đóng bàn. Bàn đang ăn chưa nằm trong đó.
+
+51
+00:04:47.885 --> 00:04:53.801
+Phần Các ca cho biết ai giữ ngăn tiền, phải có bao nhiêu và đếm được bao nhiêu.
+
+52
+00:04:54.433 --> 00:05:00.166
+Cảnh báo chỉ nêu việc lạ, không nói ai sai. Hỏi người liên quan trước khi kết luận.
+
+53
+00:05:01.067 --> 00:05:05.301
+Mỗi cảnh báo ghi rõ bàn nào, bao nhiêu tiền, và ai liên quan.
+
+54
+00:05:05.301 --> 00:05:11.041
+Hỏi xong thì bấm Ghi kết luận, chọn kết quả và ghi bạn đã tìm hiểu được gì.
+
+55
+00:05:16.716 --> 00:05:21.915
+Bấm Ghi kết luận. Kết luận không sửa lại được, và có tên người ghi.
+
+56
+00:05:22.533 --> 00:05:27.866
+Nhật ký ghi mọi việc quan trọng. Không ai sửa hay xóa được, kể cả chủ quán.
+
+57
+00:05:28.767 --> 00:05:32.429
+Vào Nhật ký. Mỗi dòng có giờ, việc, và người làm.
+
+58
+00:05:32.429 --> 00:05:36.067
+Chọn một người để chỉ xem việc của người đó.
+
+59
+00:05:36.173 --> 00:05:41.016
+Bấm vào một dòng để xem đủ: lý do, giá trị cũ và mới.
+
+60
+00:05:41.766 --> 00:05:44.866
+Sau cùng là số vé và tiền vé đã bán.
+
+61
+00:05:45.768 --> 00:05:48.802
+Vào Báo cáo, chọn khoảng ngày muốn xem.
+
+62
+00:05:48.802 --> 00:05:54.088
+Phần Vé buffet cho biết mỗi loại bán được bao nhiêu vé, bao nhiêu tiền.
+
+63
+00:05:54.800 --> 00:06:00.291
+Mỗi người một tài khoản. Duyệt trong lúc khách còn ngồi. Mỗi tối xem Trong ngày một lần.
+
+64
+00:06:00.291 --> 00:06:05.323
+Quên việc nào thì bấm tên việc đó cạnh phim để xem lại đúng đoạn.

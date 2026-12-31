@@ -1,0 +1,13 @@
+# Chỉ dùng cho infra/web/Dockerfile; apps/api có ngữ cảnh build riêng.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/admin
+!apps/storefront
+!packages
+!infra/web
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report

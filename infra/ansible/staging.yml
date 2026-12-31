@@ -1,0 +1,62 @@
+# Triển khai staging. Cần một máy Linux đã cài Docker và collection community.docker.
+#   ansible-playbook -i <inventory> infra/ansible/staging.yml -e api_image=ghcr.io/...:sha-... -e web_image=ghcr.io/...:sha-...
+# Quay lại bản cũ: chạy lại với api_image, web_image cũ. Mật khẩu lấy từ Infisical hoặc ansible-vault, không nằm trong repo.
+- name: Triển khai Omnistock staging
+  hosts: omnistock_staging
+  become: true
+  vars:
+    app_dir: /opt/omnistock
+  tasks:
+    - name: Chỉ nhận image gắn với một commit
+      ansible.builtin.assert:
+        that: item is match('.+:sha-[0-9a-f]{40}$') or item is match('.+@sha256:[0-9a-f]{64}$')
+        fail_msg: "api_image, web_image phải có dạng ...:sha-<commit> hoặc ...@sha256:<digest>"
+      loop: ["{{ api_image }}", "{{ web_image }}"]
+
+    - name: Tạo thư mục
+      ansible.builtin.file: { path: "{{ app_dir }}", state: directory, mode: "0750" }
+
+    - name: Chép cấu hình
+      ansible.builtin.copy:
+        src: "../staging/{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "{{ '0755' if item.endswith('.sh') else '0644' }}"
+      loop: [compose.yaml, routes.yaml, realm.json, init-roles.sh, backup.sh, restore-check.sh]
+
+    - name: Chép danh sách mật khẩu phổ biến cho Keycloak
+      ansible.builtin.copy:
+        src: ../keycloak/common-passwords.txt
+        dest: "{{ app_dir }}/common-passwords.txt"
+        mode: "0644"
+
+    - name: Chép giao diện đăng nhập cho Keycloak
+      ansible.builtin.copy:
+        src: ../keycloak/themes
+        dest: "{{ app_dir }}/"
+        mode: "0644"
+        directory_mode: "0755"
+
+    - name: Tạo .env
+      ansible.builtin.template: { src: env.j2, dest: "{{ app_dir }}/.env", mode: "0600" }
+      no_log: true
+
+    - name: Sao lưu trước khi đổi bản, vì migration có thể đổi schema
+      ansible.builtin.command: docker compose exec -T backup /bin/sh /backup.sh
+      args: { chdir: "{{ app_dir }}" }
+      register: backup
+      changed_when: backup.rc == 0
+      failed_when: backup.rc != 0 and 'is not running' not in backup.stderr # lần đầu chưa có gì để sao lưu
+
+    - name: Tải image và chạy, chờ tới khi khỏe
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        pull: always
+        wait: true
+        wait_timeout: 180
+
+    - name: Đối chiếu nhật ký với kho neo mỗi ngày, kết quả vào journal
+      ansible.builtin.cron:
+        name: omnistock-audit-check
+        hour: "20" # 03:15 giờ Việt Nam nếu máy chủ chạy UTC
+        minute: "15"
+        job: "cd {{ app_dir }} && docker compose run --rm -T audit-check 2>&1 | logger -t omnistock-audit-check"

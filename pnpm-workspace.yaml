@@ -1,0 +1,3 @@
+packages: [apps/admin, apps/landing, apps/storefront, packages/shared]
+savePrefix: ''
+minimumReleaseAge: 4320 # phút: chờ 3 ngày, mã độc trong bản mới thường bị phát hiện trong lúc này

@@ -1,0 +1,153 @@
+{
+  "seconds": 206,
+  "chapters": [
+    {
+      "title": "Mở đầu",
+      "at": 0,
+      "lead": "",
+      "scenes": [
+        {
+          "title": "Việc của bếp",
+          "who": "",
+          "at": 0,
+          "lines": [
+            "Phim này dành cho bếp và quầy pha chế.",
+            "Cả ca chỉ cần để một màn hình mở sẵn, cạnh chỗ nấu. Món mới tự hiện, không cần ai mang giấy vào."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Nhận phiếu và nấu",
+      "at": 11.366666666666667,
+      "lead": "Mỗi món đi qua ba chặng: mới gọi, đang nấu, và chờ mang ra. Bạn bấm để chuyển chặng.",
+      "scenes": [
+        {
+          "title": "Đọc màn hình bếp",
+          "who": "Bếp",
+          "at": 17.3,
+          "lines": [
+            "Làm quen với màn hình trước, vì bạn sẽ nhìn nó suốt ca.",
+            "Màn hình chia ba cột, từ trái sang phải: Mới gọi, Đang nấu, Chờ mang ra.",
+            "Mỗi phiếu là một lượt gọi của một bàn. Trên cùng có tên bàn và thời gian đã chờ.",
+            "Chờ lâu thì nhãn thời gian đổi màu đậm hơn. Làm phiếu đó trước.",
+            "Khách dặn gì thì nằm ngay dưới tên món. Đọc trước khi bắt tay vào làm."
+          ]
+        },
+        {
+          "title": "Bắt đầu nấu",
+          "who": "Bếp",
+          "at": 43.53,
+          "lines": [
+            "Bấm đúng lúc cầm phiếu lên làm. Từ lúc này bếp không tự cho hủy món được nữa.",
+            "Chỉ làm trước một món thì bấm nút cạnh món đó.",
+            "Làm cả phiếu một lượt thì bấm Nấu cả phiếu.",
+            "Món đang làm chuyển sang cột giữa. Khách cũng thấy món của mình đang nấu."
+          ]
+        },
+        {
+          "title": "Nấu xong",
+          "who": "Bếp và phục vụ",
+          "at": 62,
+          "lines": [
+            "Món làm xong mà không bấm thì phục vụ không biết để mang ra.",
+            "Món nào xong thì bấm nút cạnh món đó.",
+            "Điện thoại của phục vụ báo ngay: món này đang chờ mang ra.",
+            "Xong hết phiếu thì bấm Xong cả phiếu cho nhanh."
+          ]
+        },
+        {
+          "title": "Bấm nhầm thì hoàn tác",
+          "who": "Bếp",
+          "at": 79.27,
+          "lines": [
+            "Tay ướt, bấm vội thì dễ nhầm. Máy cho bạn hai phút để sửa.",
+            "Món vừa bấm nằm ở cột Chờ mang ra. Bấm nút Hoàn tác.",
+            "Món quay lại cột Đang nấu. Quá hai phút, hoặc món đã mang ra, thì nút này không còn."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Khi có thay đổi",
+      "at": 95.93333333333334,
+      "lead": "Khách đổi ý, hoặc bếp hết nguyên liệu. Hai việc này cần trả lời nhanh.",
+      "scenes": [
+        {
+          "title": "Trả lời yêu cầu hủy món",
+          "who": "Bếp",
+          "at": 101.5,
+          "lines": [
+            "Phục vụ xin hủy một món. Món chưa nấu thì bếp là người trả lời.",
+            "Phiếu có món xin hủy được viền nổi lên, kèm dòng Xin hủy món này.",
+            "Chưa nấu thì bấm Chưa nấu, cho hủy. Món ra khỏi bill của khách.",
+            "Món đã nấu thì bếp không tự cho hủy được. Phiếu ghi chờ quản lý duyệt, bạn cứ làm tiếp."
+          ]
+        },
+        {
+          "title": "Báo hết món",
+          "who": "Bếp và khách",
+          "at": 122.93,
+          "lines": [
+            "Hết nguyên liệu thì báo ngay, để khách không gọi món quán không làm được.",
+            "Vào Thực đơn, tìm món vừa hết rồi gạt công tắc tắt đi.",
+            "Trên điện thoại của khách, món này ghi Hết món, không gọi được nữa.",
+            "Có hàng lại thì gạt bật lên. Khách gọi được ngay."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bếp và quầy pha chế",
+      "at": 141.56666666666666,
+      "lead": "Quán có quầy pha riêng thì mỗi nơi chỉ nên thấy món của mình.",
+      "scenes": [
+        {
+          "title": "Chọn khu của mình",
+          "who": "Bếp",
+          "at": 146.57,
+          "lines": [
+            "Quản lý đã chia sẵn: món ăn về bếp, đồ uống về quầy pha.",
+            "Bấm tên khu ở đầu trang. Máy đặt ở quầy pha chỉ còn thấy đồ uống.",
+            "Con số cạnh tên khu là số món đang chờ ở khu đó.",
+            "Bấm Tất cả để thấy lại mọi món. Tải lại trang, máy vẫn nhớ khu đang chọn."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cuối ca",
+      "at": 166.96666666666667,
+      "lead": "Nguyên liệu hỏng mà không ghi thì sổ kho vẫn tưởng là còn.",
+      "scenes": [
+        {
+          "title": "Ghi nguyên liệu bỏ đi",
+          "who": "Bếp",
+          "at": 171.57,
+          "lines": [
+            "Đồ hỏng, đồ rơi vỡ thì ghi xuất kho ngay trong ca.",
+            "Vào Kho, bấm Xuất, rồi chọn lý do.",
+            "Nhập số lượng bỏ đi, ghi thêm vì sao.",
+            "Bấm Xuất kho. Phiếu chờ quản lý duyệt, duyệt xong thì kho mới trừ."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Kết",
+      "at": 195.6,
+      "lead": "",
+      "scenes": [
+        {
+          "title": "Ba điều cần nhớ",
+          "who": "",
+          "at": 195.6,
+          "lines": [
+            "Bắt đầu nấu thì bấm. Nấu xong thì bấm. Hết món thì báo ngay.",
+            "Quên việc nào thì bấm tên việc đó cạnh phim để xem lại đúng đoạn."
+          ]
+        }
+      ]
+    }
+  ]
+}
